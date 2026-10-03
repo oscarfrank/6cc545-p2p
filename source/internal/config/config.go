@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -56,11 +55,27 @@ func ValidAddress(s string) bool {
 	if e != nil || n < 1 || n > 65535 {
 		return false
 	}
-	// Restrict this teaching scaffold to loopback. This is not authentication.
 	return h == "localhost" || (net.ParseIP(h) != nil && net.ParseIP(h).IsLoopback())
 }
 
+const maxTimeout = 30 * time.Second
+
+// Validate checks syntax only — it does not bind any ports.
 func (c Config) Validate() error {
-	// TODO W01_CONFIG: implement the contract described in TASKS.md.
-	return errors.New("TODO W01_CONFIG: validate configuration")
+	if !ValidID(c.ID) {
+		return fmt.Errorf("invalid -id %q: use 1-32 letters, digits, '-' or '_'", c.ID)
+	}
+	if !ValidAddress(c.HTTP) {
+		return fmt.Errorf("invalid -http %q: use a loopback host:port, e.g. 127.0.0.1:8081", c.HTTP)
+	}
+	if c.Timeout <= 0 || c.Timeout > maxTimeout {
+		return fmt.Errorf("invalid -timeout %s: must be above 0 and at most %s", c.Timeout, maxTimeout)
+	}
+	// Later-stage addresses are optional: empty, or a valid loopback address.
+	for _, o := range []struct{ flag, addr string }{{"tcp", c.TCP}, {"udp", c.UDP}, {"grpc", c.GRPC}} {
+		if o.addr != "" && !ValidAddress(o.addr) {
+			return fmt.Errorf("invalid -%s %q: leave empty or use a loopback host:port", o.flag, o.addr)
+		}
+	}
+	return nil
 }

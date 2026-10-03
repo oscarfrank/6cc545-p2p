@@ -46,6 +46,7 @@ func Run(ctx context.Context, c config.Config) error {
 		}
 		return err
 	case <-ctx.Done():
+		log.Printf("node=%s shutdown requested", c.ID)
 		// Use a fresh context: the application context is already cancelled.
 		shutdownCtx, closeCtx := context.WithTimeout(context.Background(), c.Timeout)
 		defer closeCtx()
@@ -57,6 +58,7 @@ func Run(ctx context.Context, c config.Config) error {
 		if shutdownErr != nil {
 			return fmt.Errorf("HTTP shutdown: %w", shutdownErr)
 		}
+		log.Printf("node=%s stopped, http listener closed", c.ID)
 		return nil
 	}
 }
