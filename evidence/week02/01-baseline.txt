@@ -1,0 +1,37 @@
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.890s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.630s
+ok  	example.edu/6cc545/cw1/internal/config	1.417s
+--- FAIL: TestWeek02_REST (0.00s)
+    --- FAIL: TestWeek02_REST/get (0.00s)
+        rest_test.go:36: want 200 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/valid (0.00s)
+        rest_test.go:36: want 200 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/charset (0.00s)
+        rest_test.go:36: want 200 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/malformed (0.00s)
+        rest_test.go:36: want 400 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/unknown (0.00s)
+        rest_test.go:36: want 400 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/invalid_value (0.00s)
+        rest_test.go:36: want 400 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/two_objects (0.00s)
+        rest_test.go:36: want 400 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/null (0.00s)
+        rest_test.go:36: want 400 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/array (0.00s)
+        rest_test.go:36: want 400 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/missing_media (0.00s)
+        rest_test.go:36: want 415 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/wrong_media (0.00s)
+        rest_test.go:36: want 415 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/oversize (0.00s)
+        rest_test.go:36: want 413 got 501 {"error":"TODO W02_STATUS"}
+    --- FAIL: TestWeek02_REST/method (0.00s)
+        rest_test.go:36: want 405 got 501 {"error":"TODO W02_STATUS"}
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/httpapi	2.027s
+?   	example.edu/6cc545/cw1/internal/state	[no test files]
+FAIL

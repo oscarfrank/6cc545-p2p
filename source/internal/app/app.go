@@ -35,7 +35,7 @@ func Run(ctx context.Context, c config.Config) error {
 		return fmt.Errorf("listen HTTP %s: %w", c.HTTP, err)
 	}
 	defer ln.Close()
-	srv := &http.Server{Handler: mux, ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
+	srv := &http.Server{Handler: httpapi.WithRequestID(mux), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()
 	log.Printf("node=%s http=%s ready (loopback teaching service; no authentication)", c.ID, ln.Addr())
