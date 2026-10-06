@@ -1,4 +1,4 @@
-# 6CC545 CW1 - Week 01 student wireframe
+# 6CC545 CW1 - Week 02 student wireframe
 
 This is a cumulative scaffold, not a completed solution. Read the supplied weekly TASKS.md and the weekly workbook. Earlier TODOs remain deliberately unimplemented. Merge new files into your own repository; never overwrite completed earlier work.
 
