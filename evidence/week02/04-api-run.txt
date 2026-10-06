@@ -1,0 +1,153 @@
+# Week 2 live API run, week02, go version go1.27.1 darwin/arm64, 2026-10-06 12:12 WAT
+
+## Liveness and initial state (fresh node: healthy)
+$ go run ./cmd/request -url http://127.0.0.1:8081/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","status":"ok"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+## Rejections while healthy. Most of these bodies would set degraded if
+## wrongly accepted, so each read after them can show a failure.
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-invalid.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"invalid_status"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-malformed.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"malformed_json"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-unknown-field.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"unknown_field"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-two-objects.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"trailing_data"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-dupkey.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"duplicate_field"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-oversize.json -expect 413
+HTTP 413
+Content-Type: application/json; charset=utf-8
+{"error":"body_too_large"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-degraded.json -type text/plain -expect 415
+HTTP 415
+Content-Type: application/json; charset=utf-8
+{"error":"unsupported_media_type"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method DELETE -expect 405
+HTTP 405
+Content-Type: application/json; charset=utf-8
+{"error":"method_not_allowed"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+## Valid change: healthy -> degraded
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-degraded.json
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"degraded"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"degraded"}
+[exit 0]
+
+## Liveness is a separate claim: still ok while status is degraded
+$ go run ./cmd/request -url http://127.0.0.1:8081/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","status":"ok"}
+[exit 0]
+
+## node-b keeps its own state
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/status
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"status":"healthy"}
+[exit 0]
+
+## Every response carries X-Request-ID
+$ curl -si http://127.0.0.1:8081/v1/status
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+X-Content-Type-Options: nosniff
+X-Request-Id: cda7692c78644d04
+Date: Thu, 6 Oct 2026 11:12:31 GMT
+Content-Length: 22
+
+{"status":"degraded"}
+
+[exit 0]
+

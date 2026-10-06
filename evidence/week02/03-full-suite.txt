@@ -1,0 +1,26 @@
+# Full regression, vet and race, week02, go version go1.27.1 darwin/arm64, 2026-10-06 12:12 WAT
+
+$ go vet ./...
+[exit 0]
+
+$ go test ./... -count=1
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.322s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	0.563s
+ok  	example.edu/6cc545/cw1/internal/config	1.176s
+ok  	example.edu/6cc545/cw1/internal/httpapi	0.901s
+ok  	example.edu/6cc545/cw1/internal/state	1.453s
+[exit 0]
+
+$ go test -race ./... -count=1
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.595s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.011s
+ok  	example.edu/6cc545/cw1/internal/config	2.910s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.208s
+ok  	example.edu/6cc545/cw1/internal/state	2.292s
+[exit 0]
