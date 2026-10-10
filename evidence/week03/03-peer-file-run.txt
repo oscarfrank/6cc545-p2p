@@ -1,0 +1,105 @@
+# Week 3 peer and file run, week03, go version go1.27.1 darwin/arm64, 2026-10-10 12:23 WAT
+# Nodes started with: sh scripts/run-node-a.sh / sh scripts/run-node-b.sh (supplied seeds)
+
+## Each node loads its own seed; files sorted by name
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000}]
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/files
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"name":"diagram.txt","size":25,"sha256":"197756bc66616e3c2a0ffa39792ccbfc157ab7c6efb5b0be7cbc365ee340e613","modified_unix":1700000000},{"name":"notes.txt","size":18,"sha256":"8895c34adeae582850912eef46cc1cc04a80756f5f21dbea1dbbe6445cf31a6b","modified_unix":1700000000}]
+[exit 0]
+
+## A's registry starts empty
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[]
+[exit 0]
+
+## Create node-c first (with Location), then node-b
+$ curl -si -X POST -H 'Content-Type: application/json' --data @testdata/peer-c-no-grpc.json http://127.0.0.1:8081/v1/peers
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+Location: /v1/peers/node-c
+X-Content-Type-Options: nosniff
+X-Request-Id: 0f2f8bb8a7e10750
+Date: Thu, 10 Oct 2026 11:23:28 GMT
+Content-Length: 112
+
+{"id":"node-c","http_address":"127.0.0.1:8083","grpc_address":"","status":"unknown","recorded_unix":1793273008}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-b.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"id":"node-b","http_address":"127.0.0.1:8082","grpc_address":"127.0.0.1:9092","status":"unknown","recorded_unix":1793273008}
+[exit 0]
+
+## Rejections: duplicate, self, client-set recorded_unix, invalid values
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-b.json -expect 409
+HTTP 409
+Content-Type: application/json; charset=utf-8
+{"error":"duplicate_peer"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-a.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"peer_is_self"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-recorded-unix.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"unknown_field"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-invalid.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"invalid_id"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-bad-status.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"invalid_status"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-z-wrong-address.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"invalid_http_address"}
+[exit 0]
+
+## A's list after the rejections: two peers, sorted by id (node-b before node-c)
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"id":"node-b","http_address":"127.0.0.1:8082","grpc_address":"127.0.0.1:9092","status":"unknown","recorded_unix":1793273008},{"id":"node-c","http_address":"127.0.0.1:8083","grpc_address":"","status":"unknown","recorded_unix":1793273008}]
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers/node-b
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"id":"node-b","http_address":"127.0.0.1:8082","grpc_address":"127.0.0.1:9092","status":"unknown","recorded_unix":1793273008}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers/node-z -expect 404
+HTTP 404
+Content-Type: application/json; charset=utf-8
+{"error":"peer_not_found"}
+[exit 0]
+
+## B's registry is untouched by A's
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/peers
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[]
+[exit 0]
+
