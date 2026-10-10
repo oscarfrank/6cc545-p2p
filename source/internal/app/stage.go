@@ -9,6 +9,7 @@ import (
 	"example.edu/6cc545/cw1/internal/model"
 	"example.edu/6cc545/cw1/internal/state"
 	"io"
+	"log"
 	"net/http"
 	"os"
 )
@@ -37,13 +38,16 @@ func loadSeed(c *state.Catalog, path string) error {
 }
 func base(c config.Config, mux *http.ServeMux) (*state.Registry, *state.Catalog, error) {
 	reg := state.NewRegistry()
+	reg.SetSelf(c.ID)
 	cat := state.NewCatalog()
 	if e := loadSeed(cat, c.Seed); e != nil {
 		return nil, nil, e
 	}
 	mux.HandleFunc("/v1/status", httpapi.StatusResource(state.NewStatus()))
 	mux.HandleFunc("/v1/peers", httpapi.Peers(reg))
+	mux.HandleFunc("/v1/peers/{id}", httpapi.PeerByID(reg))
 	mux.HandleFunc("/v1/files", httpapi.Files(cat))
+	log.Printf("node=%s state ready: %d files from seed, 0 peers", c.ID, len(cat.Snapshot()))
 	return reg, cat, nil
 }
 

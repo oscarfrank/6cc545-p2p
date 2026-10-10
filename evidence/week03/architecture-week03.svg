@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="960" viewBox="0 0 1200 960">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+<rect width="1200" height="960" fill="#ffffff"/>
+<text x="30" y="34" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" fill="#1f2937" text-anchor="start" >Node architecture at week03</text>
+<text x="30" y="54" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="start" >Two processes started from the same binary. Arrows are calls inside one process, labelled with the method used.</text>
+<rect x="430" y="74" width="340" height="40" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="1.4"/>
+<text x="600.0" y="94" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >Test client: cmd/request or curl</text>
+<line x1="500" y1="114" x2="300" y2="150" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="330" y="136" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="end" font-style="italic">HTTP on loopback</text>
+<line x1="700" y1="114" x2="900" y2="150" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="870" y="136" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">HTTP on loopback</text>
+<rect x="30" y="150" width="540" height="740" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="300" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="middle" >Process node-a   ·   HTTP 127.0.0.1:8081   ·   -seed node-a-files.json</text>
+<rect x="50" y="192" width="500" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="300.0" y="212" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >cmd/node  (main)</text>
+<text x="300.0" y="230" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >parse and validate flags (config)  ·  Ctrl+C cancels the context</text>
+<line x1="300" y1="248" x2="300" y2="282" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="306" y="269.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Run(ctx, config)</text>
+<rect x="50" y="282" width="500" height="74" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="300.0" y="302" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >app.Run + Wire</text>
+<text x="300.0" y="320" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >owns the listener, http.Server and bounded shutdown</text>
+<text x="300.0" y="336" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >creates Status, Registry and Catalog once, at startup</text>
+<line x1="300" y1="356" x2="300" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="306" y="377.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">registers routes</text>
+<rect x="50" y="390" width="500" height="92" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="300.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >httpapi  (transport only)</text>
+<text x="300.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >WithRequestID  →  ServeMux  →  handlers</text>
+<text x="300.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >/healthz   /v1/status   /v1/peers   /v1/peers/{id}   /v1/files</text>
+<text x="300.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >DecodeOne: media type → size → shape → fields</text>
+<rect x="44" y="528" width="512" height="204" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+<text x="54" y="686" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#9a3412" text-anchor="start" >state, owned by Wire:</text>
+<text x="54" y="702" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#9a3412" text-anchor="start" >one instance per process,</text>
+<text x="54" y="718" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#9a3412" text-anchor="start" >each behind its own RWMutex</text>
+<rect x="50" y="544" width="150" height="120" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="125.0" y="564" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >Status</text>
+<text x="125.0" y="582" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >value: string</text>
+<text x="125.0" y="598" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" ></text>
+<text x="125.0" y="614" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Get · Set</text>
+<rect x="225" y="544" width="150" height="120" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="300.0" y="564" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >Registry</text>
+<text x="300.0" y="582" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >peers: map[id]Peer</text>
+<text x="300.0" y="598" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >self ID, clock</text>
+<text x="300.0" y="614" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Add · Get · Snapshot</text>
+<rect x="400" y="544" width="150" height="120" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="475.0" y="564" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >Catalog</text>
+<text x="475.0" y="582" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >files: []FileMetadata</text>
+<text x="475.0" y="598" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >replaced whole</text>
+<text x="475.0" y="614" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Replace · Snapshot</text>
+<line x1="125" y1="482" x2="125" y2="544" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="131" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Get / Set</text>
+<line x1="300" y1="482" x2="300" y2="544" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="306" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Add / Get / Snapshot</text>
+<line x1="475" y1="482" x2="475" y2="544" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="481" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Snapshot</text>
+<rect x="50" y="762" width="290" height="66" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.4"/>
+<text x="195.0" y="782" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >model  (no HTTP types)</text>
+<text x="195.0" y="800" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Peer · FileMetadata · ValidationError</text>
+<rect x="380" y="762" width="170" height="66" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="465.0" y="782" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >node-a-files.json</text>
+<text x="465.0" y="800" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >read once at startup</text>
+<text x="465.0" y="816" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >loadSeed (stage.go), then Replace</text>
+<line x1="300" y1="664" x2="300" y2="762" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="294" y="750" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="end" font-style="italic">Validate</text>
+<line x1="420" y1="664" x2="334" y2="762" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="362" y="750" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Validate</text>
+<line x1="510" y1="762" x2="510" y2="666" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="300" y="852" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >State changes only through these methods; handlers never touch the map or slice.</text>
+<text x="300" y="870" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Snapshots are sorted copies. No network I/O happens while a lock is held.</text>
+<rect x="630" y="150" width="540" height="740" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="900" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="middle" >Process node-b   ·   HTTP 127.0.0.1:8082   ·   -seed node-b-files.json</text>
+<rect x="650" y="192" width="500" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="900.0" y="212" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >cmd/node  (main)</text>
+<text x="900.0" y="230" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >parse and validate flags (config)  ·  Ctrl+C cancels the context</text>
+<line x1="900" y1="248" x2="900" y2="282" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="906" y="269.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Run(ctx, config)</text>
+<rect x="650" y="282" width="500" height="74" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="900.0" y="302" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >app.Run + Wire</text>
+<text x="900.0" y="320" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >owns the listener, http.Server and bounded shutdown</text>
+<text x="900.0" y="336" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >creates Status, Registry and Catalog once, at startup</text>
+<line x1="900" y1="356" x2="900" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="906" y="377.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">registers routes</text>
+<rect x="650" y="390" width="500" height="92" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="900.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >httpapi  (transport only)</text>
+<text x="900.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >WithRequestID  →  ServeMux  →  handlers</text>
+<text x="900.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >/healthz   /v1/status   /v1/peers   /v1/peers/{id}   /v1/files</text>
+<text x="900.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >DecodeOne: media type → size → shape → fields</text>
+<rect x="644" y="528" width="512" height="204" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+<text x="654" y="686" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#9a3412" text-anchor="start" >state, owned by Wire:</text>
+<text x="654" y="702" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#9a3412" text-anchor="start" >one instance per process,</text>
+<text x="654" y="718" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#9a3412" text-anchor="start" >each behind its own RWMutex</text>
+<rect x="650" y="544" width="150" height="120" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="725.0" y="564" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >Status</text>
+<text x="725.0" y="582" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >value: string</text>
+<text x="725.0" y="598" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" ></text>
+<text x="725.0" y="614" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Get · Set</text>
+<rect x="825" y="544" width="150" height="120" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="900.0" y="564" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >Registry</text>
+<text x="900.0" y="582" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >peers: map[id]Peer</text>
+<text x="900.0" y="598" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >self ID, clock</text>
+<text x="900.0" y="614" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Add · Get · Snapshot</text>
+<rect x="1000" y="544" width="150" height="120" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="1075.0" y="564" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >Catalog</text>
+<text x="1075.0" y="582" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >files: []FileMetadata</text>
+<text x="1075.0" y="598" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >replaced whole</text>
+<text x="1075.0" y="614" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Replace · Snapshot</text>
+<line x1="725" y1="482" x2="725" y2="544" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="731" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Get / Set</text>
+<line x1="900" y1="482" x2="900" y2="544" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="906" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Add / Get / Snapshot</text>
+<line x1="1075" y1="482" x2="1075" y2="544" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1081" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Snapshot</text>
+<rect x="650" y="762" width="290" height="66" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.4"/>
+<text x="795.0" y="782" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >model  (no HTTP types)</text>
+<text x="795.0" y="800" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Peer · FileMetadata · ValidationError</text>
+<rect x="980" y="762" width="170" height="66" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1065.0" y="782" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle" >node-b-files.json</text>
+<text x="1065.0" y="800" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >read once at startup</text>
+<text x="1065.0" y="816" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >loadSeed (stage.go), then Replace</text>
+<line x1="900" y1="664" x2="900" y2="762" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="894" y="750" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="end" font-style="italic">Validate</text>
+<line x1="1020" y1="664" x2="934" y2="762" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="962" y="750" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Validate</text>
+<line x1="1110" y1="762" x2="1110" y2="666" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="900" y="852" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >State changes only through these methods; handlers never touch the map or slice.</text>
+<text x="900" y="870" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle" >Snapshots are sorted copies. No network I/O happens while a lock is held.</text>
+<line x1="600" y1="160" x2="600" y2="880" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="600" y="520" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#64748b" text-anchor="middle" transform="rotate(-90 600 520)">separate processes  ·  no shared memory</text>
+<text x="30" y="918" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start" >A's record of node-b is A's claim. Adding it does not change B, and it does not show B is reachable (B can stop and A still lists it).</text>
+<text x="30" y="938" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start" >Same types in both processes, separate instances. The only way one node learns about another in week03 is a client posting a peer record.</text>
+</svg>

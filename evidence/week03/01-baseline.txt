@@ -1,0 +1,73 @@
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.933s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	1.430s
+ok  	example.edu/6cc545/cw1/internal/config	2.077s
+--- FAIL: TestWeek03_PeerAPI (0.00s)
+    peers_test.go:19: want 201 got 501 {"error":"TODO W03_PEER_HTTP"}
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/httpapi	3.390s
+--- FAIL: TestWeek03_MetadataValidation (0.00s)
+    model_test.go:11: TODO W03_FILE
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/model	2.710s
+--- FAIL: TestWeek03_Catalog (0.00s)
+    catalog_test.go:13: TODO W03_CATALOG_REPLACE
+--- FAIL: TestWeek03_Registry (0.00s)
+    registry_test.go:18: TODO W03_ADD
+--- FAIL: TestWeek03_ConcurrentRegistry (0.00s)
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:41: TODO W03_ADD
+    registry_test.go:48: want 50 peers, got 0
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/state	4.017s
+FAIL

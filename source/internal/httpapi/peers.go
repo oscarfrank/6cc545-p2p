@@ -7,10 +7,72 @@ import (
 	"net/http"
 )
 
+// peerRequest is the POST body, separate from model.Peer so a client cannot
+// set fields owned by the node (recorded_unix): the decoder rejects it as an
+// unknown field.
+type peerRequest struct {
+	ID          string `json:"id"`
+	HTTPAddress string `json:"http_address"`
+	GRPCAddress string `json:"grpc_address"`
+	Status      string `json:"status"`
+}
+
+// Peers serves /v1/peers: GET lists the sorted snapshot, POST records a new
+// peer (201), a duplicate (409) or an invalid record (400).
 func Peers(s *state.Registry) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO W03_PEER_HTTP: implement the contract described in TASKS.md.
-		ErrorJSON(w, http.StatusNotImplemented, "TODO W03_PEER_HTTP")
+		switch r.Method {
+		case http.MethodGet:
+			WriteJSON(w, http.StatusOK, s.Snapshot())
+		case http.MethodPost:
+			var req peerRequest
+			if err := DecodeOne(w, r, &req); err != nil {
+				RejectInput(w, err)
+				return
+			}
+			p := model.Peer{ID: req.ID, HTTPAddress: req.HTTPAddress, GRPCAddress: req.GRPCAddress, Status: req.Status}
+			if err := s.Add(p); err != nil {
+				writeAddError(w, err)
+				return
+			}
+			stored, _ := s.Get(p.ID)
+			w.Header().Set("Location", "/v1/peers/"+p.ID)
+			WriteJSON(w, http.StatusCreated, stored)
+		default:
+			w.Header().Set("Allow", "GET, POST")
+			ErrorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	}
+}
+
+// PeerByID serves /v1/peers/{id}.
+func PeerByID(s *state.Registry) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			ErrorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
+			return
+		}
+		p, err := s.Get(r.PathValue("id"))
+		if err != nil {
+			ErrorJSON(w, http.StatusNotFound, "peer_not_found")
+			return
+		}
+		WriteJSON(w, http.StatusOK, p)
+	}
+}
+
+func writeAddError(w http.ResponseWriter, err error) {
+	var ve *model.ValidationError
+	switch {
+	case errors.As(err, &ve):
+		ErrorJSON(w, http.StatusBadRequest, "invalid_"+ve.Field)
+	case errors.Is(err, state.ErrDuplicate):
+		ErrorJSON(w, http.StatusConflict, "duplicate_peer")
+	case errors.Is(err, state.ErrSelf):
+		ErrorJSON(w, http.StatusBadRequest, "peer_is_self")
+	default:
+		ErrorJSON(w, http.StatusInternalServerError, "internal_error")
 	}
 }
 func Files(c *state.Catalog) http.HandlerFunc {
@@ -23,6 +85,3 @@ func Files(c *state.Catalog) http.HandlerFunc {
 		WriteJSON(w, 200, c.Snapshot())
 	}
 }
-
-var _ = errors.Is
-var _ = model.Peer{}
