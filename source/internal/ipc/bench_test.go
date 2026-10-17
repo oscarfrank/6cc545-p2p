@@ -18,10 +18,13 @@ func benchServer(b *testing.B) (string, string) {
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
 	uc, _ := net.ListenUDP("udp", &net.UDPAddr{IP: net.ParseIP("127.0.0.1")})
 	ctx, cancel := context.WithCancel(context.Background())
-	go ServeTCP(ctx, ln, "node-b", time.Second, nil)
-	go ServeUDP(ctx, uc, "node-b", time.Second, nil)
+	done := make(chan error, 2)
+	go func() { done <- ServeTCP(ctx, ln, "bench-server", time.Second, nil) }()
+	go func() { done <- ServeUDP(ctx, uc, "bench-server", time.Second, nil) }()
 	b.Cleanup(func() {
 		cancel()
+		<-done
+		<-done // both servers have logged their last line; only now restore logging
 		log.SetOutput(os.Stderr)
 	})
 	return ln.Addr().String(), uc.LocalAddr().String()
