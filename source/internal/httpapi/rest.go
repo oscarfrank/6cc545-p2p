@@ -1,15 +1,13 @@
 package httpapi
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"example.edu/6cc545/cw1/internal/state"
+	"example.edu/6cc545/cw1/internal/strictjson"
 	"io"
 	"mime"
 	"net/http"
 	"strings"
-	"unicode"
 )
 
 const MaxBody = 4096
@@ -33,8 +31,12 @@ func DecodeOne(w http.ResponseWriter, r *http.Request, dst any) error {
 		}
 		return &InputError{http.StatusBadRequest, "unreadable_body"}
 	}
-	if label := decodeStrict(body, dst); label != "" {
-		return &InputError{http.StatusBadRequest, label}
+	if err := strictjson.Decode(body, dst); err != nil {
+		var je *strictjson.Error
+		if errors.As(err, &je) {
+			return &InputError{http.StatusBadRequest, je.Label}
+		}
+		return &InputError{http.StatusBadRequest, "malformed_json"}
 	}
 	return nil
 }
@@ -81,77 +83,4 @@ func StatusResource(s *state.Status) http.HandlerFunc {
 			ErrorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
 		}
 	}
-}
-
-// decodeStrict decodes one JSON object into dst and returns "" or an error
-// label. Beyond DisallowUnknownFields it rejects null, arrays, trailing data
-// and duplicate keys.
-func decodeStrict(data []byte, dst any) string {
-	trimmed := bytes.TrimLeft(data, " \t\r\n")
-	if len(trimmed) == 0 {
-		return "empty_body"
-	}
-	if trimmed[0] != '{' {
-		return "expected_object"
-	}
-	if label := rejectDupKeys(trimmed); label != "" {
-		return label
-	}
-	dec := json.NewDecoder(bytes.NewReader(trimmed))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(dst); err != nil {
-		var typeErr *json.UnmarshalTypeError
-		switch {
-		case errors.As(err, &typeErr):
-			return "invalid_field_type"
-		case strings.HasPrefix(err.Error(), "json: unknown field "):
-			return "unknown_field"
-		default:
-			return "malformed_json"
-		}
-	}
-	if _, err := dec.Token(); err != io.EOF {
-		return "trailing_data"
-	}
-	return ""
-}
-
-// rejectDupKeys walks the top-level keys. encoding/json keeps the last of
-// repeated keys and matches names with Unicode case folding, so "status"
-// and "ſtatus" would both fill the same field.
-func rejectDupKeys(data []byte) string {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	if _, err := dec.Token(); err != nil {
-		return "malformed_json"
-	}
-	seen := make(map[string]bool)
-	for dec.More() {
-		tok, err := dec.Token()
-		key, ok := tok.(string)
-		if err != nil || !ok {
-			return "malformed_json"
-		}
-		k := foldKey(key)
-		if seen[k] {
-			return "duplicate_field"
-		}
-		seen[k] = true
-		var skip json.RawMessage
-		if err := dec.Decode(&skip); err != nil {
-			return "malformed_json"
-		}
-	}
-	return ""
-}
-
-func foldKey(s string) string {
-	return strings.Map(func(r rune) rune {
-		min := r
-		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
-			if f < min {
-				min = f
-			}
-		}
-		return min
-	}, s)
 }

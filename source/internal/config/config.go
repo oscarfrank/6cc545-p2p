@@ -77,5 +77,16 @@ func (c Config) Validate() error {
 			return fmt.Errorf("invalid -%s %q: leave empty or use a loopback host:port", o.flag, o.addr)
 		}
 	}
+	// HTTP, TCP and gRPC all bind TCP ports; they must differ. UDP is separate.
+	seen := map[string]string{c.HTTP: "http"}
+	for _, o := range []struct{ flag, addr string }{{"tcp", c.TCP}, {"grpc", c.GRPC}} {
+		if o.addr == "" {
+			continue
+		}
+		if other, dup := seen[o.addr]; dup {
+			return fmt.Errorf("invalid -%s %q: same address as -%s", o.flag, o.addr, other)
+		}
+		seen[o.addr] = o.flag
+	}
 	return nil
 }

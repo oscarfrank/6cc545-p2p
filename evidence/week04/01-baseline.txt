@@ -1,0 +1,28 @@
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.821s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	1.273s
+ok  	example.edu/6cc545/cw1/internal/config	2.602s
+ok  	example.edu/6cc545/cw1/internal/httpapi	1.970s
+--- FAIL: TestWeek04_ServerRejectsOversizeTCP (0.31s)
+    failure_test.go:44: serve failed: TODO Week 4: implement IPC
+--- FAIL: TestWeek04_UDPDropAndDeadline (0.15s)
+    failure_test.go:80: serve: TODO Week 4: implement IPC
+--- FAIL: TestWeek04_RoundTrips (0.00s)
+    --- FAIL: TestWeek04_RoundTrips/tcp (0.00s)
+        network_test.go:45: round trip failed: {Version:0 RequestID: Receiver: Accepted:false} TODO Week 4: implement IPC
+        network_test.go:51: shutdown: TODO Week 4: implement IPC
+    --- FAIL: TestWeek04_RoundTrips/udp (0.00s)
+        network_test.go:45: round trip failed: {Version:0 RequestID: Receiver: Accepted:false} TODO Week 4: implement IPC
+        network_test.go:51: shutdown: TODO Week 4: implement IPC
+--- FAIL: TestWeek04_FrameFragmentation (0.00s)
+    protocol_test.go:32: TODO Week 4: implement IPC
+--- FAIL: TestWeek04_InvalidMessage (0.00s)
+    protocol_test.go:54: TODO Week 4: implement IPC
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/ipc	4.200s
+ok  	example.edu/6cc545/cw1/internal/model	3.160s
+ok  	example.edu/6cc545/cw1/internal/state	4.268s
+FAIL
