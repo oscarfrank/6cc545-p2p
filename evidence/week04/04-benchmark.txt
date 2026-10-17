@@ -1,0 +1,24 @@
+# Week 4 loopback benchmark, week04, go version go1.27.1 darwin/arm64, 2026-10-17 12:54 WAT
+# Loopback only: local cost, not network performance.
+
+$ go test ./internal/ipc -run '^$' -bench . -count=3
+goos: darwin
+goarch: arm64
+pkg: example.edu/6cc545/cw1/internal/ipc
+cpu: Apple M1 Max
+BenchmarkTCPRoundTrip-10    	    4716	    244581 ns/op	        74.00 req-bytes
+BenchmarkTCPRoundTrip-10    	    4748	    246510 ns/op	        74.00 req-bytes
+BenchmarkTCPRoundTrip-10    	    4921	    253281 ns/op	        74.00 req-bytes
+BenchmarkTCPDialOnly-10     	    5766	    195348 ns/op
+BenchmarkTCPDialOnly-10     	    6355	    195257 ns/op
+BenchmarkTCPDialOnly-10     	--- FAIL: BenchmarkTCPDialOnly-10
+    bench_test.go:65: dial tcp 127.0.0.1:60762: connect: can't assign requested address
+BenchmarkUDPRoundTrip-10    	    3877	    322951 ns/op	        70.00 req-bytes
+BenchmarkUDPRoundTrip-10    	    3626	    314486 ns/op	        70.00 req-bytes
+BenchmarkUDPRoundTrip-10    	    3733	    332133 ns/op	        70.00 req-bytes
+PASS
+ok  	example.edu/6cc545/cw1/internal/ipc	11.787s
+[exit 0]
+
+# Note: if a benchmark run fails (e.g. 'can't assign requested address'), go test
+# can still print PASS and exit 0. Read the --- FAIL lines, not just the last line.

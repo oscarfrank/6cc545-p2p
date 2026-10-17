@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1510" height="978" viewBox="0 0 1510 978">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+<rect width="1510" height="978" fill="#ffffff"/>
+<text x="30" y="34" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" fill="#1f2937" text-anchor="start">Socket message exchange (TCP and UDP) and where it can fail</text>
+<text x="30" y="54" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="start">One request and one acknowledgement per exchange. Grey: the normal path, numbered in order. Red: what happens if that step fails.</text>
+<rect x="70.0" y="76" width="220" height="46" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="1.4"/>
+<text x="180" y="96" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">ipcclient</text>
+<text x="180" y="112" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="middle">SendTCP / SendUDP</text>
+<line x1="180" y1="122" x2="180" y2="838" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 5"/>
+<rect x="610.0" y="76" width="220" height="46" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="1.4"/>
+<text x="720" y="96" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">ipc</text>
+<text x="720" y="112" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="middle">ServeTCP / ServeUDP</text>
+<line x1="720" y1="122" x2="720" y2="838" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 5"/>
+<rect x="890.0" y="76" width="150" height="46" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="1.4"/>
+<text x="965" y="96" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">state.Inbox</text>
+<line x1="965" y1="122" x2="965" y2="838" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 5"/>
+<rect x="1050" y="76" width="440" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.4"/>
+<text x="1270.0" y="104" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#991b1b" text-anchor="middle">If this step fails</text>
+<rect x="15.0" y="150" width="330" height="54" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="180" y="168" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1f2937" text-anchor="middle">1  Validate, then supplied Encode:</text>
+<text x="180" y="184" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">reject if the JSON is over 4096 B</text>
+<rect x="1050" y="150" width="440" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="168" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Invalid field or too large: error returned</text>
+<text x="1062" y="184" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">to the caller; nothing is sent.</text>
+<line x1="349.0" y1="177.0" x2="1046" y2="177.0" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="180" y1="282" x2="720" y2="282" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="450.0" y="258" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#7c2d12" text-anchor="middle">2  TCP: dial  ·  UDP: connected socket</text>
+<text x="450.0" y="274" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#7c2d12" text-anchor="middle" font-style="italic">one deadline for the whole exchange = earlier of caller's and -timeout</text>
+<rect x="1050" y="220" width="440" height="70" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="238" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Nothing listening: TCP 'connection refused';</text>
+<text x="1062" y="254" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">UDP gets ICMP back as 'connection refused'.</text>
+<text x="1062" y="270" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Bounded either way; no retry.</text>
+<line x1="724" y1="282" x2="1046" y2="282" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="180" y1="352" x2="720" y2="352" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="450.0" y="328" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#7c2d12" text-anchor="middle">3  TCP: 4-byte big-endian length + JSON bytes</text>
+<text x="450.0" y="344" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#7c2d12" text-anchor="middle" font-style="italic">UDP: one JSON datagram, no length prefix</text>
+<rect x="1050" y="306" width="440" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="324" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">A lost UDP datagram looks like any other</text>
+<text x="1062" y="340" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">silence: the client waits out its deadline.</text>
+<line x1="724" y1="352" x2="1046" y2="352" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<rect x="525.0" y="376" width="390" height="86" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="720" y="394" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1f2937" text-anchor="middle">4  TCP ReadFrame: io.ReadFull the 4-byte header,</text>
+<text x="720" y="410" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">check length 1..4096 before allocating, ReadFull body</text>
+<text x="720" y="426" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">UDP: ReadFrom into 4097 B; more than 4096 = too big</text>
+<rect x="1050" y="376" width="440" height="86" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="394" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Bad input is logged with its reason.</text>
+<text x="1062" y="410" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">TCP: close this connection only; listener keeps</text>
+<text x="1062" y="426" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">accepting. UDP: drop it; socket keeps reading.</text>
+<text x="1062" y="442" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Client sees EOF / reset / i/o timeout.</text>
+<line x1="919.0" y1="419.0" x2="1046" y2="419.0" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<rect x="525.0" y="478" width="390" height="54" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="720" y="496" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1f2937" text-anchor="middle">5  Decode (strictjson): one object, no duplicate</text>
+<text x="720" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">or unknown keys, nothing after it</text>
+<rect x="1050" y="478" width="440" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="496" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Same as 4 (log 'json: malformed_json').</text>
+<text x="1062" y="512" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">The inbox is never touched.</text>
+<line x1="919.0" y1="505.0" x2="1046" y2="505.0" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<rect x="525.0" y="548" width="390" height="54" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="720" y="566" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1f2937" text-anchor="middle">6  Validate: version 1, request_id and node_id,</text>
+<text x="720" y="582" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">text 1-512 bytes of valid UTF-8</text>
+<rect x="1050" y="548" width="440" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="566" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Same as 4 (e.g. 'unsupported version 2').</text>
+<line x1="919.0" y1="575.0" x2="1046" y2="575.0" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="720" y1="664" x2="965" y2="664" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="842.5" y="640" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#7c2d12" text-anchor="middle">7  on(m) → Inbox.Record</text>
+<text x="842.5" y="656" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#7c2d12" text-anchor="middle" font-style="italic">(valid messages only)</text>
+<rect x="1050" y="618" width="440" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="636" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Nothing fails here: the supplied callback</text>
+<text x="1062" y="652" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">returns no error (and may be nil in tests).</text>
+<line x1="969" y1="664" x2="1046" y2="664" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="720" y1="734" x2="180" y2="734" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="450.0" y="710" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#7c2d12" text-anchor="middle">8  Ack {version, request_id, receiver, accepted}</text>
+<text x="450.0" y="726" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#7c2d12" text-anchor="middle" font-style="italic">TCP: one frame on the same connection  ·  UDP: datagram to the sender</text>
+<rect x="1050" y="688" width="440" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="706" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Write fails: logged on the server;</text>
+<text x="1062" y="722" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">the client times out.</text>
+<line x1="724" y1="734" x2="1046" y2="734" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<rect x="15.0" y="758" width="330" height="54" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="180" y="776" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1f2937" text-anchor="middle">9  readAck: supplied checkAck (version, request_id,</text>
+<text x="180" y="792" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">accepted) plus a well-formed receiver ID</text>
+<rect x="1050" y="758" width="440" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="1062" y="776" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">Mismatched or forged ack: ErrBadAck,</text>
+<text x="1062" y="792" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#991b1b" text-anchor="start">never treated as success.</text>
+<line x1="349.0" y1="785.0" x2="1046" y2="785.0" stroke="#fca5a5" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="30" y="860" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">Cancellation: context.AfterFunc closes the socket on both sides, so a blocked read or write returns at once; the context error is reported, not a network error.</text>
+<text x="30" y="882" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">Shutdown: cancelling closes the TCP listener and the UDP socket, closes in-progress connections, and waits for every handler (at most 32 TCP handlers; extra connections are closed at once).</text>
+<text x="30" y="904" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">One deadline per exchange, not per read: a peer that trickles bytes cannot keep a handler alive.</text>
+<text x="30" y="926" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">The ack is correlation, not authentication: node_id, receiver and request_id are unverified claims on a plain-text loopback channel.</text>
+</svg>

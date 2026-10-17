@@ -1,0 +1,90 @@
+# Week 4 two-node TCP/UDP run, week04, go version go1.27.1 darwin/arm64, 2026-10-17 12:54 WAT
+# Nodes started with: sh scripts/run-node-a.sh / sh scripts/run-node-b.sh
+
+## A -> B and B -> A over both transports (the ack is printed as JSON)
+$ go run ./cmd/ipcclient -network tcp -target 127.0.0.1:7002 -id node-a -request tcp-1
+{"version":1,"request_id":"tcp-1","receiver":"node-b","accepted":true}
+[exit 0]
+
+$ go run ./cmd/ipcclient -network udp -target 127.0.0.1:7102 -id node-a -request udp-1
+{"version":1,"request_id":"udp-1","receiver":"node-b","accepted":true}
+[exit 0]
+
+$ go run ./cmd/ipcclient -network tcp -target 127.0.0.1:7001 -id node-b -request tcp-b2a
+{"version":1,"request_id":"tcp-b2a","receiver":"node-a","accepted":true}
+[exit 0]
+
+$ go run ./cmd/ipcclient -network udp -target 127.0.0.1:7101 -id node-b -request udp-b2a
+{"version":1,"request_id":"udp-b2a","receiver":"node-a","accepted":true}
+[exit 0]
+
+## Each node's inbox holds what it received
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/messages
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"version":1,"request_id":"tcp-1","node_id":"node-a","text":"hello"},{"version":1,"request_id":"udp-1","node_id":"node-a","text":"hello"}]
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/messages
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"version":1,"request_id":"tcp-b2a","node_id":"node-b","text":"hello"},{"version":1,"request_id":"udp-b2a","node_id":"node-b","text":"hello"}]
+[exit 0]
+
+## Bad input to B, sent with cmd/ipcraw and the ipc-*.json fixtures (both student additions)
+## TCP: B closes the connection; UDP: B drops the datagram and the sender times out
+$ ./bin/ipcraw -network tcp -target 127.0.0.1:7002 -file testdata/ipc-malformed.json
+tcp 127.0.0.1:7002: sent 5-byte frame, no ack: frame header: EOF (after 3ms)
+[exit 1]
+
+$ ./bin/ipcraw -network tcp -target 127.0.0.1:7002 -file testdata/ipc-version2.json
+tcp 127.0.0.1:7002: sent 70-byte frame, no ack: frame header: EOF (after 2ms)
+[exit 1]
+
+$ ./bin/ipcraw -network tcp -target 127.0.0.1:7002 -file testdata/ipc-oversized.json
+tcp 127.0.0.1:7002: sent 4268-byte frame, no ack: frame header: read tcp 127.0.0.1:64174->127.0.0.1:7002: read: connection reset by peer (after 1ms)
+[exit 1]
+
+$ ./bin/ipcraw -network udp -target 127.0.0.1:7102 -file testdata/ipc-malformed.json
+udp 127.0.0.1:7102: sent 5-byte datagram, no reply: read udp 127.0.0.1:55886->127.0.0.1:7102: i/o timeout (after 2.001s)
+[exit 1]
+
+$ ./bin/ipcraw -network udp -target 127.0.0.1:7102 -file testdata/ipc-oversized.json
+udp 127.0.0.1:7102: sent 4268-byte datagram, no reply: read udp 127.0.0.1:59528->127.0.0.1:7102: i/o timeout (after 2.002s)
+[exit 1]
+
+## B's inbox is unchanged: still only tcp-1 and udp-1
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/messages
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"version":1,"request_id":"tcp-1","node_id":"node-a","text":"hello"},{"version":1,"request_id":"udp-1","node_id":"node-a","text":"hello"}]
+[exit 0]
+
+## Node B's log lines for this section (rejection reasons) are in 05-node-b-terminal.log
+
+## Node B stopped (Ctrl+C). Sends fail fast; nothing hangs
+$ go run ./cmd/ipcclient -network tcp -target 127.0.0.1:7002 -id node-a -request after-stop
+dial: dial tcp 127.0.0.1:7002: connect: connection refused
+exit status 1
+[exit 1]
+
+$ go run ./cmd/ipcclient -network udp -target 127.0.0.1:7102 -id node-a -request after-stop
+read ack: read udp 127.0.0.1:60613->127.0.0.1:7102: read: connection refused
+exit status 1
+[exit 1]
+
+## Node B's shutdown lines are in 05-node-b-terminal.log
+
+## Node B restarted on the same ports: listeners were released
+$ go run ./cmd/request -url http://127.0.0.1:8082/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","status":"ok"}
+[exit 0]
+
+$ go run ./cmd/ipcclient -network tcp -target 127.0.0.1:7002 -id node-a -request after-restart
+{"version":1,"request_id":"after-restart","receiver":"node-b","accepted":true}
+[exit 0]
+
+## Node B's restart 'ready' lines are in 05-node-b-terminal.log
+
