@@ -1,0 +1,17 @@
+2026/10/23 13:10:58 node=node-b state ready: 2 files from seed, 0 peers
+2026/10/23 13:10:58 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/10/23 13:10:58 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/10/23 13:10:58 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/10/23 13:11:23 req=b28ac03c706a5a62 GET /healthz -> 200 (131µs)
+2026/10/23 13:11:41 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.496s -> OK (18µs)
+2026/10/23 13:11:42 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="" deadline_left=1.996s -> InvalidArgument (8µs)
+2026/10/23 13:11:42 req=05cd32c287d51086 POST /v1/peers -> 201 (129µs)
+2026/10/23 13:11:42 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.999s -> OK (5µs)
+2026/10/23 13:11:42 req=555a67e0e5631f77 GET /v1/files -> 200 (71µs)
+2026/10/23 13:11:42 req=25b4d8ce0c907571 GET /v1/remote-files -> 200 (1.513ms)
+2026/10/23 13:11:46 node=node-b state ready: 2 files from seed, 0 peers
+2026/10/23 13:11:46 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/10/23 13:11:46 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:46 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/10/23 13:11:48 req=111df19f3d9623cf GET /healthz -> 200 (95µs)
+2026/10/23 13:11:48 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.998s -> OK (11µs)

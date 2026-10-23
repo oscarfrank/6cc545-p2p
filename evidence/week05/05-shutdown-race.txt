@@ -1,0 +1,90 @@
+# Week 5 shutdown race: a silent connection at Ctrl+C, week05, go version go1.27.1 darwin/arm64, 2026-10-23 13:11 WAT
+# Run in a temporary copy of source/; the repository is not modified.
+
+## With the fix (drain budget 2 x timeout): 5 clean shutdowns
+$ go test ./internal/app -run ShutdownWithSilent -count=5 -v
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:51 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:51 node=node-a http=127.0.0.1:64893 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:51 node=node-a shutdown requested
+2026/10/23 13:11:52 node=node-a stopped, http listener closed
+--- PASS: TestShutdownWithSilentConnection (0.60s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:52 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:52 node=node-a http=127.0.0.1:64895 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:52 node=node-a shutdown requested
+2026/10/23 13:11:52 node=node-a stopped, http listener closed
+--- PASS: TestShutdownWithSilentConnection (0.61s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:52 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:52 node=node-a http=127.0.0.1:64897 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:52 node=node-a shutdown requested
+2026/10/23 13:11:53 node=node-a stopped, http listener closed
+--- PASS: TestShutdownWithSilentConnection (0.61s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:53 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:53 node=node-a http=127.0.0.1:64899 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:53 node=node-a shutdown requested
+2026/10/23 13:11:54 node=node-a stopped, http listener closed
+--- PASS: TestShutdownWithSilentConnection (0.59s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:54 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:54 node=node-a http=127.0.0.1:64901 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:54 node=node-a shutdown requested
+2026/10/23 13:11:54 node=node-a stopped, http listener closed
+--- PASS: TestShutdownWithSilentConnection (0.59s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	3.718s
+[exit 0]
+
+## The old budget (1 x timeout)
+$ diff -u internal/app/app.go <copy>/internal/app/app.go
+--- internal/app/app.go	2026-10-23 13:04:30
++++ <copy>/internal/app/app.go	2026-10-23 13:11:54
+@@ -52,7 +52,7 @@
+ 		// yet is not "idle" to Shutdown; ReadHeaderTimeout closes it within
+ 		// one Timeout and handlers finish within one Timeout. Doubling the
+ 		// budget prevents a race where shutdown reports failure.
+-		shutdownCtx, closeCtx := context.WithTimeout(context.Background(), 2*c.Timeout)
++		shutdownCtx, closeCtx := context.WithTimeout(context.Background(), c.Timeout)
+ 		defer closeCtx()
+ 		shutdownErr := srv.Shutdown(shutdownCtx)
+ 		if shutdownErr != nil {
+
+## With the old budget: every run reports a failed shutdown
+$ go test ./internal/app -run ShutdownWithSilent -count=5 -v
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:55 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:55 node=node-a http=127.0.0.1:64903 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:55 node=node-a shutdown requested
+    shutdown_test.go:51: shutdown with a silent connection: HTTP shutdown: context deadline exceeded
+--- FAIL: TestShutdownWithSilentConnection (0.55s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:56 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:56 node=node-a http=127.0.0.1:64905 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:56 node=node-a shutdown requested
+    shutdown_test.go:51: shutdown with a silent connection: HTTP shutdown: context deadline exceeded
+--- FAIL: TestShutdownWithSilentConnection (0.56s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:57 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:57 node=node-a http=127.0.0.1:64907 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:57 node=node-a shutdown requested
+    shutdown_test.go:51: shutdown with a silent connection: HTTP shutdown: context deadline exceeded
+--- FAIL: TestShutdownWithSilentConnection (0.56s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:57 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:57 node=node-a http=127.0.0.1:64909 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:57 node=node-a shutdown requested
+    shutdown_test.go:51: shutdown with a silent connection: HTTP shutdown: context deadline exceeded
+--- FAIL: TestShutdownWithSilentConnection (0.56s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/23 13:11:58 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/23 13:11:58 node=node-a http=127.0.0.1:64911 ready (loopback teaching service; no authentication)
+2026/10/23 13:11:58 node=node-a shutdown requested
+    shutdown_test.go:51: shutdown with a silent connection: HTTP shutdown: context deadline exceeded
+--- FAIL: TestShutdownWithSilentConnection (0.55s)
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/app	3.439s
+FAIL
+[exit 1]
+

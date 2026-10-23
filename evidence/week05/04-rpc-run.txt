@@ -1,0 +1,102 @@
+# Week 5 gRPC and remote-files run, week05, go version go1.27.1 darwin/arm64, 2026-10-23 13:11 WAT
+# Nodes started with: sh scripts/run-node-a.sh / sh scripts/run-node-b.sh
+
+## Direct gRPC call to B with a 1.5s budget, and an invalid requester
+$ go run ./cmd/rpcclient -target 127.0.0.1:9092 -timeout 1500ms
+ListFiles from node-b: 2 files (5.224ms)
+  diagram.txt        25 bytes  sha256=197756bc6661…  modified_unix=1700000000
+  notes.txt          18 bytes  sha256=8895c34adeae…  modified_unix=1700000000
+[exit 0]
+
+$ go run ./cmd/rpcclient -target 127.0.0.1:9092 -requester ''
+ListFiles 127.0.0.1:9092 failed after 5.108ms: code=InvalidArgument: rpc error: code = InvalidArgument desc = requester_id must be 1-32 letters, digits, '-' or '_'
+exit status 1
+[exit 1]
+
+## Node B's grpc log lines (deadline_left) are in 06-node-b-terminal.log
+
+## Register each node in the other (registries are in memory)
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-b.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"id":"node-b","http_address":"127.0.0.1:8082","grpc_address":"127.0.0.1:9092","status":"unknown","recorded_unix":1793275902}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/peers -method POST -file testdata/peer-a.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"id":"node-a","http_address":"127.0.0.1:8081","grpc_address":"127.0.0.1:9091","status":"unknown","recorded_unix":1793275902}
+[exit 0]
+
+## B's files through A over gRPC, compared with B's own list
+$ go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b'
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","files":[{"name":"diagram.txt","size":25,"sha256":"197756bc66616e3c2a0ffa39792ccbfc157ab7c6efb5b0be7cbc365ee340e613","modified_unix":1700000000},{"name":"notes.txt","size":18,"sha256":"8895c34adeae582850912eef46cc1cc04a80756f5f21dbea1dbbe6445cf31a6b","modified_unix":1700000000}]}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/files
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"name":"diagram.txt","size":25,"sha256":"197756bc66616e3c2a0ffa39792ccbfc157ab7c6efb5b0be7cbc365ee340e613","modified_unix":1700000000},{"name":"notes.txt","size":18,"sha256":"8895c34adeae582850912eef46cc1cc04a80756f5f21dbea1dbbe6445cf31a6b","modified_unix":1700000000}]
+[exit 0]
+
+## The reverse: A's files through B, compared with A's own list
+$ go run ./cmd/request -url 'http://127.0.0.1:8082/v1/remote-files?peer_id=node-a'
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","files":[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000}]}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000}]
+[exit 0]
+
+## Adapter errors
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/remote-files -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"invalid_peer_id"}
+[exit 0]
+
+$ go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-z' -expect 404
+HTTP 404
+Content-Type: application/json; charset=utf-8
+{"error":"peer_not_found"}
+[exit 0]
+
+## Node B stopped: A's remote call fails clearly within its bound,
+## while A's own endpoints keep working and A still lists B (a claim, not a check)
+$ go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b' -expect 503
+HTTP 503
+Content-Type: application/json; charset=utf-8
+{"error":"peer_unavailable"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","status":"ok"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000}]
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"id":"node-b","http_address":"127.0.0.1:8082","grpc_address":"127.0.0.1:9092","status":"unknown","recorded_unix":1793275902}]
+[exit 0]
+
+## Node B restarted: A's record of B survived, so the same call succeeds again
+$ go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b'
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","files":[{"name":"diagram.txt","size":25,"sha256":"197756bc66616e3c2a0ffa39792ccbfc157ab7c6efb5b0be7cbc365ee340e613","modified_unix":1700000000},{"name":"notes.txt","size":18,"sha256":"8895c34adeae582850912eef46cc1cc04a80756f5f21dbea1dbbe6445cf31a6b","modified_unix":1700000000}]}
+[exit 0]
+
