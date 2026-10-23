@@ -135,7 +135,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		stopIPC()
 		return nil, e
 	}
-	s := grpc.NewServer(grpc.MaxRecvMsgSize(4096), grpc.MaxSendMsgSize(65536))
+	s := grpc.NewServer(grpc.MaxRecvMsgSize(4096), grpc.MaxSendMsgSize(65536), grpc.UnaryInterceptor(rpcfiles.LogCalls(c.ID)))
 	pb.RegisterFileServiceServer(s, &rpcfiles.Service{NodeID: c.ID, Catalog: cat})
 	done := make(chan struct{})
 	go func() {

@@ -1,0 +1,23 @@
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.656s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	1.140s
+ok  	example.edu/6cc545/cw1/internal/config	2.513s
+ok  	example.edu/6cc545/cw1/internal/httpapi	1.946s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.733s
+ok  	example.edu/6cc545/cw1/internal/model	5.013s
+--- FAIL: TestWeek05_RemoteList (0.00s)
+    service_test.go:33: rpc error: code = Unimplemented desc = TODO W05_CLIENT
+--- FAIL: TestWeek05_Unavailable (0.00s)
+    service_test.go:56: unexpected status: rpc error: code = Unimplemented desc = TODO W05_CLIENT
+--- FAIL: TestWeek05_Cancelled (0.00s)
+    service_test.go:67: want Canceled got rpc error: code = Unimplemented desc = TODO W05_SERVICE
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/rpcfiles	5.707s
+ok  	example.edu/6cc545/cw1/internal/state	6.525s
+ok  	example.edu/6cc545/cw1/internal/strictjson	3.096s
+FAIL

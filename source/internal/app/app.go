@@ -48,7 +48,11 @@ func Run(ctx context.Context, c config.Config) error {
 	case <-ctx.Done():
 		log.Printf("node=%s shutdown requested", c.ID)
 		// Use a fresh context: the application context is already cancelled.
-		shutdownCtx, closeCtx := context.WithTimeout(context.Background(), c.Timeout)
+		// Drain for twice the operation timeout. A connection with no request
+		// yet is not "idle" to Shutdown; ReadHeaderTimeout closes it within
+		// one Timeout and handlers finish within one Timeout. Doubling the
+		// budget prevents a race where shutdown reports failure.
+		shutdownCtx, closeCtx := context.WithTimeout(context.Background(), 2*c.Timeout)
 		defer closeCtx()
 		shutdownErr := srv.Shutdown(shutdownCtx)
 		if shutdownErr != nil {
