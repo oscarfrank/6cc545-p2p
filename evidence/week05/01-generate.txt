@@ -1,0 +1,5 @@
+libprotoc 28.3
+protoc-gen-go v1.36.6
+protoc-gen-go-grpc 1.5.1
+all modules verified
+Bindings generated. Complete student TODOs, then run scripts/check.sh.
