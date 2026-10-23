@@ -1,4 +1,4 @@
-# Week 4 two-node TCP/UDP run, week04, go version go1.27.1 darwin/arm64, 2026-10-17 12:54 WAT
+# Week 4 two-node TCP/UDP run, week04, go version go1.27.1 darwin/arm64, 2026-10-23 12:54 WAT
 # Nodes started with: sh scripts/run-node-a.sh / sh scripts/run-node-b.sh
 
 ## A -> B and B -> A over both transports (the ack is printed as JSON)

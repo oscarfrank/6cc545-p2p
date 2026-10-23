@@ -1,10 +1,10 @@
-# 6CC545 CW1 - Week 04 student wireframe
+# 6CC545 CW1 - Week 05 student wireframe
 
 This is a cumulative scaffold, not a completed solution. Read the supplied weekly TASKS.md and the weekly workbook. Earlier TODOs remain deliberately unimplemented. Merge new files into your own repository; never overwrite completed earlier work.
 
 ## Build status
 
-The source compiles, but assessment tests intentionally fail until TODOs are implemented.
+Complete Week 5 toolchain preparation in DEPENDENCIES.md first: dependencies and generated Protocol Buffer bindings are required.
 
 ```text
 go build ./...
