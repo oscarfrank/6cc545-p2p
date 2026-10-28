@@ -1,0 +1,44 @@
+# Step F: startup failure, stop and restart, the commit, go version go1.27.1 darwin/arm64, 2026-10-28 13:35 WAT
+
+## An occupied port: a second node on A's HTTP address must fail clearly
+$ ./bin/node -id node-c -http 127.0.0.1:8081
+2026/10/28 13:35:40 node stopped: listen HTTP 127.0.0.1:8081: listen tcp 127.0.0.1:8081: bind: address already in use
+[exit 1]
+
+## Both nodes stopped: HTTP no longer answers
+$ curl -sS --max-time 2 http://127.0.0.1:8081/healthz
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 1 ms: Couldn't connect to server
+[exit 7]
+
+$ curl -sS --max-time 2 http://127.0.0.1:8082/healthz
+curl: (7) Failed to connect to 127.0.0.1 port 8082 after 1 ms: Couldn't connect to server
+[exit 7]
+
+## Shutdown lines: see 04-node-a-terminal.log and 05-node-b-terminal.log
+
+## Restarted on the same ports: every listener had been released
+$ go run ./cmd/request -url http://127.0.0.1:8081/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","status":"ok"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","status":"ok"}
+[exit 0]
+
+$ go run ./cmd/ipcclient -network tcp -target 127.0.0.1:7002 -id node-a -request after-restart
+{"version":1,"request_id":"after-restart","receiver":"node-b","accepted":true}
+[exit 0]
+
+## State is in memory: the registrations are gone after a restart
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[]
+[exit 0]
+
+## Restart lines: see 04-node-a-terminal.log and 05-node-b-terminal.log
+

@@ -59,7 +59,7 @@ See `ipc-sequence.png` in this folder for the exchange diagram with every failur
 | `02-tests.txt` | IPC, state and strictjson tests verbose, `go vet`, full suite and `go test -race` with exit codes |
 | `03-two-node-run.txt` | TCP/UDP round trips A↔B, both inboxes, malformed/version-2/oversized input rejected on both transports, B's inbox unchanged, B stopped → sends fail fast with `connection refused`, B restarted on the same ports |
 | `04-benchmark.txt` | `go test -bench` (3 runs): loopback TCP vs UDP round trips; the third dial-only run fails with port exhaustion |
-| `05-node-b-terminal.log` | Node B's own log, recorded as it ran: the accepted messages and each rejection reason, with ports matching the client side in `03`, and the restart. It has no shutdown lines: the Ctrl+C shutdown output was not recorded in this capture, so the release of B's listeners is shown by the restart on the same ports instead |
+| `05-node-b-terminal.log` | Node B's own log, recorded as it ran: the accepted messages and each rejection reason, with ports matching the client side in `03`, and the restart. It has no shutdown lines: node B was stopped and restarted at the script's pauses by a helper script, not with Ctrl+C. The node runs its graceful shutdown, and logs it, only on Ctrl+C (SIGINT), so no shutdown lines were written. (This sentence was corrected at the final integration.) The restart on the same ports shows B's listeners were released |
 | `ipc-sequence.{svg,png}` | The exchange step by step, with what happens when each step fails |
 
 ## Test results

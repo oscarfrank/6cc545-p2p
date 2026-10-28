@@ -87,7 +87,7 @@ An HTTP connection that is open but has sent no request yet is not "idle" to `ht
 | `03-tests.txt` | gRPC and adapter tests verbose (every error-mapping case), `go vet`, the full suite and `go test -race`, with exit codes |
 | `04-rpc-run.txt` | Direct gRPC call; empty requester → `InvalidArgument`; peers registered; remote files both ways, matching each node's own `/v1/files`; missing `peer_id` → 400; unknown peer → 404; B stopped → 503 while A's own endpoints keep working; B restarted → 200 |
 | `05-shutdown-race.txt` | The shutdown race: 5 passes with the fix, the one-line change back to the old budget, then 5 failures |
-| `06-node-b-terminal.log` | Node B's own log, recorded as it ran: each gRPC call with requester, `deadline_left` and result code, and the restart. It has no shutdown lines: the Ctrl+C output was not recorded in this capture, so the restart on the same ports, followed by a successful call, shows the listeners were released |
+| `06-node-b-terminal.log` | Node B's own log, recorded as it ran: each gRPC call with requester, `deadline_left` and result code, and the restart. It has no shutdown lines: node B was stopped and restarted at the script's pauses by a helper script, not with Ctrl+C. The node runs its graceful shutdown, and logs it, only on Ctrl+C (SIGINT), so no shutdown lines were written. (This sentence was corrected at the final integration.) The restart on the same ports, followed by a successful call, shows the listeners were released |
 
 ## Test results
 

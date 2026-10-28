@@ -1,0 +1,38 @@
+2026/10/28 13:34:51 node=node-a state ready: 1 files from seed, 0 peers
+2026/10/28 13:34:51 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)
+2026/10/28 13:34:51 node=node-a tcp=127.0.0.1:7001 ready (max 4096 bytes per message)
+2026/10/28 13:34:51 node=node-a udp=127.0.0.1:7101 ready (max 4096 bytes per message)
+2026/10/28 13:35:06 req=d4b8fc3c179f9653 GET /healthz -> 200 (225µs)
+2026/10/28 13:35:25 req=249bfdc5c05da834 GET /healthz -> 200 (19µs)
+2026/10/28 13:35:25 req=fa99ddc03cdd7c3b POST /v1/status -> 200 (139µs)
+2026/10/28 13:35:25 req=f7d2f956363a8a2b POST /v1/status -> 400 (63µs)
+2026/10/28 13:35:25 req=9141920a21a5efb1 GET /v1/status -> 200 (12µs)
+2026/10/28 13:35:26 req=93d8f7ed94f3cd7d POST /v1/peers -> 201 (89µs)
+2026/10/28 13:35:26 req=04d311315a6c786a POST /v1/peers -> 409 (66µs)
+2026/10/28 13:35:26 req=f11c90ff6400bebb GET /v1/peers -> 200 (65µs)
+2026/10/28 13:35:26 ipc tcp from=node-b req=tcp-b2a accepted
+2026/10/28 13:35:26 ipc udp from=node-b req=udp-b2a accepted
+2026/10/28 13:35:29 req=7ced2ebe966eac71 GET /v1/remote-files -> 200 (1.928ms)
+2026/10/28 13:35:29 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-b" deadline_left=1.999s -> OK (4µs)
+2026/10/28 13:35:29 req=9772280d54368f88 GET /v1/files -> 200 (29µs)
+2026/10/28 13:35:35 remote-files peer=node-b addr=127.0.0.1:9092 grpc=Unavailable: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:9092: connect: connection refused"
+2026/10/28 13:35:35 req=bed357ad01b0c3c9 GET /v1/remote-files -> 503 (604µs)
+2026/10/28 13:35:35 req=ae254bac300b7494 GET /healthz -> 200 (12µs)
+2026/10/28 13:35:35 req=c32e0200fe1bbbaa GET /v1/files -> 200 (30µs)
+2026/10/28 13:35:39 req=2d149da5feb54a90 GET /v1/remote-files -> 200 (1.31ms)
+2026/10/28 13:35:39 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-b" deadline_left=1.999s -> OK (3µs)
+2026/10/28 13:35:40 node=node-a tcp listener closed
+2026/10/28 13:35:40 node=node-a udp socket closed
+2026/10/28 13:35:40 node=node-a shutdown requested
+2026/10/28 13:35:40 node=node-a stopped, http listener closed
+2026/10/28 13:35:46 node=node-a state ready: 1 files from seed, 0 peers
+2026/10/28 13:35:46 node=node-a tcp=127.0.0.1:7001 ready (max 4096 bytes per message)
+2026/10/28 13:35:46 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)
+2026/10/28 13:35:46 node=node-a udp=127.0.0.1:7101 ready (max 4096 bytes per message)
+2026/10/28 13:35:50 req=82fced2487a24b3c GET /healthz -> 200 (97µs)
+2026/10/28 13:35:50 req=f32268ed4a8ebc6d GET /healthz -> 200 (16µs)
+2026/10/28 13:35:50 req=a732c3f2458bc864 GET /v1/peers -> 200 (37µs)
+2026/10/28 13:36:01 node=node-a shutdown requested
+2026/10/28 13:36:01 node=node-a udp socket closed
+2026/10/28 13:36:01 node=node-a tcp listener closed
+2026/10/28 13:36:01 node=node-a stopped, http listener closed

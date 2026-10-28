@@ -1,0 +1,45 @@
+2026/10/28 13:34:52 node=node-b state ready: 2 files from seed, 0 peers
+2026/10/28 13:34:52 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/10/28 13:34:52 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/10/28 13:34:52 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/10/28 13:35:06 req=4fb87badf7e9351d GET /healthz -> 200 (77µs)
+2026/10/28 13:35:25 req=37597aa83c22d7bf GET /healthz -> 200 (50µs)
+2026/10/28 13:35:25 req=b51aaa883daf4b50 GET /v1/status -> 200 (41µs)
+2026/10/28 13:35:26 req=aa660e06f1de0f35 POST /v1/peers -> 201 (119µs)
+2026/10/28 13:35:26 req=97a54f4c45e8b22f GET /v1/peers -> 200 (51µs)
+2026/10/28 13:35:26 ipc tcp from=node-a req=tcp-1 accepted
+2026/10/28 13:35:26 ipc udp from=node-a req=udp-1 accepted
+2026/10/28 13:35:26 req=c0130a0237c3fa2c GET /v1/messages -> 200 (71µs)
+2026/10/28 13:35:27 ipc tcp rejected 127.0.0.1:49554: frame length out of range: 4268
+2026/10/28 13:35:27 ipc udp dropped from 127.0.0.1:52981: json: malformed_json
+2026/10/28 13:35:29 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.999s -> OK (4µs)
+2026/10/28 13:35:29 req=a41ebb81c342ae36 GET /v1/files -> 200 (34µs)
+2026/10/28 13:35:29 req=53e6ec6f72e166db GET /v1/remote-files -> 200 (1.408ms)
+2026/10/28 13:35:29 node=node-b shutdown requested
+2026/10/28 13:35:29 node=node-b udp socket closed
+2026/10/28 13:35:29 node=node-b tcp listener closed
+2026/10/28 13:35:29 node=node-b stopped, http listener closed
+2026/10/28 13:35:35 node=node-b state ready: 2 files from seed, 0 peers
+2026/10/28 13:35:35 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/10/28 13:35:35 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/10/28 13:35:35 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/10/28 13:35:39 req=ca865440d311edf3 GET /healthz -> 200 (40µs)
+2026/10/28 13:35:39 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.999s -> OK (7µs)
+2026/10/28 13:35:39 req=f7f52fa85c50c7bf GET /v1/peers -> 200 (35µs)
+2026/10/28 13:35:39 req=867acbb17135025c POST /v1/peers -> 201 (92µs)
+2026/10/28 13:35:39 req=72726e290e99e417 GET /v1/remote-files -> 200 (1.185ms)
+2026/10/28 13:35:40 node=node-b shutdown requested
+2026/10/28 13:35:40 node=node-b stopped, http listener closed
+2026/10/28 13:35:40 node=node-b tcp listener closed
+2026/10/28 13:35:40 node=node-b udp socket closed
+2026/10/28 13:35:45 node=node-b state ready: 2 files from seed, 0 peers
+2026/10/28 13:35:45 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/10/28 13:35:45 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/10/28 13:35:45 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/10/28 13:35:50 req=72f81093879ab6cd GET /healthz -> 200 (62µs)
+2026/10/28 13:35:50 req=6af53c62d1e3e4f1 GET /healthz -> 200 (30µs)
+2026/10/28 13:35:50 ipc tcp from=node-a req=after-restart accepted
+2026/10/28 13:36:01 node=node-b shutdown requested
+2026/10/28 13:36:01 node=node-b udp socket closed
+2026/10/28 13:36:01 node=node-b stopped, http listener closed
+2026/10/28 13:36:01 node=node-b tcp listener closed

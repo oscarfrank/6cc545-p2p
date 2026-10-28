@@ -1,0 +1,55 @@
+# Step A: clean clone of the commit, go version go1.27.1 darwin/arm64, 2026-10-28 13:35 WAT
+# Cloned to a temporary folder; nothing untracked or uncommitted is included.
+
+$ go version
+go version go1.27.1 darwin/arm64
+[exit 0]
+
+$ go mod verify
+all modules verified
+[exit 0]
+
+$ go build ./...
+[exit 0]
+
+$ go test ./... -count=1 -timeout 180s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.594s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.414s
+ok  	example.edu/6cc545/cw1/internal/config	1.042s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.637s
+ok  	example.edu/6cc545/cw1/internal/ipc	6.631s
+ok  	example.edu/6cc545/cw1/internal/model	4.440s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.005s
+ok  	example.edu/6cc545/cw1/internal/state	5.636s
+ok  	example.edu/6cc545/cw1/internal/strictjson	3.155s
+[exit 0]
+
+$ go vet ./...
+[exit 0] (no output means no findings)
+
+$ go test -race ./... -count=1 -timeout 300s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.591s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	5.001s
+ok  	example.edu/6cc545/cw1/internal/config	3.078s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.008s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.303s
+ok  	example.edu/6cc545/cw1/internal/model	2.423s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.261s
+ok  	example.edu/6cc545/cw1/internal/state	5.716s
+ok  	example.edu/6cc545/cw1/internal/strictjson	6.275s
+[exit 0]
+
