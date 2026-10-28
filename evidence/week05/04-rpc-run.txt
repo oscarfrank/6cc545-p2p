@@ -1,4 +1,4 @@
-# Week 5 gRPC and remote-files run, week05, go version go1.27.1 darwin/arm64, 2026-10-23 13:11 WAT
+# Week 5 gRPC and remote-files run, week05, go version go1.27.1 darwin/arm64, 2026-10-28 13:11 WAT
 # Nodes started with: sh scripts/run-node-a.sh / sh scripts/run-node-b.sh
 
 ## Direct gRPC call to B with a 1.5s budget, and an invalid requester

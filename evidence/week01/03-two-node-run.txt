@@ -1,4 +1,4 @@
-# Week 1 two-node run, week01, go version go1.27.1 darwin/arm64, 2026-10-23 11:59 WAT
+# Week 1 two-node run, week01, go version go1.27.1 darwin/arm64, 2026-10-28 11:59 WAT
 # Nodes started with: sh scripts/run-node-a.sh / sh scripts/run-node-b.sh
 
 ## Two processes, same code, different identities
@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 Content-Type: application/json; charset=utf-8
 X-Content-Type-Options: nosniff
-Date: Thu, 23 Oct 2026 10:59:54 GMT
+Date: Thu, 28 Oct 2026 10:59:54 GMT
 Content-Length: 31
 
 {"error":"method_not_allowed"}
@@ -28,23 +28,23 @@ Content-Length: 31
 
 ## Startup failures: none of these may start a node
 $ ./bin/node -id node-c -http 127.0.0.1:8081
-2026/10/23 11:59:55 node stopped: listen HTTP 127.0.0.1:8081: listen tcp 127.0.0.1:8081: bind: address already in use
+2026/10/28 11:59:55 node stopped: listen HTTP 127.0.0.1:8081: listen tcp 127.0.0.1:8081: bind: address already in use
 [exit 1]
 
 $ ./bin/node -id 'node a' -http 127.0.0.1:8083
-2026/10/23 11:59:55 configuration: invalid -id "node a": use 1-32 letters, digits, '-' or '_'
+2026/10/28 11:59:55 configuration: invalid -id "node a": use 1-32 letters, digits, '-' or '_'
 [exit 2]
 
 $ ./bin/node -id node-c -http 127.0.0.1:99999
-2026/10/23 11:59:55 configuration: invalid -http "127.0.0.1:99999": use a loopback host:port, e.g. 127.0.0.1:8081
+2026/10/28 11:59:55 configuration: invalid -http "127.0.0.1:99999": use a loopback host:port, e.g. 127.0.0.1:8081
 [exit 2]
 
 $ ./bin/node -id node-c -http 0.0.0.0:8083
-2026/10/23 11:59:55 configuration: invalid -http "0.0.0.0:8083": use a loopback host:port, e.g. 127.0.0.1:8081
+2026/10/28 11:59:55 configuration: invalid -http "0.0.0.0:8083": use a loopback host:port, e.g. 127.0.0.1:8081
 [exit 2]
 
 $ ./bin/node -id node-c -http 127.0.0.1:8083 -tcp 0.0.0.0:7003
-2026/10/23 11:59:55 configuration: invalid -tcp "0.0.0.0:7003": leave empty or use a loopback host:port
+2026/10/28 11:59:55 configuration: invalid -tcp "0.0.0.0:7003": leave empty or use a loopback host:port
 [exit 2]
 
 $ ./bin/node -bogus
@@ -64,7 +64,7 @@ Usage of node:
     	network operation timeout (default 2s)
   -udp string
     	Week 4: UDP address; empty disables
-2026/10/23 11:59:55 configuration: flag provided but not defined: -bogus
+2026/10/28 11:59:55 configuration: flag provided but not defined: -bogus
 [exit 2]
 
 ## Node A is still serving after the failed second start
@@ -77,11 +77,11 @@ Content-Type: application/json; charset=utf-8
 ## Node A terminal
 
 --- Startup ---
-2026/10/23 12:05:47 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)
+2026/10/28 12:05:47 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)
 
 --- Ctrl+C ---
-2026/10/23 12:05:55 node=node-a shutdown requested
-2026/10/23 12:05:55 node=node-a stopped, http listener closed
+2026/10/28 12:05:55 node=node-a shutdown requested
+2026/10/28 12:05:55 node=node-a stopped, http listener closed
 
 --- Restart ---
-2026/10/23 12:06:13 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)
+2026/10/28 12:06:13 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)

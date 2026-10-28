@@ -1,0 +1,346 @@
+# API and protocol contracts
+
+Scope: CW1 nodes on loopback. Plain HTTP, no TLS, no authentication. Every value below is local to one node process; nodes share types, never state.
+
+The code follows the supplied Week 1-5 scaffolds: their function signatures, wiring (`internal/app/stage.go`), fixtures and response shapes are kept, and the TODO functions are student work. Where this node does more than the scaffold asks, the section says so.
+
+## 1. HTTP conventions
+
+- Every response body is JSON: `Content-Type: application/json; charset=utf-8` and `X-Content-Type-Options: nosniff`.
+- Errors use one shape, `{"error":"<label>"}`, with a non-2xx status. A 2xx never carries an error, and error bodies never contain Go error text, file paths or stack traces.
+- Every response has `X-Request-ID`. A client may send its own (1-64 chars of `A-Z a-z 0-9 . _ -`); anything else is replaced with a random 16-hex-digit ID. The node logs one line per request: `req=<id> <method> <path> -> <status> (<duration>)`. Bodies and query strings are not logged.
+
+### Error labels
+
+| Status | Label | Meaning |
+|---|---|---|
+| 400 | `empty_body` | No JSON value in the body |
+| 400 | `expected_object` | Top-level value is `null`, an array, a string or a number |
+| 400 | `malformed_json` | Not valid JSON |
+| 400 | `duplicate_field` | A top-level key appears twice, compared the way `encoding/json` matches names (case-insensitive, Unicode folding) |
+| 400 | `unknown_field` | A key the resource does not define |
+| 400 | `invalid_field_type` | Right key, wrong JSON type, e.g. `{"status":5}` |
+| 400 | `trailing_data` | Anything other than whitespace after the object, including a second object |
+| 400 | `invalid_status` | Well-formed request with a value outside the allowed set |
+| 400 | `invalid_<field>` | A peer field failed model validation, e.g. `invalid_http_address`, `invalid_id` |
+| 400 | `peer_is_self` | A node was asked to record itself as a peer |
+| 404 | `not_found` | No such route |
+| 404 | `peer_not_found` | No peer with that ID in this node's registry |
+| 409 | `duplicate_peer` | A peer with that ID is already recorded; the existing record is unchanged |
+| 409 | `peer_has_no_grpc_address` | `/v1/remote-files`: the recorded peer has no gRPC address |
+| 400 | `invalid_peer_id` | `/v1/remote-files`: `peer_id` missing, repeated or malformed |
+| 400 | `remote_invalid_argument` | the peer's gRPC service returned `InvalidArgument` |
+| 502 | `peer_identity_mismatch` | something answered at the peer's gRPC address, but as a different node |
+| 502 | `bad_peer_response` | the peer answered with data that breaks the contract (e.g. an invalid hash) |
+| 502 | `peer_error` | any other gRPC error from the peer |
+| 503 | `peer_unavailable` | gRPC `Unavailable`: nothing listening, connection refused |
+| 504 | `peer_timeout` | gRPC `DeadlineExceeded`: no answer within the timeout |
+| 405 | `method_not_allowed` | Method not supported; the `Allow` header lists the ones that are |
+| 413 | `body_too_large` | Body over 4096 bytes |
+| 415 | `unsupported_media_type` | `Content-Type` missing or not `application/json` |
+| 415 | `unsupported_charset` | A `charset` parameter other than `utf-8` |
+| 500 | `internal_error` | Unexpected server fault (not reachable by any current test) |
+
+## 2. `GET /healthz`: liveness
+
+| Request | Status | Body |
+|---|---|---|
+| `GET /healthz` | 200 | `{"node_id":"node-a","status":"ok"}` |
+| any other method | 405, `Allow: GET` | `{"error":"method_not_allowed"}` |
+
+A 200 means this process is serving HTTP. It does not mean peers are reachable, and it does not change when `/v1/status` is set to `degraded`.
+
+## 3. `/v1/status`: simulated service status
+
+A value a user sets for the demonstration, one per node. Allowed values: `healthy` (initial) and `degraded`. It is not a measurement.
+
+| Request | Status | Notes |
+|---|---|---|
+| `GET /v1/status` | 200 | Current value |
+| `POST /v1/status` with a valid body | 200 | Value replaced; response is the new representation |
+| Other method | 405 | `Allow: GET, POST` |
+| Missing or non-JSON `Content-Type` on POST | 415 | |
+| Body over 4096 bytes | 413 | |
+| Malformed, `null`, array, unknown or duplicate field, wrong type, trailing data, invalid value | 400 | Label says which |
+
+### Examples
+
+```
+GET /v1/status
+-> 200 {"status":"healthy"}
+
+POST /v1/status
+Content-Type: application/json
+{"status":"degraded"}
+-> 200 {"status":"degraded"}
+
+POST /v1/status
+Content-Type: application/json
+{"status":"broken"}
+-> 400 {"error":"invalid_status"}
+```
+
+### Request rules
+
+- **Media type:** `application/json`, case-insensitive. Parameters are allowed; `charset` must be absent or `utf-8`, since JSON exchanged between systems must be UTF-8 (RFC 8259 §8.1).
+- **Size:** at most 4096 bytes, counted while reading (`http.MaxBytesReader`), not taken from `Content-Length`. Trailing whitespace counts. A chunked body with no `Content-Length` is capped the same way. On 413 the server also closes the connection rather than draining the rest of the upload.
+- **Shape:** exactly one JSON object.
+
+### Check order
+
+method → media type → size → empty/shape → duplicate keys → decode (syntax, types, unknown fields) → trailing data → allowed value → store.
+
+So a large body with the wrong `Content-Type` gets 415 without being read, and an oversized body that also has an unknown field gets 413.
+
+### Invariant
+
+**A POST that gets any non-2xx response leaves the stored status exactly as it was.** The supplied `TestWeek02_REST` checks the stored value after every rejected case; `TestStatusLabelsAndStoredState` and `TestDecodeBoundaries` also check the error labels, and the Week 2 evidence shows the value unchanged around each rejected request.
+
+### Design choices
+
+- **200, not 201.** The POST changes an existing resource and returns its representation. 201 would mean a new resource was created at a new URL, which suits Week 3's `POST /v1/peers` instead.
+- **POST, not PUT.** The workbook's contract uses POST. Since setting the status is a full, idempotent replacement, PUT would also fit and would tell clients a retry is safe. Changing it now would break the documented contract, so it is noted rather than changed.
+- **Status rule in the state package.** The supplied `state.Status.Set` owns the allowed values, so a later transport (gRPC) can reuse the same rule without going through HTTP.
+- **Resource rather than one "do everything" endpoint.** Each URL names one piece of state, and the method says what happens to it. That keeps status codes meaningful and lets each resource be tested on its own.
+
+### Known limitations
+
+- `encoding/json` matches keys case-insensitively, so `{"Status":"degraded"}` is accepted as `status`. Duplicates are rejected, but case variants on their own are not.
+- Duplicate-key checking covers top-level keys only. No current request has nested objects.
+- `unknown_field` is detected from `encoding/json`'s error text because there is no typed error for it.
+- Two concurrent POSTs: the last write wins, and each response reports the value that request wrote. There is no version or ETag, so a client cannot detect a lost update.
+
+## 4. Models
+
+Defined in `internal/model`, shared by every transport. Validation returns `*model.ValidationError{Field, Reason}`; HTTP maps it to `400 invalid_<field>`.
+
+### Peer
+
+```json
+{"id":"node-b","http_address":"127.0.0.1:8082","grpc_address":"127.0.0.1:9092","status":"unknown","recorded_unix":1792665886}
+```
+
+| Field | Rule |
+|---|---|
+| `id` | 1-32 of `A-Z a-z 0-9 _ -` |
+| `http_address` | required, loopback `host:port` |
+| `grpc_address` | empty (no gRPC offered) or loopback `host:port` |
+| `status` | `unknown`, `online` or `offline`: a recorded claim, never measured |
+| `recorded_unix` | set by the receiving node when it stores the record; clients cannot send it |
+
+### File metadata
+
+```json
+{"name":"notes.txt","size":25,"sha256":"9648293436ebf6c089d9c8dee2ad2797faab546b51513b236879ae5d01544936","modified_unix":1790589600}
+```
+
+| Field | Rule |
+|---|---|
+| `name` | 1-128 bytes of valid UTF-8; no `/`, `\` or control characters (including NUL and newline); not `.` or `..` |
+| `size` | bytes, not negative |
+| `sha256` | exactly 64 lowercase hex characters |
+| `modified_unix` | seconds, not negative |
+
+Metadata describes a file; it is not the file. A well-formed hash does not show that this node holds or has verified the bytes. Names are compared exactly, so `Notes.txt` and `notes.txt` are different entries; CW2 storage on a case-insensitive filesystem will need its own rule.
+
+## 5. `/v1/peers`: this node's peer registry
+
+| Request | Status | Body |
+|---|---|---|
+| `GET /v1/peers` | 200 | a JSON array of peers sorted by `id`; `[]` when empty |
+| `POST /v1/peers` with a new valid peer | 201, `Location: /v1/peers/<id>` | the stored peer, including `recorded_unix` |
+| `POST` with an ID already recorded | 409 `duplicate_peer` | existing record unchanged (no overwrite) |
+| `POST` failing validation | 400 `invalid_<field>` | |
+| `POST` with the node's own ID | 400 `peer_is_self` | (an addition: `SetSelf` is called during wiring) |
+| `POST` with `recorded_unix` or any other extra field | 400 `unknown_field` | |
+| `GET /v1/peers/{id}` | 200 or 404 `peer_not_found` | (an addition to the supplied routes) |
+| other methods | 405 | `Allow: GET, POST` on the list, `Allow: GET` on one peer |
+
+POST bodies go through the same decoder as `/v1/status` (4096-byte cap, one object, duplicate keys rejected). The POST body type has no `recorded_unix` field, which is how clients are kept from setting it.
+
+**What a peer record means.** It is what this node was told by a client. Recording B in A does not contact B, does not change B, and does not show B is up; A keeps listing B after B stops. There is no heartbeat or gossip in CW1.
+
+**Concurrency rule.** `Registry` owns `map[id]Peer` behind an `RWMutex`. `Add` validates first (no lock), then checks for the ID and inserts under one write lock, so exactly one of several concurrent adds of the same ID succeeds. `Snapshot` copies under the read lock and sorts after releasing it. No network I/O happens while the lock is held.
+
+## 6. `/v1/files`: this node's file metadata
+
+| Request | Status | Body |
+|---|---|---|
+| `GET /v1/files` | 200 | a JSON array of file metadata sorted by `name` (supplied handler) |
+| other methods | 405, `Allow: GET` | |
+
+The catalogue is read-only over HTTP in CW1. It is filled once at startup from the node's seed file.
+
+### Seed file (`-seed`)
+
+```json
+[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000}]
+```
+
+A JSON array, read by the supplied `loadSeed` in `internal/app/stage.go`: at most 64 KiB, decoded with `json.Unmarshal`, then passed to `Catalog.Replace`, which validates every record and rejects duplicate names before storing anything. A bad seed stops the node at startup (exit 1) before any server answers, and its ports are released. The supplied fixtures `testdata/node-a-files.json` and `node-b-files.json` describe the synthetic files under `testdata/node-a/` and `testdata/node-b/`; `TestSeedFixturesMatchFiles` loads them through `loadSeed` and checks every size and hash against the bytes.
+
+Limitation of the supplied loader: `json.Unmarshal` ignores unknown fields and trailing data, so a misspelt key in a seed record is silently dropped; the record then usually fails validation (for example a missing `sha256`).
+
+## 7. `GET /v1/messages`: accepted socket messages
+
+| Request | Status | Body |
+|---|---|---|
+| `GET /v1/messages` | 200 | a JSON array of accepted messages, oldest first |
+| other methods | 405 | `{"error":"method_not_allowed"}` |
+
+Each entry is the message as received: `{"version":1,"request_id":"tcp-1","node_id":"node-a","text":"hello"}`. The supplied inbox (`state.Inbox`, wired in `stage.go`) keeps the 20 most recent and drops the oldest. It does not record the transport, the arrival time or how many messages scrolled out; the request IDs used in the evidence (`tcp-1`, `udp-1`) show which transport carried each one. Only messages that decoded and validated are ever stored. `node_id` is the sender's own claim.
+
+## 8. Socket protocol (TCP and UDP)
+
+Sequence and failure points: [`ipc-sequence.png`](ipc-sequence.png).
+
+### Message and acknowledgement
+
+```json
+{"version":1,"request_id":"tcp-1","node_id":"node-a","text":"hello"}
+{"version":1,"request_id":"tcp-1","receiver":"node-b","accepted":true}
+```
+
+| Field | Rule |
+|---|---|
+| `version` | must be `1`; anything else is rejected, not guessed at |
+| `request_id` | 1-32 of `A-Z a-z 0-9 _ -`; echoed in the ack so the sender can match it |
+| `node_id` | the sender's claimed ID (message only); not verified |
+| `receiver` | the receiver's claimed ID (ack only); not verified |
+| `text` | 1-512 bytes of valid UTF-8 |
+| `accepted` | always `true` (supplied `makeAck`): a message that decodes and validates is always stored, and anything else gets no ack at all |
+
+Decoding uses the same strict rules as HTTP bodies (`internal/strictjson`): one object, no unknown or duplicate keys, nothing after it. The client checks every ack with the supplied `checkAck` (same version and `request_id`, `accepted`, a receiver) and also requires a well-formed receiver ID; anything else is `ErrBadAck`.
+
+Probes: the supplied `cmd/ipcclient` sends one valid message and prints the ack as JSON. `cmd/ipcraw` (an addition) sends a file's bytes unchecked, so malformed, wrong-version and oversized input can be exercised by hand.
+
+### Limits and timing
+
+| Limit | Value | Where it is enforced |
+|---|---|---|
+| Encoded message or ack | 4096 bytes | sender before writing; receiver before decoding |
+| Text | 512 bytes | `Message.Validate` on both sides |
+| Worst-case valid message | 3188 bytes | text of 512 control characters, each escaped as `\u00XX` (`TestWorstCaseEncodingFitsLimit`) |
+| Exchange budget | `-timeout`, default 2s | client: earlier of the caller's deadline and `-timeout`, set once for the whole exchange; server: one deadline per TCP connection |
+| Concurrent TCP handlers | 32 | connections over the cap are closed immediately |
+| Inbox | 20 entries | oldest dropped first |
+
+Because valid messages are at most 3188 bytes, the 4096 limit never rejects a valid message; it exists for broken or hostile input.
+
+### TCP
+
+```
++----------------------+---------------------------+
+| length: uint32, BE   | JSON, exactly length bytes |
++----------------------+---------------------------+
+```
+
+One request frame and one ack frame per connection, then both sides close. The receiver reads the 4-byte header with `io.ReadFull`, checks `1 ≤ length ≤ 4096` **before** allocating, then reads exactly that many bytes. The sender writes header and body in one buffer and loops on short writes.
+
+| Problem | Receiver does | Sender sees |
+|---|---|---|
+| length 0 or over 4096 | closes this connection | EOF, or `connection reset` if unread bytes were still queued |
+| header or body cut short, or nothing arrives before the deadline | closes this connection after its budget | EOF |
+| malformed JSON, unknown or duplicate field, bad version or fields | closes this connection, inbox untouched | EOF |
+| over 32 handlers busy | closes the new connection at once | EOF |
+| nothing listening | n/a | `connection refused` at dial |
+
+None of these stop the listener; only cancellation does.
+
+### UDP
+
+One JSON message per datagram, no length prefix. The receiver reads into a 4097-byte buffer: a datagram that fills it was over the limit (with a 4096-byte buffer the OS would truncate it silently). Every problem in the TCP table is handled by **dropping the datagram and sending nothing**, so the sender sees only its own timeout and cannot tell a rejected message from a lost one. The client uses a connected socket, so only replies from the target address are read, and a closed port can surface immediately as `connection refused` (ICMP port unreachable) rather than a timeout.
+
+### Retry policy
+
+None, on either transport: a timeout or error is returned to the caller. The inbox does not de-duplicate by `request_id`, so a blind retry after a lost ack could store the message twice. Safe retries would need receiver-side de-duplication first.
+
+### Shutdown
+
+Cancelling the node's context closes the TCP listener and UDP socket, closes any in-progress TCP connections (so a stalled client cannot hold shutdown for its full budget), and waits for every handler to return (`TestShutdownWithStalledClient`). All ports can be re-bound immediately afterwards (`TestShutdownReleasesAllPorts`).
+
+## 9. gRPC: `cw1.files.v1.FileService`
+
+Contract: `source/api/files/v1/files.proto`. Generated Go: `files.pb.go` (messages) and `files_grpc.pb.go` (client and server stubs), produced by `scripts/generate.sh` with pinned plugins (`source/DEPENDENCIES.md`).
+
+```proto
+service FileService {
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);
+}
+message ListFilesRequest  { string requester_id = 1; }
+message ListFilesResponse { repeated FileMetadata files = 1; string node_id = 2; }
+message FileMetadata      { string name = 1; int64 size = 2; string sha256 = 3; int64 modified_unix = 4; }
+```
+
+| Field | Meaning |
+|---|---|
+| `requester_id` | the caller's claimed node ID; format-checked, not authenticated |
+| `files` | the responder's catalogue snapshot, the same object `/v1/files` serves, sorted by name |
+| `node_id` | the responder's claimed ID |
+| `FileMetadata` fields | the Week 3 model; `ToModel` re-validates every record received before it is returned |
+
+### Generated versus hand-written
+
+| Piece | Where | Who wrote it |
+|---|---|---|
+| `FileServiceServer` interface, `RegisterFileServiceServer`, `UnimplementedFileServiceServer` | `files_grpc.pb.go` | generated |
+| `FileServiceClient`, `NewFileServiceClient` | `files_grpc.pb.go` | generated |
+| `ListFilesRequest` etc. with `GetRequesterId()` getters | `files.pb.go` | generated |
+| `Service.ListFiles` (validation, snapshot, conversion), `LogCalls` interceptor | `internal/rpcfiles/service.go` | student implementation of the supplied stub |
+| `Fetch` (deadline, client options), `ToModel` (response validation) | `internal/rpcfiles/client.go` | student implementation of the supplied stub |
+| gRPC server construction, limits, registration, bounded stop | `internal/app/stage.go` | supplied wiring (plus the interceptor line) |
+| `/v1/remote-files` adapter and error mapping | `internal/httpapi/remote.go` | student implementation of the supplied stub |
+
+The wire name `requester_id` becomes the Go field `RequesterId` because protoc-gen-go converts snake_case to Go's exported CamelCase; the JSON name and field number 1 stay as written in the `.proto`.
+
+### Status codes
+
+| Situation | Code returned or seen |
+|---|---|
+| `requester_id` empty or malformed | server returns `InvalidArgument` |
+| caller's context already cancelled | server returns `Canceled` (via `status.FromContextError`) |
+| request over 4 KiB | the client's send limit returns `ResourceExhausted` before sending; the server's 4 KiB receive limit backs it up |
+| nothing listening at the address | client sees `Unavailable` (connection refused) |
+| no answer within the deadline | client sees `DeadlineExceeded` |
+| empty catalogue | `OK` with an empty `files` list, never an error |
+
+### Bounds
+
+| Bound | Value |
+|---|---|
+| Call deadline | `-timeout` (default 2s), set by the caller and sent to the server with the request; the server's log shows the remaining budget (`deadline_left=1.999s`) |
+| Request size | 4 KiB (server receive limit, client send limit) |
+| Response size | 64 KiB (server send limit, client receive limit); seed files are also capped at 64 KiB |
+| Shutdown | `GracefulStop` for in-flight calls, cut off with `Stop` after `-timeout` |
+
+`grpc.NewClient` only builds a client; nothing is dialled until the call, so an absent server shows up as the RPC's `Unavailable`, never as "connected". The transport is plain text (`insecure.NewCredentials()`) and loopback-only for CW1; CW2 replaces it with TLS.
+
+### Compatibility
+
+Field numbers, not names, identify fields on the wire. Planned rules: add new fields with new numbers (old clients ignore them, new clients see zero values from old servers); never reuse or renumber a field; when removing one, `reserve` its number and name; any change of type or meaning goes into a new `cw1.files.v2` package served alongside v1. For example, adding `string content_type = 5;` to `FileMetadata` would be compatible both ways.
+
+## 10. `GET /v1/remote-files?peer_id=<id>`
+
+A REST-to-RPC adapter on any node. It looks `peer_id` up in **this node's** registry, calls that peer's `FileService.ListFiles` with this node's ID as `requester_id` and the HTTP request's context (so a client that gives up cancels the call), and returns the responder's identity with its files:
+
+```json
+{"node_id":"node-b","files":[{"name":"diagram.txt","size":25,"sha256":"197756bc...","modified_unix":1700000000},{"name":"notes.txt","size":18,"sha256":"8895c34a...","modified_unix":1700000000}]}
+```
+
+| Situation | Status | Label |
+|---|---|---|
+| success | 200 | `node_id` is the responding peer |
+| `peer_id` missing, repeated or malformed | 400 | `invalid_peer_id` |
+| peer not in this node's registry | 404 | `peer_not_found` |
+| peer recorded without a gRPC address | 409 | `peer_has_no_grpc_address` |
+| remote `InvalidArgument` | 400 | `remote_invalid_argument` |
+| remote `Unavailable` | 503 | `peer_unavailable` |
+| remote `DeadlineExceeded` | 504 | `peer_timeout` |
+| responder's `node_id` differs from `peer_id` | 502 | `peer_identity_mismatch` |
+| response breaks the contract | 502 | `bad_peer_response` |
+| any other gRPC error | 502 | `peer_error` |
+| other methods | 405, `Allow: GET` | `method_not_allowed` |
+
+The identity check catches a stale or wrong registry entry: without it, whatever node answers at that address would be reported as the requested peer. It is a consistency check, not authentication; a hostile process could still claim any ID until CW2 adds mutual TLS.
+
+The RPC is bounded by `-timeout`, which is shorter than the HTTP server's write timeout (2 × `-timeout`), so a 504 can always be written.

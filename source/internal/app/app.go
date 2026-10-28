@@ -22,6 +22,14 @@ func Run(ctx context.Context, c config.Config) error {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// Bind HTTP before Wire starts the socket and gRPC servers, so a busy
+	// HTTP port (the usual startup failure) stops the node before anything
+	// else answers. A later bind failure inside Wire is cleaned up by Wire.
+	ln, err := net.Listen("tcp", c.HTTP)
+	if err != nil {
+		return fmt.Errorf("listen HTTP %s: %w", c.HTTP, err)
+	}
+	defer ln.Close()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { httpapi.ErrorJSON(w, 404, "not_found") })
 	mux.HandleFunc("/healthz", httpapi.Health(c.ID))
@@ -30,11 +38,6 @@ func Run(ctx context.Context, c config.Config) error {
 		return err
 	}
 	defer stop()
-	ln, err := net.Listen("tcp", c.HTTP)
-	if err != nil {
-		return fmt.Errorf("listen HTTP %s: %w", c.HTTP, err)
-	}
-	defer ln.Close()
 	srv := &http.Server{Handler: httpapi.WithRequestID(mux), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()

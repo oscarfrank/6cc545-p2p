@@ -1,27 +1,30 @@
-# 6CC545 CW1 - Week 05 student wireframe
+# 6CC545 CW1 source
 
-This is a cumulative scaffold, not a completed solution. Read the supplied weekly TASKS.md and the weekly workbook. Earlier TODOs remain deliberately unimplemented. Merge new files into your own repository; never overwrite completed earlier work.
+The Go module for the CW1 node (`example.edu/6cc545/cw1`), built on the module's Week 1-5 scaffolds. The submission README one level up is the entry point: it has the full run order, ports, API summary and known limitations.
 
-## Build status
-
-Complete Week 5 toolchain preparation in DEPENDENCIES.md first: dependencies and generated Protocol Buffer bindings are required.
+## Build and test
 
 ```text
 go build ./...
-go test ./... -run "^TestSmoke_"
-go test ./... -count=1 -timeout 20s
+go test ./... -count=1 -timeout 60s
 go vet ./...
+go test -race ./... -count=1 -timeout 120s
+sh scripts/test-results.sh      # writes ../docs/test-results.txt
 ```
 
-Green smoke tests only validate supplied infrastructure. They are not checkpoint completion. Do not skip, delete or weaken acceptance tests. Add your own tests. Use a fresh supported toolchain approved by the module team; the go.mod language compatibility baseline is Go 1.23.
+The supplied acceptance tests are `TestWeek0N_*` and `TestSmoke_*`; the others are additions. `scripts/generate.sh` regenerates the gRPC bindings with the pinned plugins (see `DEPENDENCIES.md`).
 
-## Safety
-
-Use loopback and synthetic test data. These CW1 services have no TLS or authentication and must not be exposed to other networks.
-
-## Start nodes after completing TODOs
+## Start two nodes
 
 Bash: `sh scripts/run-node-a.sh` and, in another terminal, `sh scripts/run-node-b.sh`.
 PowerShell: `./scripts/run-node-a.ps1` and `./scripts/run-node-b.ps1`.
-The scripts rebuild the executable and start it in the foreground. Use Ctrl+C to stop it.
-HTTP addresses: A `127.0.0.1:8081`, B `127.0.0.1:8082`.
+Each script builds `bin/node` and runs it in the foreground with HTTP, TCP, UDP, gRPC and its seed file enabled. Ctrl+C stops it.
+
+| Node | HTTP | TCP | UDP | gRPC |
+|---|---|---|---|---|
+| node-a | 127.0.0.1:8081 | 127.0.0.1:7001 | 127.0.0.1:7101 | 127.0.0.1:9091 |
+| node-b | 127.0.0.1:8082 | 127.0.0.1:7002 | 127.0.0.1:7102 | 127.0.0.1:9092 |
+
+## Safety
+
+Loopback and synthetic test data only. These services have no TLS or authentication and must not be exposed to other networks.

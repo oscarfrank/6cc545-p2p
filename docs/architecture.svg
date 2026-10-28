@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1010" viewBox="0 0 1560 1010">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="arrowb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker></defs>
+<rect width="1560" height="1010" fill="#ffffff"/>
+<text x="30" y="34" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" fill="#1f2937" text-anchor="start">Node architecture at final-cw1</text>
+<text x="30" y="54" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="start">Two processes started from the same binary, built on the supplied Week 1-5 scaffolds. Grey arrows are calls inside one process; the blue arrow is the only call one node makes to another.</text>
+<rect x="350.0" y="74" width="860" height="44" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="780.0" y="94" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Test probes, separate processes:  cmd/request (HTTP) · cmd/ipcclient, cmd/ipcraw (TCP, UDP) · cmd/rpcclient (gRPC)</text>
+<line x1="580.0" y1="118" x2="360" y2="150" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="348" y="142" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="end" font-style="italic">loopback only</text>
+<line x1="980.0" y1="118" x2="1200" y2="150" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1212" y="142" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">loopback only</text>
+<rect x="30" y="150" width="660" height="770" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="360.0" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="middle">Process node-a   ·   one binary, its own flags, ports and memory</text>
+<rect x="50" y="192" width="620" height="52" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="360.0" y="212" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">cmd/node  (main)</text>
+<text x="360.0" y="230" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">parse and validate flags (config)  ·  Ctrl+C cancels the context</text>
+<line x1="360" y1="244" x2="360" y2="276" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="366" y="264.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Run(ctx, config)</text>
+<rect x="50" y="276" width="620" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="360.0" y="296" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">app.Run + Wire  (composition root)</text>
+<text x="360.0" y="314" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">binds HTTP 127.0.0.1:8081 first; supplied Wire then starts TCP, UDP and gRPC</text>
+<text x="360.0" y="330" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">creates Status, Registry, Catalog and Inbox once  ·  bounded shutdown of all four</text>
+<rect x="50" y="390" width="190" height="104" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="145.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">ipc.ServeTCP / ServeUDP</text>
+<text x="145.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">TCP :7001: 4-byte length + JSON</text>
+<text x="145.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">UDP :7101: one datagram</text>
+<text x="145.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">4096-byte cap, one deadline</text>
+<line x1="145.0" y1="348" x2="145.0" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="151.0" y="372" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">serves</text>
+<rect x="255" y="390" width="190" height="104" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="350.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">rpcfiles.Service</text>
+<text x="350.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">gRPC 127.0.0.1:9091</text>
+<text x="350.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">FileService.ListFiles</text>
+<text x="350.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">bounded message sizes</text>
+<line x1="350.0" y1="348" x2="350.0" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="356.0" y="372" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">serves</text>
+<rect x="460" y="390" width="210" height="104" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="565.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">httpapi  (REST)</text>
+<text x="565.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">HTTP 127.0.0.1:8081</text>
+<text x="565.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">/healthz  /v1/status  /v1/peers</text>
+<text x="565.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">/v1/files  /v1/messages</text>
+<text x="565.0" y="476" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">/v1/remote-files → rpcfiles.Fetch</text>
+<line x1="565.0" y1="348" x2="565.0" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="571.0" y="372" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">serves routes</text>
+<rect x="44" y="540" width="632" height="196" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+<rect x="50.0" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="123.75" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Inbox</text>
+<text x="123.75" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">last 20 accepted messages</text>
+<text x="123.75" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Record · Snapshot</text>
+<rect x="207.5" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="281.25" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Catalog</text>
+<text x="281.25" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">[]FileMetadata, sorted</text>
+<text x="281.25" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Replace · Snapshot</text>
+<rect x="365.0" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="438.75" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Status</text>
+<text x="438.75" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">healthy | degraded</text>
+<text x="438.75" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Get · Set</text>
+<rect x="522.5" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="596.25" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Registry</text>
+<text x="596.25" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">map[id]Peer</text>
+<text x="596.25" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Add · Get · Snapshot</text>
+<text x="54" y="692" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#9a3412" text-anchor="start">state, owned by Wire: one instance per process, each behind its own mutex.</text>
+<text x="54" y="710" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#9a3412" text-anchor="start">Handlers change it only through these methods; snapshots are sorted copies;</text>
+<text x="54" y="726" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#9a3412" text-anchor="start">no network I/O happens while a lock is held.</text>
+<line x1="145.0" y1="494" x2="123.75" y2="556" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="151.0" y="518" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Record (valid only)</text>
+<line x1="350.0" y1="494" x2="281.25" y2="556" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="356.0" y="518" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Snapshot</text>
+<line x1="565.0" y1="494" x2="565.0" y2="556" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="559.0" y="518" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="end" font-style="italic">Get/Set · Add/Get · Snapshot</text>
+<rect x="50" y="772" width="380" height="56" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.4"/>
+<text x="240.0" y="792" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">model  (no transport types)</text>
+<text x="240.0" y="810" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Peer · FileMetadata · ValidationError</text>
+<rect x="450" y="772" width="220" height="56" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="560" y="792" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">node-a-files.json</text>
+<text x="560" y="810" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">loadSeed → Replace, at startup</text>
+<line x1="240" y1="736" x2="240" y2="772" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="246" y="754" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Validate</text>
+<line x1="560" y1="772" x2="560" y2="736" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="360.0" y="862" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#4b5563" text-anchor="middle">Ctrl+C: cancel → TCP/UDP closed, handlers waited for → HTTP Shutdown (2 × timeout)</text>
+<text x="360.0" y="880" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#4b5563" text-anchor="middle">→ gRPC GracefulStop (Stop after timeout) → every port free for a restart.</text>
+<rect x="870" y="150" width="660" height="770" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="1200.0" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0f172a" text-anchor="middle">Process node-b   ·   one binary, its own flags, ports and memory</text>
+<rect x="890" y="192" width="620" height="52" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="1200.0" y="212" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">cmd/node  (main)</text>
+<text x="1200.0" y="230" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">parse and validate flags (config)  ·  Ctrl+C cancels the context</text>
+<line x1="1200" y1="244" x2="1200" y2="276" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1206" y="264.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Run(ctx, config)</text>
+<rect x="890" y="276" width="620" height="72" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="1200.0" y="296" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">app.Run + Wire  (composition root)</text>
+<text x="1200.0" y="314" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">binds HTTP 127.0.0.1:8082 first; supplied Wire then starts TCP, UDP and gRPC</text>
+<text x="1200.0" y="330" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">creates Status, Registry, Catalog and Inbox once  ·  bounded shutdown of all four</text>
+<rect x="890" y="390" width="190" height="104" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="985.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">rpcfiles.Service</text>
+<text x="985.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">gRPC 127.0.0.1:9092</text>
+<text x="985.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">FileService.ListFiles</text>
+<text x="985.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">bounded message sizes</text>
+<line x1="985.0" y1="348" x2="985.0" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="991.0" y="372" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">serves</text>
+<rect x="1095" y="390" width="190" height="104" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="1190.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">ipc.ServeTCP / ServeUDP</text>
+<text x="1190.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">TCP :7002: 4-byte length + JSON</text>
+<text x="1190.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">UDP :7102: one datagram</text>
+<text x="1190.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">4096-byte cap, one deadline</text>
+<line x1="1190.0" y1="348" x2="1190.0" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1196.0" y="372" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">serves</text>
+<rect x="1300" y="390" width="210" height="104" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+<text x="1405.0" y="410" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">httpapi  (REST)</text>
+<text x="1405.0" y="428" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">HTTP 127.0.0.1:8082</text>
+<text x="1405.0" y="444" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">/healthz  /v1/status  /v1/peers</text>
+<text x="1405.0" y="460" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">/v1/files  /v1/messages</text>
+<text x="1405.0" y="476" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">/v1/remote-files → rpcfiles.Fetch</text>
+<line x1="1405.0" y1="348" x2="1405.0" y2="390" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1411.0" y="372" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">serves routes</text>
+<rect x="884" y="540" width="632" height="196" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+<rect x="890.0" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="963.75" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Catalog</text>
+<text x="963.75" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">[]FileMetadata, sorted</text>
+<text x="963.75" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Replace · Snapshot</text>
+<rect x="1047.5" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="1121.25" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Inbox</text>
+<text x="1121.25" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">last 20 accepted messages</text>
+<text x="1121.25" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Record · Snapshot</text>
+<rect x="1205.0" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="1278.75" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Status</text>
+<text x="1278.75" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">healthy | degraded</text>
+<text x="1278.75" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Get · Set</text>
+<rect x="1362.5" y="556" width="147.5" height="112" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.4"/>
+<text x="1436.25" y="578" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">Registry</text>
+<text x="1436.25" y="600" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">map[id]Peer</text>
+<text x="1436.25" y="618" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Add · Get · Snapshot</text>
+<text x="894" y="692" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#9a3412" text-anchor="start">state, owned by Wire: one instance per process, each behind its own mutex.</text>
+<text x="894" y="710" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#9a3412" text-anchor="start">Handlers change it only through these methods; snapshots are sorted copies;</text>
+<text x="894" y="726" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#9a3412" text-anchor="start">no network I/O happens while a lock is held.</text>
+<line x1="1190.0" y1="494" x2="1121.25" y2="556" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1160.0" y="508" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="end" font-style="italic">Record (valid only)</text>
+<line x1="985.0" y1="494" x2="963.75" y2="556" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="991.0" y="518" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Snapshot</text>
+<line x1="1405.0" y1="494" x2="1405.0" y2="556" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1399.0" y="518" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="end" font-style="italic">Get/Set · Add/Get · Snapshot</text>
+<rect x="890" y="772" width="380" height="56" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.4"/>
+<text x="1080.0" y="792" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">model  (no transport types)</text>
+<text x="1080.0" y="810" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">Peer · FileMetadata · ValidationError</text>
+<rect x="1290" y="772" width="220" height="56" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1400" y="792" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1f2937" text-anchor="middle">node-b-files.json</text>
+<text x="1400" y="810" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#374151" text-anchor="middle">loadSeed → Replace, at startup</text>
+<line x1="1080" y1="736" x2="1080" y2="772" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1086" y="754" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#7c2d12" text-anchor="start" font-style="italic">Validate</text>
+<line x1="1400" y1="772" x2="1400" y2="736" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="1200.0" y="862" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#4b5563" text-anchor="middle">Ctrl+C: cancel → TCP/UDP closed, handlers waited for → HTTP Shutdown (2 × timeout)</text>
+<text x="1200.0" y="880" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#4b5563" text-anchor="middle">→ gRPC GracefulStop (Stop after timeout) → every port free for a restart.</text>
+<line x1="670" y1="442" x2="890" y2="442" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrowb)"/>
+<text x="780.0" y="380" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#1d4ed8" text-anchor="middle">gRPC ListFiles</text>
+<text x="780.0" y="394" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1d4ed8" text-anchor="middle">requester_id=node-a</text>
+<text x="780.0" y="408" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1d4ed8" text-anchor="middle">deadline from the</text>
+<text x="780.0" y="422" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1d4ed8" text-anchor="middle">HTTP request</text>
+<text x="780.0" y="462" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1d4ed8" text-anchor="middle">reply: files + node_id</text>
+<text x="780.0" y="476" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1d4ed8" text-anchor="middle">A checks node_id</text>
+<text x="780.0" y="490" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1d4ed8" text-anchor="middle">== node-b</text>
+<text x="30" y="950" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">A finds B's gRPC address in its own Registry, which holds only what a client POSTed to /v1/peers; nothing checks that B is up. B can call A the same way.</text>
+<text x="30" y="970" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">Nodes never send TCP/UDP messages to each other by themselves: the ipcclient probe sends them, and the receiving node records valid ones in its Inbox (GET /v1/messages).</text>
+<text x="30" y="990" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">Plain text on loopback, no authentication: requester_id, node_id and peer records are unverified claims. TLS, JWT and discovery are CW2.</text>
+</svg>

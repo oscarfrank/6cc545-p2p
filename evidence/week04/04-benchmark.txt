@@ -1,4 +1,4 @@
-# Week 4 loopback benchmark, week04, go version go1.27.1 darwin/arm64, 2026-10-23 12:54 WAT
+# Week 4 loopback benchmark, week04, go version go1.27.1 darwin/arm64, 2026-10-28 12:54 WAT
 # Loopback only: local cost, not network performance.
 
 $ go test ./internal/ipc -run '^$' -bench . -count=3

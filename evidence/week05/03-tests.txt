@@ -1,4 +1,4 @@
-# Week 5 tests, week05, go version go1.27.1 darwin/arm64, 2026-10-23 13:11 WAT
+# Week 5 tests, week05, go version go1.27.1 darwin/arm64, 2026-10-28 13:11 WAT
 
 $ go test -v ./internal/rpcfiles ./internal/httpapi -run 'Week05|Remote|Fetch|Deadline|Slow|Cancelled|Oversized|Empty|ToModel' -count=1 -timeout 120s
 === RUN   TestEmptyCatalogueIsASuccess
@@ -32,17 +32,17 @@ ok  	example.edu/6cc545/cw1/internal/rpcfiles	0.930s
 === RUN   TestRemoteFilesMapping/unknown_peer
 === RUN   TestRemoteFilesMapping/peer_without_grpc
 === RUN   TestRemoteFilesMapping/remote_invalid_argument
-2026/10/23 13:11:25 remote-files peer=node-b addr=127.0.0.1:64667 grpc=InvalidArgument: rpc error: code = InvalidArgument desc = x
+2026/10/28 13:11:25 remote-files peer=node-b addr=127.0.0.1:64667 grpc=InvalidArgument: rpc error: code = InvalidArgument desc = x
 === RUN   TestRemoteFilesMapping/remote_unavailable
-2026/10/23 13:11:25 remote-files peer=node-b addr=127.0.0.1:64669 grpc=Unavailable: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:64669: connect: connection refused"
+2026/10/28 13:11:25 remote-files peer=node-b addr=127.0.0.1:64669 grpc=Unavailable: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:64669: connect: connection refused"
 === RUN   TestRemoteFilesMapping/remote_deadline
-2026/10/23 13:11:25 remote-files peer=node-b addr=127.0.0.1:64672 grpc=DeadlineExceeded: rpc error: code = DeadlineExceeded desc = context deadline exceeded
+2026/10/28 13:11:25 remote-files peer=node-b addr=127.0.0.1:64672 grpc=DeadlineExceeded: rpc error: code = DeadlineExceeded desc = context deadline exceeded
 === RUN   TestRemoteFilesMapping/remote_internal
-2026/10/23 13:11:25 remote-files peer=node-b addr=127.0.0.1:64675 grpc=Internal: rpc error: code = Internal desc = x
+2026/10/28 13:11:25 remote-files peer=node-b addr=127.0.0.1:64675 grpc=Internal: rpc error: code = Internal desc = x
 === RUN   TestRemoteFilesMapping/bad_response
-2026/10/23 13:11:25 remote-files peer=node-b addr=127.0.0.1:64678: invalid response from peer: file 0: name: 1-128 bytes of UTF-8, no path separators or control characters, not . or ..
+2026/10/28 13:11:25 remote-files peer=node-b addr=127.0.0.1:64678: invalid response from peer: file 0: name: 1-128 bytes of UTF-8, no path separators or control characters, not . or ..
 === RUN   TestRemoteFilesMapping/wrong_node_answered
-2026/10/23 13:11:25 remote-files peer=node-b addr=127.0.0.1:64681 answered as "node-x"
+2026/10/28 13:11:25 remote-files peer=node-b addr=127.0.0.1:64681 answered as "node-x"
 --- PASS: TestRemoteFilesMapping (0.13s)
     --- PASS: TestRemoteFilesMapping/success (0.00s)
     --- PASS: TestRemoteFilesMapping/missing_peer_id (0.00s)

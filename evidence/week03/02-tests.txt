@@ -1,4 +1,4 @@
-# Week 3 tests, week03, go version go1.27.1 darwin/arm64, 2026-10-23 12:23 WAT
+# Week 3 tests, week03, go version go1.27.1 darwin/arm64, 2026-10-28 12:23 WAT
 
 $ go test -v ./internal/model ./internal/state ./internal/httpapi ./internal/app -count=1
 === RUN   TestPeerValidationCases
@@ -164,13 +164,13 @@ ok  	example.edu/6cc545/cw1/internal/state	0.615s
 PASS
 ok  	example.edu/6cc545/cw1/internal/httpapi	0.925s
 === RUN   TestWeek01_OccupiedPort
-2026/10/23 12:23:21 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/28 12:23:21 node=node-a state ready: 0 files from seed, 0 peers
 --- PASS: TestWeek01_OccupiedPort (0.00s)
 === RUN   TestWeek01_CancelledLifecycle
-2026/10/23 12:23:21 node=node-a state ready: 0 files from seed, 0 peers
-2026/10/23 12:23:21 node=node-a http=127.0.0.1:62962 ready (loopback teaching service; no authentication)
-2026/10/23 12:23:21 node=node-a shutdown requested
-2026/10/23 12:23:21 node=node-a stopped, http listener closed
+2026/10/28 12:23:21 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/28 12:23:21 node=node-a http=127.0.0.1:62962 ready (loopback teaching service; no authentication)
+2026/10/28 12:23:21 node=node-a shutdown requested
+2026/10/28 12:23:21 node=node-a stopped, http listener closed
 --- PASS: TestWeek01_CancelledLifecycle (0.00s)
 === RUN   TestSeedFixturesMatchFiles
 --- PASS: TestSeedFixturesMatchFiles (0.00s)

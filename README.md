@@ -1,0 +1,151 @@
+# 6CC545 CW1: Distributed Node Prototype
+
+Student number: 100862089 · Final tag: `final-cw1`
+
+A Go node for the 6CC545 peer-to-peer file-sharing project, built on the module's Week 1-5 scaffolds. Each node is a separate process with its own ID, loopback addresses and state. Two nodes expose a JSON REST interface, exchange bounded TCP and UDP messages, and fetch each other's file metadata over gRPC. This README is the entry point: everything below runs from the `final-cw1` commit.
+
+## Prerequisites
+
+- Go 1.23 or newer (developed and tested with go1.27.1 on macOS arm64)
+- Git
+- Network access the first time, so Go can download the pinned modules (gRPC v1.75.1, protobuf v1.36.6)
+- `protoc` only to regenerate the gRPC bindings; the generated files are committed (see `source/DEPENDENCIES.md`)
+
+## Build and test
+
+From `source/`:
+
+```sh
+go build ./...
+go test ./... -count=1 -timeout 60s
+go vet ./...
+go test -race ./... -count=1 -timeout 120s
+go mod verify
+```
+
+`sh scripts/test-results.sh` runs all five and writes the output, with the Go version and commit, to `docs/test-results.txt`. The supplied acceptance tests are the `TestWeek0N_*` and `TestSmoke_*` tests; every other test is an addition.
+
+## Run two nodes
+
+From `source/`, one terminal each:
+
+```sh
+sh scripts/run-node-a.sh
+```
+
+```sh
+sh scripts/run-node-b.sh
+```
+
+| Node | HTTP | TCP | UDP | gRPC | Seed |
+|---|---|---|---|---|---|
+| node-a | 127.0.0.1:8081 | 127.0.0.1:7001 | 127.0.0.1:7101 | 127.0.0.1:9091 | `testdata/node-a-files.json` (alpha.txt) |
+| node-b | 127.0.0.1:8082 | 127.0.0.1:7002 | 127.0.0.1:7102 | 127.0.0.1:9092 | `testdata/node-b-files.json` (diagram.txt, notes.txt) |
+
+PowerShell equivalents are `./scripts/run-node-a.ps1` and `./scripts/run-node-b.ps1`. Each script builds `bin/node` and runs it in the foreground. Each node logs `state ready`, then one `ready` line per listener.
+
+## Exercise every interface
+
+From a third terminal in `source/`:
+
+```sh
+# Liveness and the two identities
+go run ./cmd/request -url http://127.0.0.1:8081/healthz
+go run ./cmd/request -url http://127.0.0.1:8082/healthz
+
+# REST state: a valid change, then a rejected one that leaves it unchanged
+go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-degraded.json
+go run ./cmd/request -url http://127.0.0.1:8081/v1/status -method POST -file testdata/status-invalid.json -expect 400
+go run ./cmd/request -url http://127.0.0.1:8081/v1/status
+
+# Peers (registries are in memory: register again after a restart) and files
+go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-b.json -expect 201
+go run ./cmd/request -url http://127.0.0.1:8082/v1/peers -method POST -file testdata/peer-a.json -expect 201
+go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-b.json -expect 409
+go run ./cmd/request -url http://127.0.0.1:8081/v1/files
+go run ./cmd/request -url http://127.0.0.1:8082/v1/files
+
+# TCP and UDP (the ack is printed as JSON), then B's inbox
+go run ./cmd/ipcclient -network tcp -target 127.0.0.1:7002 -id node-a -request tcp-1
+go run ./cmd/ipcclient -network udp -target 127.0.0.1:7102 -id node-a -request udp-1
+go run ./cmd/request -url http://127.0.0.1:8082/v1/messages
+
+# Bad socket input: rejected, with the reason in the receiving node's log
+go run ./cmd/ipcraw -network tcp -target 127.0.0.1:7002 -file testdata/ipc-oversized.json
+go run ./cmd/ipcraw -network udp -target 127.0.0.1:7102 -file testdata/ipc-malformed.json
+
+# gRPC: B's files through A, and the reverse; B's own list for comparison
+go run ./cmd/request -url "http://127.0.0.1:8081/v1/remote-files?peer_id=node-b"
+go run ./cmd/request -url "http://127.0.0.1:8082/v1/remote-files?peer_id=node-a"
+go run ./cmd/rpcclient -target 127.0.0.1:9092
+```
+
+Stop node B and repeat the first `remote-files` request: it answers `503 peer_unavailable` within the timeout while A's own `/healthz` and `/v1/files` keep working. Restart B and it succeeds again.
+
+## API summary
+
+| Request | Status | Body |
+|---|---|---|
+| `GET /healthz` | 200 | `{"node_id":"<id>","status":"ok"}` |
+| `GET /v1/status` | 200 | `{"status":"healthy"}` (initial) |
+| `POST /v1/status` with `{"status":"degraded"}` | 200 | `{"status":"degraded"}` |
+| `GET /v1/peers` | 200 | array of peers sorted by `id` |
+| `POST /v1/peers` | 201/409/400 | stored peer / `duplicate_peer` / `invalid_<field>` |
+| `GET /v1/peers/{id}` | 200/404 | peer / `peer_not_found` |
+| `GET /v1/files` | 200 | array of file metadata sorted by `name` |
+| `GET /v1/messages` | 200 | array of the 20 most recent accepted socket messages |
+| `GET /v1/remote-files?peer_id=<id>` | 200/400/404/409/502/503/504 | `{"node_id":"<peer>","files":[...]}` over gRPC |
+
+Every response carries `X-Request-ID`, and the node logs one line per request. Full contracts, limits and error labels: `docs/api-and-protocols.md`. Architecture: `docs/architecture.png`. Socket sequence and failure points: `docs/ipc-sequence.png`.
+
+## Stop and clean up
+
+Press Ctrl+C in each node terminal. The node logs `shutdown requested`, `tcp listener closed`, `udp socket closed` and `stopped, http listener closed`, then exits 0, and every port can be bound again at once. Remove built binaries with `rm -rf source/bin`.
+
+## Source layout
+
+| Path | Contents |
+|---|---|
+| `cmd/node` | Node entry point: flags, Ctrl+C handling (supplied) |
+| `cmd/request`, `cmd/ipcclient` | Supplied HTTP and TCP/UDP probes |
+| `cmd/ipcraw`, `cmd/rpcclient` | Additions: send unchecked socket bytes; call `ListFiles` directly |
+| `api/files/v1` | Supplied `files.proto` and the code generated from it |
+| `internal/config` | Flag parsing (supplied) and validation |
+| `internal/app` | Lifecycle (`app.go`) and the supplied wiring (`stage.go`): seed loading, routes, socket and gRPC servers |
+| `internal/httpapi` | REST handlers, bounded decoder, request IDs, remote-files adapter |
+| `internal/ipc` | TCP/UDP protocol: framing, validation, servers, clients |
+| `internal/rpcfiles` | gRPC `ListFiles` service, bounded client, reply validation |
+| `internal/state` | Status, peer registry, file catalogue, message inbox |
+| `internal/model` | Peer and file metadata types and validation |
+| `internal/strictjson` | Addition: one strict JSON decoding policy for HTTP and IPC |
+| `testdata` | Supplied fixtures and seeds, plus extra fixtures for rejection cases |
+| `scripts` | Run scripts, `generate.sh`, `check.sh`, `test-results.sh` |
+
+## Submission contents
+
+| Path | Contents |
+|---|---|
+| `README.md` | This file |
+| `repository.txt` | Private repository URL, `final-cw1` commit and week tags |
+| `cw1-commentary.pdf` | Technical commentary (about 1,000 words) |
+| `implementation-log.md` | Dated decisions, test runs, failures, fixes and AI use |
+| `source/` | Go module (`example.edu/6cc545/cw1`) with `go.mod`, `go.sum` and tests |
+| `docs/architecture.png`, `docs/ipc-sequence.png` | Architecture and socket sequence diagrams |
+| `docs/api-and-protocols.md` | REST, socket and gRPC contracts, limits, design choices |
+| `docs/test-results.txt` | Build, vet, `go mod verify`, full test list and race run |
+| `evidence/week01/` … `week05/` | Checkpoint evidence per week |
+| `evidence/final-integration/` | End-to-end run from the `final-cw1` commit |
+
+## Known limitations
+
+- Loopback only, plain HTTP and plain-text gRPC, no authentication. Do not expose these ports.
+- `/healthz` reports that the process is up. It says nothing about peers.
+- All state is in memory: status resets to `healthy`, and peer registrations are lost on restart and must be posted again.
+- Peer records are claims a client posted. Nothing checks that a peer is reachable, and records never expire.
+- IDs in socket messages, acks and gRPC calls are unverified claims. There are no retries and no de-duplication.
+- Every socket message opens a new TCP connection; under load this exhausts ephemeral ports (see the Week 4 benchmark evidence).
+- The supplied inbox keeps only the last 20 messages and does not record their transport or arrival time.
+
+## Acknowledgements
+
+The module supplied a scaffold for each of Weeks 1-5: the module layout, lifecycle and wiring, run scripts, fixtures, `files.proto`, the probes `request` and `ipcclient`, and the `TestWeek0N_*`/`TestSmoke_*` tests. In the repository history each week's scaffold is imported unchanged in its own commit, so the following commit shows the student implementation of that week's TODOs. gRPC (Apache-2.0) and Protocol Buffers (BSD-3-Clause) are pinned third-party libraries; `api/files/v1/*.pb.go` is generated by the supplied `scripts/generate.sh` (see `source/DEPENDENCIES.md`).
