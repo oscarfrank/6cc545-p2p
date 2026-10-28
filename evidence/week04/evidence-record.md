@@ -3,7 +3,7 @@
 **Student:** 100862089
 **Week:** 4 — TCP and UDP messaging
 **Tag:** week04
-**Commit:** bc7a44f
+**Tag:** week04
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 

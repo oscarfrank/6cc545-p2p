@@ -15,7 +15,7 @@ const MaxMessage = 4096
 const Version = 1
 const MaxText = 512 // bytes of UTF-8
 
-var ErrUnimplemented = errors.New("TODO Week 4: implement IPC")
+var ErrUnimplemented = errors.New("unimplemented protocol operation")
 
 var (
 	ErrFrameSize = errors.New("frame length out of range")

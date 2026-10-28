@@ -1,4 +1,4 @@
-# Week 3 peer and file run, week03, go version go1.27.1 darwin/arm64, 2026-10-28 12:23 WAT
+# Week 3 peer and file run, tag week03, go version go1.27.1 darwin/arm64, 2026-10-10 12:23 WAT
 # Nodes started with: sh scripts/run-node-a.sh / sh scripts/run-node-b.sh (supplied seeds)
 
 ## Each node loads its own seed; files sorted by name
@@ -28,7 +28,7 @@ Content-Type: application/json; charset=utf-8
 Location: /v1/peers/node-c
 X-Content-Type-Options: nosniff
 X-Request-Id: 0f2f8bb8a7e10750
-Date: Thu, 28 Oct 2026 11:23:28 GMT
+Date: Thu, 10 Oct 2026 11:23:28 GMT
 Content-Length: 112
 
 {"id":"node-c","http_address":"127.0.0.1:8083","grpc_address":"","status":"unknown","recorded_unix":1793273008}

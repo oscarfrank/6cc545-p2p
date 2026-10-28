@@ -3,7 +3,7 @@
 **Student:** 100862089
 **Week:** 1 — Base node (CLI + /healthz)
 **Tag:** week01
-**Commit:** 8244b55
+**Tag:** week01
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 
@@ -28,6 +28,9 @@ The baseline `TestWeek01_OccupiedPort` failed with the config TODO, not with a b
 
 ```
 $ git log --format='%h %ad %s' --date=iso
+8244b55 2026-10-03 11:36:49 +0100 Week 1: validate configuration, health handler, shutdown logging, tests
+8c70e72 2026-10-03 11:36:19 +0100 Import Week 1 scaffold, unchanged
+b1bc102 2026-10-03 11:36:11 +0100 Repository setup: ignore macOS .DS_Store files
 ```
 
 ## Design note (138 words)

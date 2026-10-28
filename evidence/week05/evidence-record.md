@@ -3,7 +3,7 @@
 **Student:** 100862089
 **Week:** 5 — gRPC remote invocation
 **Tag:** week05
-**Commit:** 7f5b916
+**Tag:** week05
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 

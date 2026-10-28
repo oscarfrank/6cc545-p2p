@@ -1,4 +1,4 @@
-# Week 3 fault injection: split-lock duplicate check, week03, go version go1.27.1 darwin/arm64, 2026-10-28 12:23 WAT
+# Week 3 fault injection: split-lock duplicate check, tag week03, go version go1.27.1 darwin/arm64, 2026-10-10 12:23 WAT
 # Run in a temporary copy of source/; the repository is not modified.
 
 ## Run 1: correct code. Both concurrency tests pass under -race
@@ -13,8 +13,8 @@ ok  	example.edu/6cc545/cw1/internal/state	1.772s
 
 ## The injected bug
 $ diff -u internal/state/registry.go <copy>/internal/state/registry.go
---- internal/state/registry.go	2026-10-28 12:19:24
-+++ <copy>/internal/state/registry.go	2026-10-28 12:23:30
+--- internal/state/registry.go	2026-10-10 12:19:24
++++ <copy>/internal/state/registry.go	2026-10-10 12:23:30
 @@ -42,11 +42,16 @@
  	if s.now != nil {
  		now = s.now

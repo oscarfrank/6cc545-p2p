@@ -3,7 +3,7 @@
 **Student:** 100862089
 **Week:** 3 — Model state and protect shared data
 **Tag:** week03
-**Commit:** e3a0467
+**Tag:** week03
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 

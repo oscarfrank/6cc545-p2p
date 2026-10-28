@@ -1,21 +1,21 @@
-2026/10/28 12:52:51 node=node-b state ready: 2 files from seed, 0 peers
-2026/10/28 12:52:51 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
-2026/10/28 12:52:51 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
-2026/10/28 12:52:51 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
-2026/10/28 12:54:32 req=ec9f208ea6c422a9 GET /healthz -> 200 (60µs)
-2026/10/28 12:54:48 ipc tcp from=node-a req=tcp-1 accepted
-2026/10/28 12:54:48 ipc udp from=node-a req=udp-1 accepted
-2026/10/28 12:54:48 req=5d833a0aa1de6f82 GET /v1/messages -> 200 (88µs)
-2026/10/28 12:54:49 ipc tcp rejected 127.0.0.1:64172: json: malformed_json
-2026/10/28 12:54:49 ipc tcp rejected 127.0.0.1:64173: unsupported version 2
-2026/10/28 12:54:49 ipc tcp rejected 127.0.0.1:64174: frame length out of range: 4268
-2026/10/28 12:54:49 ipc udp dropped from 127.0.0.1:55886: json: malformed_json
-2026/10/28 12:54:51 ipc udp dropped from 127.0.0.1:59528: datagram over 4096 bytes
-2026/10/28 12:54:53 req=b52833d030d68c19 GET /v1/messages -> 200 (75µs)
-2026/10/28 12:54:56 node=node-b state ready: 2 files from seed, 0 peers
-2026/10/28 12:54:56 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
-2026/10/28 12:54:56 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
-2026/10/28 12:54:56 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
-2026/10/28 12:54:58 req=2157c5d4ac430e28 GET /healthz -> 200 (142µs)
-2026/10/28 12:54:59 req=63be593af35aed24 GET /healthz -> 200 (32µs)
-2026/10/28 12:54:59 ipc tcp from=node-a req=after-restart accepted
+2026/10/17 12:52:51 node=node-b state ready: 2 files from seed, 0 peers
+2026/10/17 12:52:51 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/10/17 12:52:51 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/10/17 12:52:51 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/10/17 12:54:32 req=ec9f208ea6c422a9 GET /healthz -> 200 (60µs)
+2026/10/17 12:54:48 ipc tcp from=node-a req=tcp-1 accepted
+2026/10/17 12:54:48 ipc udp from=node-a req=udp-1 accepted
+2026/10/17 12:54:48 req=5d833a0aa1de6f82 GET /v1/messages -> 200 (88µs)
+2026/10/17 12:54:49 ipc tcp rejected 127.0.0.1:64172: json: malformed_json
+2026/10/17 12:54:49 ipc tcp rejected 127.0.0.1:64173: unsupported version 2
+2026/10/17 12:54:49 ipc tcp rejected 127.0.0.1:64174: frame length out of range: 4268
+2026/10/17 12:54:49 ipc udp dropped from 127.0.0.1:55886: json: malformed_json
+2026/10/17 12:54:51 ipc udp dropped from 127.0.0.1:59528: datagram over 4096 bytes
+2026/10/17 12:54:53 req=b52833d030d68c19 GET /v1/messages -> 200 (75µs)
+2026/10/17 12:54:56 node=node-b state ready: 2 files from seed, 0 peers
+2026/10/17 12:54:56 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/10/17 12:54:56 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/10/17 12:54:56 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/10/17 12:54:58 req=2157c5d4ac430e28 GET /healthz -> 200 (142µs)
+2026/10/17 12:54:59 req=63be593af35aed24 GET /healthz -> 200 (32µs)
+2026/10/17 12:54:59 ipc tcp from=node-a req=after-restart accepted

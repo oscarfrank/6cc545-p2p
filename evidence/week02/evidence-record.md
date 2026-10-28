@@ -3,7 +3,7 @@
 **Student:** 100862089
 **Week:** 2 — Design and test a JSON REST resource
 **Tag:** week02
-**Commit:** 8699bac
+**Tag:** week02
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 

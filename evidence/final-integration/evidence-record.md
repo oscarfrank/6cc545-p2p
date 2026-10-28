@@ -18,7 +18,7 @@ One Go application in `source/`, built on the supplied Week 1-5 scaffolds. The f
 
 ## Transcript summary
 
-**Step A: clean build** (`01-clean-build.txt`). A fresh clone of the commit in a temporary folder, so nothing untracked or uncommitted is included. `go mod verify` reports all modules verified. Build, the full test suite, `go vet` and `go test -race` all exit 0. The suite runs with a 180 s bound per package rather than the guide's 20 s, leaving room for slower machines.
+**Step A: clean build** (`01-clean-build.txt`). A fresh clone of commit 2bfc7ba in a temporary folder, so nothing untracked or uncommitted is included. `go mod verify` reports all modules verified. Build, the full test suite, `go vet` and `go test -race` all exit 0. The suite runs with a 180 s bound per package rather than the guide's 20 s, leaving room for slower machines.
 
 **Step B: two distinct nodes** (`02-two-node-run.txt`). Both nodes run the same binary from their run scripts. `/healthz` answers `node-a` on 8081 and `node-b` on 8082. Each owns its own state: A was seeded with `alpha.txt`, B with `diagram.txt` and `notes.txt` (`04` and `05`, first line).
 

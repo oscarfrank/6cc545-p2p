@@ -1,0 +1,546 @@
+Generated: 2026-10-29 22:18:26 UTC
+Commit: 82f2c3c
+Toolchain: go version go1.27.1 darwin/arm64
+
+$ go build ./...
+[exit 0]
+
+$ go vet ./...
+[exit 0]
+
+$ go mod verify
+all modules verified
+[exit 0]
+
+$ go test ./... -v -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+=== RUN   TestSmoke_LabelExample
+--- PASS: TestSmoke_LabelExample (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.302s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+=== RUN   TestWeek01_OccupiedPort
+--- PASS: TestWeek01_OccupiedPort (0.00s)
+=== RUN   TestWeek01_CancelledLifecycle
+2026/10/29 23:18:29 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/29 23:18:29 node=node-a http=127.0.0.1:50661 ready (loopback teaching service; no authentication)
+2026/10/29 23:18:29 node=node-a shutdown requested
+2026/10/29 23:18:29 node=node-a stopped, http listener closed
+--- PASS: TestWeek01_CancelledLifecycle (0.00s)
+=== RUN   TestShutdownReleasesAllPorts
+2026/10/29 23:18:29 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/29 23:18:29 node=node-a tcp=127.0.0.1:50663 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 node=node-a udp=127.0.0.1:50807 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 node=node-a http=127.0.0.1:50662 ready (loopback teaching service; no authentication)
+2026/10/29 23:18:29 req=9fd313d1e2197155 GET /healthz -> 200 (163µs)
+2026/10/29 23:18:29 node=node-a shutdown requested
+2026/10/29 23:18:29 node=node-a tcp listener closed
+2026/10/29 23:18:29 node=node-a udp socket closed
+2026/10/29 23:18:29 node=node-a stopped, http listener closed
+--- PASS: TestShutdownReleasesAllPorts (0.00s)
+=== RUN   TestBusyPortLeavesNothingBound
+=== RUN   TestBusyPortLeavesNothingBound/http
+=== RUN   TestBusyPortLeavesNothingBound/tcp
+=== RUN   TestBusyPortLeavesNothingBound/grpc
+--- PASS: TestBusyPortLeavesNothingBound (0.00s)
+    --- PASS: TestBusyPortLeavesNothingBound/http (0.00s)
+    --- PASS: TestBusyPortLeavesNothingBound/tcp (0.00s)
+    --- PASS: TestBusyPortLeavesNothingBound/grpc (0.00s)
+=== RUN   TestSeedFixturesMatchFiles
+--- PASS: TestSeedFixturesMatchFiles (0.00s)
+=== RUN   TestBadSeedLeavesCatalogueEmpty
+--- PASS: TestBadSeedLeavesCatalogueEmpty (0.00s)
+=== RUN   TestShutdownWithSilentConnection
+2026/10/29 23:18:29 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/29 23:18:29 node=node-a http=127.0.0.1:50675 ready (loopback teaching service; no authentication)
+2026/10/29 23:18:29 node=node-a shutdown requested
+2026/10/29 23:18:29 node=node-a stopped, http listener closed
+--- PASS: TestShutdownWithSilentConnection (0.60s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	1.504s
+=== RUN   TestSmoke_ParseHelp
+--- PASS: TestSmoke_ParseHelp (0.00s)
+=== RUN   TestWeek01_Config
+--- PASS: TestWeek01_Config (0.00s)
+=== RUN   TestWeek01_UnknownFlag
+--- PASS: TestWeek01_UnknownFlag (0.00s)
+=== RUN   TestValidateBoundaries
+=== RUN   TestValidateBoundaries/valid_basic
+=== RUN   TestValidateBoundaries/valid_IPv6_loopback
+=== RUN   TestValidateBoundaries/valid_localhost
+=== RUN   TestValidateBoundaries/timeout_exactly_30s
+=== RUN   TestValidateBoundaries/timeout_just_over_30s
+=== RUN   TestValidateBoundaries/timeout_zero
+=== RUN   TestValidateBoundaries/timeout_negative
+=== RUN   TestValidateBoundaries/empty_ID
+=== RUN   TestValidateBoundaries/ID_too_long
+=== RUN   TestValidateBoundaries/ID_with_spaces
+=== RUN   TestValidateBoundaries/missing_host
+=== RUN   TestValidateBoundaries/port_zero
+=== RUN   TestValidateBoundaries/non-loopback
+=== RUN   TestValidateBoundaries/optional_addresses_valid
+=== RUN   TestValidateBoundaries/optional_tcp_non-loopback
+=== RUN   TestValidateBoundaries/optional_udp_malformed
+=== RUN   TestValidateBoundaries/optional_grpc_port_zero
+--- PASS: TestValidateBoundaries (0.00s)
+    --- PASS: TestValidateBoundaries/valid_basic (0.00s)
+    --- PASS: TestValidateBoundaries/valid_IPv6_loopback (0.00s)
+    --- PASS: TestValidateBoundaries/valid_localhost (0.00s)
+    --- PASS: TestValidateBoundaries/timeout_exactly_30s (0.00s)
+    --- PASS: TestValidateBoundaries/timeout_just_over_30s (0.00s)
+    --- PASS: TestValidateBoundaries/timeout_zero (0.00s)
+    --- PASS: TestValidateBoundaries/timeout_negative (0.00s)
+    --- PASS: TestValidateBoundaries/empty_ID (0.00s)
+    --- PASS: TestValidateBoundaries/ID_too_long (0.00s)
+    --- PASS: TestValidateBoundaries/ID_with_spaces (0.00s)
+    --- PASS: TestValidateBoundaries/missing_host (0.00s)
+    --- PASS: TestValidateBoundaries/port_zero (0.00s)
+    --- PASS: TestValidateBoundaries/non-loopback (0.00s)
+    --- PASS: TestValidateBoundaries/optional_addresses_valid (0.00s)
+    --- PASS: TestValidateBoundaries/optional_tcp_non-loopback (0.00s)
+    --- PASS: TestValidateBoundaries/optional_udp_malformed (0.00s)
+    --- PASS: TestValidateBoundaries/optional_grpc_port_zero (0.00s)
+=== RUN   TestParseRejectsBadInput
+flag provided but not defined: -bogus
+Usage of node:
+  -grpc string
+    	Week 5: gRPC address; empty disables
+  -http string
+    	HTTP listen address (default "127.0.0.1:8081")
+  -id string
+    	unique local node ID (default "node-a")
+  -seed string
+    	Week 3: synthetic metadata JSON file
+  -tcp string
+    	Week 4: TCP address; empty disables
+  -timeout duration
+    	network operation timeout (default 2s)
+  -udp string
+    	Week 4: UDP address; empty disables
+--- PASS: TestParseRejectsBadInput (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/config	0.421s
+=== RUN   TestHealthRejectsAllNonGetMethods
+--- PASS: TestHealthRejectsAllNonGetMethods (0.00s)
+=== RUN   TestHealthWithDifferentID
+--- PASS: TestHealthWithDifferentID (0.00s)
+=== RUN   TestSmoke_JSONHelper
+--- PASS: TestSmoke_JSONHelper (0.00s)
+=== RUN   TestWeek01_Health
+--- PASS: TestWeek01_Health (0.00s)
+=== RUN   TestWeek01_HealthWrongMethod
+--- PASS: TestWeek01_HealthWrongMethod (0.00s)
+=== RUN   TestPeersHTTPContract
+--- PASS: TestPeersHTTPContract (0.00s)
+=== RUN   TestPeerRecordedInADoesNotReachB
+--- PASS: TestPeerRecordedInADoesNotReachB (0.00s)
+=== RUN   TestWeek03_PeerAPI
+--- PASS: TestWeek03_PeerAPI (0.00s)
+=== RUN   TestRemoteFilesMapping
+=== RUN   TestRemoteFilesMapping/success
+=== RUN   TestRemoteFilesMapping/missing_peer_id
+=== RUN   TestRemoteFilesMapping/repeated_peer_id
+=== RUN   TestRemoteFilesMapping/malformed_peer_id
+=== RUN   TestRemoteFilesMapping/unknown_peer
+=== RUN   TestRemoteFilesMapping/peer_without_grpc
+=== RUN   TestRemoteFilesMapping/remote_invalid_argument
+2026/10/29 23:18:30 remote-files peer=node-b addr=127.0.0.1:50693 grpc=InvalidArgument: rpc error: code = InvalidArgument desc = x
+=== RUN   TestRemoteFilesMapping/remote_unavailable
+2026/10/29 23:18:30 remote-files peer=node-b addr=127.0.0.1:50695 grpc=Unavailable: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:50695: connect: connection refused"
+=== RUN   TestRemoteFilesMapping/remote_deadline
+2026/10/29 23:18:30 remote-files peer=node-b addr=127.0.0.1:50698 grpc=DeadlineExceeded: rpc error: code = DeadlineExceeded desc = context deadline exceeded
+=== RUN   TestRemoteFilesMapping/remote_internal
+2026/10/29 23:18:30 remote-files peer=node-b addr=127.0.0.1:50701 grpc=Internal: rpc error: code = Internal desc = x
+=== RUN   TestRemoteFilesMapping/bad_response
+2026/10/29 23:18:30 remote-files peer=node-b addr=127.0.0.1:50704: invalid response from peer: file 0: name: 1-128 bytes of UTF-8, no path separators or control characters, not . or ..
+=== RUN   TestRemoteFilesMapping/wrong_node_answered
+2026/10/29 23:18:30 remote-files peer=node-b addr=127.0.0.1:50707 answered as "node-x"
+--- PASS: TestRemoteFilesMapping (0.12s)
+    --- PASS: TestRemoteFilesMapping/success (0.00s)
+    --- PASS: TestRemoteFilesMapping/missing_peer_id (0.00s)
+    --- PASS: TestRemoteFilesMapping/repeated_peer_id (0.00s)
+    --- PASS: TestRemoteFilesMapping/malformed_peer_id (0.00s)
+    --- PASS: TestRemoteFilesMapping/unknown_peer (0.00s)
+    --- PASS: TestRemoteFilesMapping/peer_without_grpc (0.00s)
+    --- PASS: TestRemoteFilesMapping/remote_invalid_argument (0.00s)
+    --- PASS: TestRemoteFilesMapping/remote_unavailable (0.00s)
+    --- PASS: TestRemoteFilesMapping/remote_deadline (0.10s)
+    --- PASS: TestRemoteFilesMapping/remote_internal (0.00s)
+    --- PASS: TestRemoteFilesMapping/bad_response (0.00s)
+    --- PASS: TestRemoteFilesMapping/wrong_node_answered (0.00s)
+=== RUN   TestRemoteFilesMethod
+--- PASS: TestRemoteFilesMethod (0.00s)
+=== RUN   TestDecodeBoundaries
+=== RUN   TestDecodeBoundaries/one_byte_over_limit
+=== RUN   TestDecodeBoundaries/empty_body
+=== RUN   TestDecodeBoundaries/wrong_charset
+=== RUN   TestDecodeBoundaries/number_instead_of_string
+--- PASS: TestDecodeBoundaries (0.00s)
+    --- PASS: TestDecodeBoundaries/one_byte_over_limit (0.00s)
+    --- PASS: TestDecodeBoundaries/empty_body (0.00s)
+    --- PASS: TestDecodeBoundaries/wrong_charset (0.00s)
+    --- PASS: TestDecodeBoundaries/number_instead_of_string (0.00s)
+=== RUN   TestDuplicateKeysRejected
+--- PASS: TestDuplicateKeysRejected (0.00s)
+=== RUN   TestTwoNodesKeepSeparateStatus
+--- PASS: TestTwoNodesKeepSeparateStatus (0.00s)
+=== RUN   TestStatusLabelsAndStoredState
+=== RUN   TestStatusLabelsAndStoredState/get_current
+=== RUN   TestStatusLabelsAndStoredState/valid_update
+=== RUN   TestStatusLabelsAndStoredState/charset_parameter_accepted
+=== RUN   TestStatusLabelsAndStoredState/malformed_json
+=== RUN   TestStatusLabelsAndStoredState/unknown_field
+=== RUN   TestStatusLabelsAndStoredState/invalid_status
+=== RUN   TestStatusLabelsAndStoredState/two_objects
+=== RUN   TestStatusLabelsAndStoredState/null
+=== RUN   TestStatusLabelsAndStoredState/array
+=== RUN   TestStatusLabelsAndStoredState/missing_media_type
+=== RUN   TestStatusLabelsAndStoredState/wrong_media_type
+=== RUN   TestStatusLabelsAndStoredState/oversized
+=== RUN   TestStatusLabelsAndStoredState/unsupported_method
+--- PASS: TestStatusLabelsAndStoredState (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/get_current (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/valid_update (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/charset_parameter_accepted (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/malformed_json (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/unknown_field (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/invalid_status (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/two_objects (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/null (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/array (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/missing_media_type (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/wrong_media_type (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/oversized (0.00s)
+    --- PASS: TestStatusLabelsAndStoredState/unsupported_method (0.00s)
+=== RUN   TestStatusMethodNotAllowedListsMethods
+--- PASS: TestStatusMethodNotAllowedListsMethods (0.00s)
+=== RUN   TestWeek02_REST
+=== RUN   TestWeek02_REST/get
+=== RUN   TestWeek02_REST/valid
+=== RUN   TestWeek02_REST/charset
+=== RUN   TestWeek02_REST/malformed
+=== RUN   TestWeek02_REST/unknown
+=== RUN   TestWeek02_REST/invalid_value
+=== RUN   TestWeek02_REST/two_objects
+=== RUN   TestWeek02_REST/null
+=== RUN   TestWeek02_REST/array
+=== RUN   TestWeek02_REST/missing_media
+=== RUN   TestWeek02_REST/wrong_media
+=== RUN   TestWeek02_REST/oversize
+=== RUN   TestWeek02_REST/method
+--- PASS: TestWeek02_REST (0.00s)
+    --- PASS: TestWeek02_REST/get (0.00s)
+    --- PASS: TestWeek02_REST/valid (0.00s)
+    --- PASS: TestWeek02_REST/charset (0.00s)
+    --- PASS: TestWeek02_REST/malformed (0.00s)
+    --- PASS: TestWeek02_REST/unknown (0.00s)
+    --- PASS: TestWeek02_REST/invalid_value (0.00s)
+    --- PASS: TestWeek02_REST/two_objects (0.00s)
+    --- PASS: TestWeek02_REST/null (0.00s)
+    --- PASS: TestWeek02_REST/array (0.00s)
+    --- PASS: TestWeek02_REST/missing_media (0.00s)
+    --- PASS: TestWeek02_REST/wrong_media (0.00s)
+    --- PASS: TestWeek02_REST/oversize (0.00s)
+    --- PASS: TestWeek02_REST/method (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/httpapi	1.715s
+=== RUN   TestOversizedTCPFrameKeepsListener
+2026/10/29 23:18:29 node=node-b tcp=127.0.0.1:50677 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 node=node-b udp=127.0.0.1:61644 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 ipc tcp rejected 127.0.0.1:50678: frame length out of range: 5000
+2026/10/29 23:18:29 ipc tcp from=node-a req=after-1 accepted
+2026/10/29 23:18:29 node=node-b udp socket closed
+2026/10/29 23:18:29 node=node-b tcp listener closed
+--- PASS: TestOversizedTCPFrameKeepsListener (0.00s)
+=== RUN   TestUnsupportedVersionOverTCP
+2026/10/29 23:18:29 node=node-b tcp=127.0.0.1:50680 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 node=node-b udp=127.0.0.1:56284 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 ipc tcp rejected 127.0.0.1:50681: unsupported version 2
+2026/10/29 23:18:29 node=node-b tcp listener closed
+2026/10/29 23:18:29 node=node-b udp socket closed
+--- PASS: TestUnsupportedVersionOverTCP (0.00s)
+=== RUN   TestMalformedUDPKeepsSocket
+2026/10/29 23:18:29 node=node-b tcp=127.0.0.1:50682 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 node=node-b udp=127.0.0.1:64089 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 ipc udp dropped from 127.0.0.1:61462: json: malformed_json
+2026/10/29 23:18:29 ipc udp from=node-a req=after-1 accepted
+2026/10/29 23:18:29 node=node-b udp socket closed
+2026/10/29 23:18:29 node=node-b tcp listener closed
+--- PASS: TestMalformedUDPKeepsSocket (0.30s)
+=== RUN   TestOversizedUDPDatagram
+2026/10/29 23:18:29 node=node-b tcp=127.0.0.1:50683 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 node=node-b udp=127.0.0.1:49185 ready (max 4096 bytes per message)
+2026/10/29 23:18:29 ipc udp dropped from 127.0.0.1:53343: datagram over 4096 bytes
+2026/10/29 23:18:30 ipc udp from=node-a req=after-1 accepted
+2026/10/29 23:18:30 node=node-b udp socket closed
+2026/10/29 23:18:30 node=node-b tcp listener closed
+--- PASS: TestOversizedUDPDatagram (0.30s)
+=== RUN   TestServerTimesOutIncompleteFrame
+2026/10/29 23:18:30 node=node-b tcp=127.0.0.1:50709 ready (max 4096 bytes per message)
+2026/10/29 23:18:30 node=node-b udp=127.0.0.1:51926 ready (max 4096 bytes per message)
+2026/10/29 23:18:30 ipc tcp rejected 127.0.0.1:50710: frame header: read tcp 127.0.0.1:50709->127.0.0.1:50710: i/o timeout
+    failure_extra_test.go:128: stalled connection closed after 202ms
+2026/10/29 23:18:30 ipc tcp from=node-a req=after-1 accepted
+2026/10/29 23:18:30 node=node-b udp socket closed
+2026/10/29 23:18:30 node=node-b tcp listener closed
+--- PASS: TestServerTimesOutIncompleteFrame (0.21s)
+=== RUN   TestUnavailableServiceIsBounded
+    failure_extra_test.go:167: tcp to a closed port: dial: dial tcp 127.0.0.1:50712: connect: connection refused (after 1ms)
+    failure_extra_test.go:167: udp to a closed port: read ack: read udp 127.0.0.1:54332->127.0.0.1:64813: read: connection refused (after 1ms)
+--- PASS: TestUnavailableServiceIsBounded (0.00s)
+=== RUN   TestCancelUnblocksSend
+--- PASS: TestCancelUnblocksSend (0.05s)
+=== RUN   TestCallerDeadlineIsRespected
+--- PASS: TestCallerDeadlineIsRespected (0.10s)
+=== RUN   TestShutdownWithStalledClient
+2026/10/29 23:18:30 node=node-b tcp=127.0.0.1:50718 ready (max 4096 bytes per message)
+2026/10/29 23:18:30 node=node-b udp=127.0.0.1:49912 ready (max 4096 bytes per message)
+2026/10/29 23:18:30 ipc tcp rejected 127.0.0.1:50719: frame header: read tcp 127.0.0.1:50718->127.0.0.1:50719: use of closed network connection
+2026/10/29 23:18:30 node=node-b tcp listener closed
+2026/10/29 23:18:30 node=node-b udp socket closed
+    failure_extra_test.go:249: both servers stopped 0s after cancel
+--- PASS: TestShutdownWithStalledClient (0.05s)
+=== RUN   TestConnectionCap
+2026/10/29 23:18:30 node=node-b tcp=127.0.0.1:50720 ready (max 4096 bytes per message)
+2026/10/29 23:18:30 node=node-b udp=127.0.0.1:50737 ready (max 4096 bytes per message)
+2026/10/29 23:18:30 ipc tcp refused 127.0.0.1:50722: 1 handlers busy
+2026/10/29 23:18:31 ipc tcp rejected 127.0.0.1:50721: frame header: read tcp 127.0.0.1:50720->127.0.0.1:50721: i/o timeout
+2026/10/29 23:18:31 ipc tcp from=node-a req=after-1 accepted
+2026/10/29 23:18:31 node=node-b udp socket closed
+2026/10/29 23:18:31 node=node-b tcp listener closed
+--- PASS: TestConnectionCap (0.40s)
+=== RUN   TestForgedUDPAckRejected
+--- PASS: TestForgedUDPAckRejected (0.00s)
+=== RUN   TestWeek04_ServerRejectsOversizeTCP
+2026/10/29 23:18:31 node=node-b tcp=127.0.0.1:50730 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 ipc tcp rejected 127.0.0.1:50731: frame length out of range: 4097
+2026/10/29 23:18:31 node=node-b tcp listener closed
+--- PASS: TestWeek04_ServerRejectsOversizeTCP (0.00s)
+=== RUN   TestWeek04_UDPDropAndDeadline
+2026/10/29 23:18:31 node=node-b udp=127.0.0.1:56371 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 ipc udp dropped from 127.0.0.1:61271: json: malformed_json
+2026/10/29 23:18:31 node=node-b udp socket closed
+--- PASS: TestWeek04_UDPDropAndDeadline (0.15s)
+=== RUN   TestRoundTripsStoreTheMessage
+2026/10/29 23:18:31 node=node-b tcp=127.0.0.1:50741 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 node=node-b udp=127.0.0.1:57714 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 ipc tcp from=node-a req=tcp-1 accepted
+2026/10/29 23:18:31 ipc udp from=node-a req=udp-1 accepted
+2026/10/29 23:18:31 node=node-b udp socket closed
+2026/10/29 23:18:31 node=node-b tcp listener closed
+--- PASS: TestRoundTripsStoreTheMessage (0.01s)
+=== RUN   TestConcurrentTCPClients
+2026/10/29 23:18:31 node=node-b tcp=127.0.0.1:50744 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 ipc tcp from=node-a req=c07 accepted
+2026/10/29 23:18:31 node=node-b udp=127.0.0.1:64992 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 ipc tcp from=node-a req=c13 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c08 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c14 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c00 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c19 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c16 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c15 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c10 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c17 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c04 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c18 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c11 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c02 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c05 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c12 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c06 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c01 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c03 accepted
+2026/10/29 23:18:31 ipc tcp from=node-a req=c09 accepted
+2026/10/29 23:18:31 node=node-b udp socket closed
+2026/10/29 23:18:31 node=node-b tcp listener closed
+--- PASS: TestConcurrentTCPClients (0.02s)
+=== RUN   TestWeek04_RoundTrips
+=== RUN   TestWeek04_RoundTrips/tcp
+2026/10/29 23:18:31 node=node-b tcp=127.0.0.1:50765 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 ipc tcp from=node-a req=r1 accepted
+2026/10/29 23:18:31 node=node-b tcp listener closed
+=== RUN   TestWeek04_RoundTrips/udp
+2026/10/29 23:18:31 node=node-b udp=127.0.0.1:54763 ready (max 4096 bytes per message)
+2026/10/29 23:18:31 ipc udp from=node-a req=r1 accepted
+2026/10/29 23:18:31 node=node-b udp socket closed
+--- PASS: TestWeek04_RoundTrips (0.00s)
+    --- PASS: TestWeek04_RoundTrips/tcp (0.00s)
+    --- PASS: TestWeek04_RoundTrips/udp (0.00s)
+=== RUN   TestWeek04_CancelledClient
+--- PASS: TestWeek04_CancelledClient (0.00s)
+=== RUN   TestMessageValidationCases
+=== RUN   TestMessageValidationCases/valid
+=== RUN   TestMessageValidationCases/text_at_limit
+=== RUN   TestMessageValidationCases/multibyte_text
+=== RUN   TestMessageValidationCases/empty_text
+=== RUN   TestMessageValidationCases/text_one_byte_over
+=== RUN   TestMessageValidationCases/invalid_utf-8
+=== RUN   TestMessageValidationCases/version_0
+=== RUN   TestMessageValidationCases/empty_request_id
+=== RUN   TestMessageValidationCases/request_id_with_space
+=== RUN   TestMessageValidationCases/request_id_too_long
+=== RUN   TestMessageValidationCases/bad_node_id
+--- PASS: TestMessageValidationCases (0.00s)
+    --- PASS: TestMessageValidationCases/valid (0.00s)
+    --- PASS: TestMessageValidationCases/text_at_limit (0.00s)
+    --- PASS: TestMessageValidationCases/multibyte_text (0.00s)
+    --- PASS: TestMessageValidationCases/empty_text (0.00s)
+    --- PASS: TestMessageValidationCases/text_one_byte_over (0.00s)
+    --- PASS: TestMessageValidationCases/invalid_utf-8 (0.00s)
+    --- PASS: TestMessageValidationCases/version_0 (0.00s)
+    --- PASS: TestMessageValidationCases/empty_request_id (0.00s)
+    --- PASS: TestMessageValidationCases/request_id_with_space (0.00s)
+    --- PASS: TestMessageValidationCases/request_id_too_long (0.00s)
+    --- PASS: TestMessageValidationCases/bad_node_id (0.00s)
+=== RUN   TestReceiveRejects
+--- PASS: TestReceiveRejects (0.00s)
+=== RUN   TestWorstCaseEncodingFitsLimit
+    protocol_extra_test.go:75: worst-case encoded size 3188 of 4096 bytes
+--- PASS: TestWorstCaseEncodingFitsLimit (0.00s)
+=== RUN   TestFrameLengthCheckedFirst
+--- PASS: TestFrameLengthCheckedFirst (0.00s)
+=== RUN   TestIncompleteFrames
+--- PASS: TestIncompleteFrames (0.00s)
+=== RUN   TestWriteFrameStuckWriter
+--- PASS: TestWriteFrameStuckWriter (0.00s)
+=== RUN   TestAckMustMatchRequest
+--- PASS: TestAckMustMatchRequest (0.00s)
+=== RUN   TestWeek04_FrameFragmentation
+--- PASS: TestWeek04_FrameFragmentation (0.00s)
+=== RUN   TestWeek04_FrameLimits
+--- PASS: TestWeek04_FrameLimits (0.00s)
+=== RUN   TestWeek04_InvalidMessage
+--- PASS: TestWeek04_InvalidMessage (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/ipc	2.825s
+=== RUN   TestPeerValidationCases
+=== RUN   TestPeerValidationCases/empty_id
+=== RUN   TestPeerValidationCases/invalid_id_chars
+=== RUN   TestPeerValidationCases/missing_http_address
+=== RUN   TestPeerValidationCases/non-loopback_http
+=== RUN   TestPeerValidationCases/invalid_grpc
+=== RUN   TestPeerValidationCases/bad_status
+--- PASS: TestPeerValidationCases (0.00s)
+    --- PASS: TestPeerValidationCases/empty_id (0.00s)
+    --- PASS: TestPeerValidationCases/invalid_id_chars (0.00s)
+    --- PASS: TestPeerValidationCases/missing_http_address (0.00s)
+    --- PASS: TestPeerValidationCases/non-loopback_http (0.00s)
+    --- PASS: TestPeerValidationCases/invalid_grpc (0.00s)
+    --- PASS: TestPeerValidationCases/bad_status (0.00s)
+=== RUN   TestFileValidationCases
+=== RUN   TestFileValidationCases/empty_name
+=== RUN   TestFileValidationCases/name_with_slash
+=== RUN   TestFileValidationCases/name_backslash
+=== RUN   TestFileValidationCases/name_is_dot
+=== RUN   TestFileValidationCases/name_is_dotdot
+=== RUN   TestFileValidationCases/negative_size
+=== RUN   TestFileValidationCases/short_hash
+=== RUN   TestFileValidationCases/uppercase_hash
+=== RUN   TestFileValidationCases/negative_modified
+=== RUN   TestFileValidationCases/name_with_NUL
+=== RUN   TestFileValidationCases/name_too_long
+--- PASS: TestFileValidationCases (0.00s)
+    --- PASS: TestFileValidationCases/empty_name (0.00s)
+    --- PASS: TestFileValidationCases/name_with_slash (0.00s)
+    --- PASS: TestFileValidationCases/name_backslash (0.00s)
+    --- PASS: TestFileValidationCases/name_is_dot (0.00s)
+    --- PASS: TestFileValidationCases/name_is_dotdot (0.00s)
+    --- PASS: TestFileValidationCases/negative_size (0.00s)
+    --- PASS: TestFileValidationCases/short_hash (0.00s)
+    --- PASS: TestFileValidationCases/uppercase_hash (0.00s)
+    --- PASS: TestFileValidationCases/negative_modified (0.00s)
+    --- PASS: TestFileValidationCases/name_with_NUL (0.00s)
+    --- PASS: TestFileValidationCases/name_too_long (0.00s)
+=== RUN   TestWeek03_MetadataValidation
+--- PASS: TestWeek03_MetadataValidation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/model	2.992s
+=== RUN   TestEmptyCatalogueIsASuccess
+--- PASS: TestEmptyCatalogueIsASuccess (0.00s)
+=== RUN   TestDeadlinePropagatesToServer
+    rpcfiles_extra_test.go:69: client budget 1.5s, server saw 1.499s left
+--- PASS: TestDeadlinePropagatesToServer (0.00s)
+=== RUN   TestSlowServerHitsDeadline
+--- PASS: TestSlowServerHitsDeadline (0.10s)
+=== RUN   TestCancelledCallerFailsAtOnce
+--- PASS: TestCancelledCallerFailsAtOnce (0.00s)
+=== RUN   TestOversizedRequestRejected
+--- PASS: TestOversizedRequestRejected (0.00s)
+=== RUN   TestFetchRefusesBadAddress
+--- PASS: TestFetchRefusesBadAddress (0.00s)
+=== RUN   TestToModelRejectsBadResponses
+--- PASS: TestToModelRejectsBadResponses (0.00s)
+=== RUN   TestWeek05_RemoteList
+--- PASS: TestWeek05_RemoteList (0.00s)
+=== RUN   TestWeek05_Unavailable
+--- PASS: TestWeek05_Unavailable (0.00s)
+=== RUN   TestWeek05_Cancelled
+--- PASS: TestWeek05_Cancelled (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	2.715s
+=== RUN   TestCatalogReplaceAndSnapshot
+--- PASS: TestCatalogReplaceAndSnapshot (0.00s)
+=== RUN   TestCatalogRejectsDuplicateNames
+--- PASS: TestCatalogRejectsDuplicateNames (0.00s)
+=== RUN   TestCatalogPreservesOldDataOnBadReplace
+--- PASS: TestCatalogPreservesOldDataOnBadReplace (0.00s)
+=== RUN   TestWeek03_Catalog
+--- PASS: TestWeek03_Catalog (0.00s)
+=== RUN   TestInboxKeepsMostRecent
+--- PASS: TestInboxKeepsMostRecent (0.00s)
+=== RUN   TestInboxConcurrentRecords
+--- PASS: TestInboxConcurrentRecords (0.00s)
+=== RUN   TestRegistryEmptySnapshotIsNotNil
+--- PASS: TestRegistryEmptySnapshotIsNotNil (0.00s)
+=== RUN   TestRegistryDuplicateKeepsOriginal
+--- PASS: TestRegistryDuplicateKeepsOriginal (0.00s)
+=== RUN   TestRegistryRejectsSelf
+--- PASS: TestRegistryRejectsSelf (0.00s)
+=== RUN   TestRegistrySetsRecordedTime
+--- PASS: TestRegistrySetsRecordedTime (0.00s)
+=== RUN   TestRegistryConcurrentAddSameID
+--- PASS: TestRegistryConcurrentAddSameID (0.00s)
+=== RUN   TestWeek03_Registry
+--- PASS: TestWeek03_Registry (0.00s)
+=== RUN   TestWeek03_ConcurrentRegistry
+--- PASS: TestWeek03_ConcurrentRegistry (0.00s)
+=== RUN   TestWeek03_InvalidPeer
+--- PASS: TestWeek03_InvalidPeer (0.00s)
+=== RUN   TestStatusStartsHealthyAndRejectsUnknownValues
+--- PASS: TestStatusStartsHealthyAndRejectsUnknownValues (0.00s)
+=== RUN   TestStatusConcurrentAccess
+--- PASS: TestStatusConcurrentAccess (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/state	1.973s
+=== RUN   TestDecodeLabels
+--- PASS: TestDecodeLabels (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/strictjson	2.239s
+[exit 0]
+
+$ go test -race ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.320s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.941s
+ok  	example.edu/6cc545/cw1/internal/config	1.458s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.080s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.266s
+ok  	example.edu/6cc545/cw1/internal/model	3.393s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	3.143s
+ok  	example.edu/6cc545/cw1/internal/state	3.654s
+ok  	example.edu/6cc545/cw1/internal/strictjson	3.951s
+[exit 0]
+
+Summary: build=0 vet=0 verify=0 test=0 race=0 
