@@ -1,5 +1,6 @@
-# Step A: clean clone of the commit, go version go1.27.1 darwin/arm64, 2026-10-28 13:35 WAT
+# Step A, rerun 2026-10-30 01:41 WAT: clean clone of commit 7ecb938, go1.27.1 darwin/arm64
 # Cloned to a temporary folder; nothing untracked or uncommitted is included.
+# Commit 7ecb938 changes only documentation relative to the earlier final-integration commits; the Go source is unchanged.
 
 $ go version
 go version go1.27.1 darwin/arm64
@@ -19,20 +20,20 @@ $ go test ./... -count=1 -timeout 180s
 ?   	example.edu/6cc545/cw1/cmd/node	[no test files]
 ?   	example.edu/6cc545/cw1/cmd/request	[no test files]
 ?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
-ok  	example.edu/6cc545/cw1/examples/firstfunction	0.594s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.818s
 ?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
-ok  	example.edu/6cc545/cw1/internal/app	2.414s
-ok  	example.edu/6cc545/cw1/internal/config	1.042s
-ok  	example.edu/6cc545/cw1/internal/httpapi	2.637s
-ok  	example.edu/6cc545/cw1/internal/ipc	6.631s
-ok  	example.edu/6cc545/cw1/internal/model	4.440s
-ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.005s
-ok  	example.edu/6cc545/cw1/internal/state	5.636s
-ok  	example.edu/6cc545/cw1/internal/strictjson	3.155s
+ok  	example.edu/6cc545/cw1/internal/app	2.799s
+ok  	example.edu/6cc545/cw1/internal/config	1.518s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.422s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.254s
+ok  	example.edu/6cc545/cw1/internal/model	3.960s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.384s
+ok  	example.edu/6cc545/cw1/internal/state	5.834s
+ok  	example.edu/6cc545/cw1/internal/strictjson	4.605s
 [exit 0]
 
 $ go vet ./...
-[exit 0] (no output means no findings)
+[exit 0]
 
 $ go test -race ./... -count=1 -timeout 300s
 ?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
@@ -41,15 +42,15 @@ $ go test -race ./... -count=1 -timeout 300s
 ?   	example.edu/6cc545/cw1/cmd/node	[no test files]
 ?   	example.edu/6cc545/cw1/cmd/request	[no test files]
 ?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
-ok  	example.edu/6cc545/cw1/examples/firstfunction	1.591s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.587s
 ?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
-ok  	example.edu/6cc545/cw1/internal/app	5.001s
-ok  	example.edu/6cc545/cw1/internal/config	3.078s
-ok  	example.edu/6cc545/cw1/internal/httpapi	2.008s
-ok  	example.edu/6cc545/cw1/internal/ipc	5.303s
-ok  	example.edu/6cc545/cw1/internal/model	2.423s
-ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.261s
-ok  	example.edu/6cc545/cw1/internal/state	5.716s
-ok  	example.edu/6cc545/cw1/internal/strictjson	6.275s
+ok  	example.edu/6cc545/cw1/internal/app	4.608s
+ok  	example.edu/6cc545/cw1/internal/config	1.654s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.542s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.835s
+ok  	example.edu/6cc545/cw1/internal/model	5.785s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.334s
+ok  	example.edu/6cc545/cw1/internal/state	4.575s
+ok  	example.edu/6cc545/cw1/internal/strictjson	6.346s
 [exit 0]
 

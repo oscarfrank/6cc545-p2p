@@ -1,5 +1,5 @@
-Generated: 2026-10-28 13:35 UTC
-Commit: 2b24e9b
+Generated: 2026-10-30 00:41:41 UTC
+Commit: 7ecb938
 Toolchain: go version go1.27.1 darwin/arm64
 
 $ go build ./...
@@ -22,26 +22,26 @@ $ go test ./... -v -count=1 -timeout 60s
 === RUN   TestSmoke_LabelExample
 --- PASS: TestSmoke_LabelExample (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/examples/firstfunction	0.271s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.297s
 ?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
 === RUN   TestWeek01_OccupiedPort
 --- PASS: TestWeek01_OccupiedPort (0.00s)
 === RUN   TestWeek01_CancelledLifecycle
-2026/10/30 00:05:02 node=node-a state ready: 0 files from seed, 0 peers
-2026/10/30 00:05:02 node=node-a http=127.0.0.1:53153 ready (loopback teaching service; no authentication)
-2026/10/30 00:05:02 node=node-a shutdown requested
-2026/10/30 00:05:02 node=node-a stopped, http listener closed
+2026/10/30 01:41:43 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/30 01:41:43 node=node-a http=127.0.0.1:56787 ready (loopback teaching service; no authentication)
+2026/10/30 01:41:43 node=node-a shutdown requested
+2026/10/30 01:41:43 node=node-a stopped, http listener closed
 --- PASS: TestWeek01_CancelledLifecycle (0.00s)
 === RUN   TestShutdownReleasesAllPorts
-2026/10/30 00:05:02 node=node-a state ready: 0 files from seed, 0 peers
-2026/10/30 00:05:02 node=node-a tcp=127.0.0.1:53155 ready (max 4096 bytes per message)
-2026/10/30 00:05:02 node=node-a udp=127.0.0.1:50834 ready (max 4096 bytes per message)
-2026/10/30 00:05:02 node=node-a http=127.0.0.1:53154 ready (loopback teaching service; no authentication)
-2026/10/30 00:05:02 req=fbe0eb845c8b4910 GET /healthz -> 200 (202µs)
-2026/10/30 00:05:02 node=node-a shutdown requested
-2026/10/30 00:05:02 node=node-a tcp listener closed
-2026/10/30 00:05:02 node=node-a udp socket closed
-2026/10/30 00:05:02 node=node-a stopped, http listener closed
+2026/10/30 01:41:43 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/30 01:41:43 node=node-a tcp=127.0.0.1:56789 ready (max 4096 bytes per message)
+2026/10/30 01:41:43 node=node-a udp=127.0.0.1:59981 ready (max 4096 bytes per message)
+2026/10/30 01:41:43 node=node-a http=127.0.0.1:56788 ready (loopback teaching service; no authentication)
+2026/10/30 01:41:43 req=f71371b947fafd71 GET /healthz -> 200 (73µs)
+2026/10/30 01:41:43 node=node-a shutdown requested
+2026/10/30 01:41:43 node=node-a tcp listener closed
+2026/10/30 01:41:43 node=node-a udp socket closed
+2026/10/30 01:41:43 node=node-a stopped, http listener closed
 --- PASS: TestShutdownReleasesAllPorts (0.00s)
 === RUN   TestBusyPortLeavesNothingBound
 === RUN   TestBusyPortLeavesNothingBound/http
@@ -56,13 +56,13 @@ ok  	example.edu/6cc545/cw1/examples/firstfunction	0.271s
 === RUN   TestBadSeedLeavesCatalogueEmpty
 --- PASS: TestBadSeedLeavesCatalogueEmpty (0.00s)
 === RUN   TestShutdownWithSilentConnection
-2026/10/30 00:05:02 node=node-a state ready: 0 files from seed, 0 peers
-2026/10/30 00:05:02 node=node-a http=127.0.0.1:53167 ready (loopback teaching service; no authentication)
-2026/10/30 00:05:02 node=node-a shutdown requested
-2026/10/30 00:05:02 node=node-a stopped, http listener closed
---- PASS: TestShutdownWithSilentConnection (0.61s)
+2026/10/30 01:41:43 node=node-a state ready: 0 files from seed, 0 peers
+2026/10/30 01:41:43 node=node-a http=127.0.0.1:56801 ready (loopback teaching service; no authentication)
+2026/10/30 01:41:43 node=node-a shutdown requested
+2026/10/30 01:41:44 node=node-a stopped, http listener closed
+--- PASS: TestShutdownWithSilentConnection (0.58s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/app	1.337s
+ok  	example.edu/6cc545/cw1/internal/app	1.073s
 === RUN   TestSmoke_ParseHelp
 --- PASS: TestSmoke_ParseHelp (0.00s)
 === RUN   TestWeek01_Config
@@ -124,7 +124,7 @@ Usage of node:
     	Week 4: UDP address; empty disables
 --- PASS: TestParseRejectsBadInput (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/config	0.356s
+ok  	example.edu/6cc545/cw1/internal/config	0.741s
 === RUN   TestHealthRejectsAllNonGetMethods
 --- PASS: TestHealthRejectsAllNonGetMethods (0.00s)
 === RUN   TestHealthWithDifferentID
@@ -149,19 +149,19 @@ ok  	example.edu/6cc545/cw1/internal/config	0.356s
 === RUN   TestRemoteFilesMapping/unknown_peer
 === RUN   TestRemoteFilesMapping/peer_without_grpc
 === RUN   TestRemoteFilesMapping/remote_invalid_argument
-2026/10/30 00:05:02 remote-files peer=node-b addr=127.0.0.1:53178 grpc=InvalidArgument: rpc error: code = InvalidArgument desc = x
+2026/10/30 01:41:44 remote-files peer=node-b addr=127.0.0.1:56812 grpc=InvalidArgument: rpc error: code = InvalidArgument desc = x
 === RUN   TestRemoteFilesMapping/remote_unavailable
-2026/10/30 00:05:02 remote-files peer=node-b addr=127.0.0.1:53180 grpc=Unavailable: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:53180: connect: connection refused"
+2026/10/30 01:41:44 remote-files peer=node-b addr=127.0.0.1:56814 grpc=Unavailable: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:56814: connect: connection refused"
 === RUN   TestRemoteFilesMapping/remote_deadline
-2026/10/30 00:05:02 remote-files peer=node-b addr=127.0.0.1:53183 grpc=DeadlineExceeded: rpc error: code = DeadlineExceeded desc = stream terminated by RST_STREAM with error code: CANCEL
+2026/10/30 01:41:44 remote-files peer=node-b addr=127.0.0.1:56817 grpc=DeadlineExceeded: rpc error: code = DeadlineExceeded desc = context deadline exceeded
 === RUN   TestRemoteFilesMapping/remote_internal
-2026/10/30 00:05:02 remote-files peer=node-b addr=127.0.0.1:53186 grpc=Internal: rpc error: code = Internal desc = x
+2026/10/30 01:41:44 remote-files peer=node-b addr=127.0.0.1:56820 grpc=Internal: rpc error: code = Internal desc = x
 === RUN   TestRemoteFilesMapping/bad_response
-2026/10/30 00:05:02 remote-files peer=node-b addr=127.0.0.1:53189: invalid response from peer: file 0: name: 1-128 bytes of UTF-8, no path separators or control characters, not . or ..
+2026/10/30 01:41:44 remote-files peer=node-b addr=127.0.0.1:56823: invalid response from peer: file 0: name: 1-128 bytes of UTF-8, no path separators or control characters, not . or ..
 === RUN   TestRemoteFilesMapping/wrong_node_answered
-2026/10/30 00:05:02 remote-files peer=node-b addr=127.0.0.1:53192 answered as "node-x"
---- PASS: TestRemoteFilesMapping (0.12s)
-    --- PASS: TestRemoteFilesMapping/success (0.01s)
+2026/10/30 01:41:44 remote-files peer=node-b addr=127.0.0.1:56826 answered as "node-x"
+--- PASS: TestRemoteFilesMapping (0.11s)
+    --- PASS: TestRemoteFilesMapping/success (0.00s)
     --- PASS: TestRemoteFilesMapping/missing_peer_id (0.00s)
     --- PASS: TestRemoteFilesMapping/repeated_peer_id (0.00s)
     --- PASS: TestRemoteFilesMapping/malformed_peer_id (0.00s)
@@ -170,7 +170,7 @@ ok  	example.edu/6cc545/cw1/internal/config	0.356s
     --- PASS: TestRemoteFilesMapping/remote_invalid_argument (0.00s)
     --- PASS: TestRemoteFilesMapping/remote_unavailable (0.00s)
     --- PASS: TestRemoteFilesMapping/remote_deadline (0.10s)
-    --- PASS: TestRemoteFilesMapping/remote_internal (0.01s)
+    --- PASS: TestRemoteFilesMapping/remote_internal (0.00s)
     --- PASS: TestRemoteFilesMapping/bad_response (0.00s)
     --- PASS: TestRemoteFilesMapping/wrong_node_answered (0.00s)
 === RUN   TestRemoteFilesMethod
@@ -248,128 +248,128 @@ ok  	example.edu/6cc545/cw1/internal/config	0.356s
     --- PASS: TestWeek02_REST/oversize (0.00s)
     --- PASS: TestWeek02_REST/method (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/httpapi	1.213s
+ok  	example.edu/6cc545/cw1/internal/httpapi	1.268s
 === RUN   TestOversizedTCPFrameKeepsListener
-2026/10/30 00:05:03 node=node-b tcp=127.0.0.1:53194 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 node=node-b udp=127.0.0.1:51091 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 ipc tcp rejected 127.0.0.1:53195: frame length out of range: 5000
-2026/10/30 00:05:03 ipc tcp from=node-a req=after-1 accepted
-2026/10/30 00:05:03 node=node-b udp socket closed
-2026/10/30 00:05:03 node=node-b tcp listener closed
+2026/10/30 01:41:44 node=node-b tcp=127.0.0.1:56845 ready (max 4096 bytes per message)
+2026/10/30 01:41:44 node=node-b udp=127.0.0.1:60227 ready (max 4096 bytes per message)
+2026/10/30 01:41:44 ipc tcp rejected 127.0.0.1:56846: frame length out of range: 5000
+2026/10/30 01:41:44 ipc tcp from=node-a req=after-1 accepted
+2026/10/30 01:41:44 node=node-b udp socket closed
+2026/10/30 01:41:44 node=node-b tcp listener closed
 --- PASS: TestOversizedTCPFrameKeepsListener (0.00s)
 === RUN   TestUnsupportedVersionOverTCP
-2026/10/30 00:05:03 node=node-b tcp=127.0.0.1:53197 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 node=node-b udp=127.0.0.1:59361 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 ipc tcp rejected 127.0.0.1:53198: unsupported version 2
-2026/10/30 00:05:03 node=node-b tcp listener closed
-2026/10/30 00:05:03 node=node-b udp socket closed
+2026/10/30 01:41:44 node=node-b tcp=127.0.0.1:56848 ready (max 4096 bytes per message)
+2026/10/30 01:41:44 node=node-b udp=127.0.0.1:60798 ready (max 4096 bytes per message)
+2026/10/30 01:41:44 ipc tcp rejected 127.0.0.1:56849: unsupported version 2
+2026/10/30 01:41:44 node=node-b udp socket closed
+2026/10/30 01:41:44 node=node-b tcp listener closed
 --- PASS: TestUnsupportedVersionOverTCP (0.00s)
 === RUN   TestMalformedUDPKeepsSocket
-2026/10/30 00:05:03 node=node-b tcp=127.0.0.1:53199 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 node=node-b udp=127.0.0.1:61307 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 ipc udp dropped from 127.0.0.1:61932: json: malformed_json
-2026/10/30 00:05:03 ipc udp from=node-a req=after-1 accepted
-2026/10/30 00:05:03 node=node-b tcp listener closed
-2026/10/30 00:05:03 node=node-b udp socket closed
+2026/10/30 01:41:44 node=node-b tcp=127.0.0.1:56850 ready (max 4096 bytes per message)
+2026/10/30 01:41:44 node=node-b udp=127.0.0.1:52992 ready (max 4096 bytes per message)
+2026/10/30 01:41:44 ipc udp dropped from 127.0.0.1:60858: json: malformed_json
+2026/10/30 01:41:45 ipc udp from=node-a req=after-1 accepted
+2026/10/30 01:41:45 node=node-b udp socket closed
+2026/10/30 01:41:45 node=node-b tcp listener closed
 --- PASS: TestMalformedUDPKeepsSocket (0.30s)
 === RUN   TestOversizedUDPDatagram
-2026/10/30 00:05:03 node=node-b tcp=127.0.0.1:53200 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 node=node-b udp=127.0.0.1:54862 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 ipc udp dropped from 127.0.0.1:50031: datagram over 4096 bytes
-2026/10/30 00:05:03 ipc udp from=node-a req=after-1 accepted
-2026/10/30 00:05:03 node=node-b udp socket closed
-2026/10/30 00:05:03 node=node-b tcp listener closed
+2026/10/30 01:41:45 node=node-b udp=127.0.0.1:53969 ready (max 4096 bytes per message)
+2026/10/30 01:41:45 node=node-b tcp=127.0.0.1:56851 ready (max 4096 bytes per message)
+2026/10/30 01:41:45 ipc udp dropped from 127.0.0.1:52613: datagram over 4096 bytes
+2026/10/30 01:41:45 ipc udp from=node-a req=after-1 accepted
+2026/10/30 01:41:45 node=node-b tcp listener closed
+2026/10/30 01:41:45 node=node-b udp socket closed
 --- PASS: TestOversizedUDPDatagram (0.30s)
 === RUN   TestServerTimesOutIncompleteFrame
-2026/10/30 00:05:03 node=node-b tcp=127.0.0.1:53216 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 node=node-b udp=127.0.0.1:51814 ready (max 4096 bytes per message)
-2026/10/30 00:05:03 ipc tcp rejected 127.0.0.1:53217: frame header: read tcp 127.0.0.1:53216->127.0.0.1:53217: i/o timeout
+2026/10/30 01:41:45 node=node-b tcp=127.0.0.1:56852 ready (max 4096 bytes per message)
+2026/10/30 01:41:45 node=node-b udp=127.0.0.1:58425 ready (max 4096 bytes per message)
+2026/10/30 01:41:45 ipc tcp rejected 127.0.0.1:56853: frame header: read tcp 127.0.0.1:56852->127.0.0.1:56853: i/o timeout
     failure_extra_test.go:128: stalled connection closed after 201ms
-2026/10/30 00:05:03 ipc tcp from=node-a req=after-1 accepted
-2026/10/30 00:05:03 node=node-b tcp listener closed
-2026/10/30 00:05:03 node=node-b udp socket closed
+2026/10/30 01:41:45 ipc tcp from=node-a req=after-1 accepted
+2026/10/30 01:41:45 node=node-b udp socket closed
+2026/10/30 01:41:45 node=node-b tcp listener closed
 --- PASS: TestServerTimesOutIncompleteFrame (0.20s)
 === RUN   TestUnavailableServiceIsBounded
-    failure_extra_test.go:167: tcp to a closed port: dial: dial tcp 127.0.0.1:53219: connect: connection refused (after 1ms)
-    failure_extra_test.go:167: udp to a closed port: read ack: read udp 127.0.0.1:60922->127.0.0.1:64353: read: connection refused (after 1ms)
+    failure_extra_test.go:167: tcp to a closed port: dial: dial tcp 127.0.0.1:56855: connect: connection refused (after 0s)
+    failure_extra_test.go:167: udp to a closed port: read ack: read udp 127.0.0.1:54921->127.0.0.1:55082: read: connection refused (after 0s)
 --- PASS: TestUnavailableServiceIsBounded (0.00s)
 === RUN   TestCancelUnblocksSend
 --- PASS: TestCancelUnblocksSend (0.05s)
 === RUN   TestCallerDeadlineIsRespected
---- PASS: TestCallerDeadlineIsRespected (0.10s)
+--- PASS: TestCallerDeadlineIsRespected (0.11s)
 === RUN   TestShutdownWithStalledClient
-2026/10/30 00:05:04 node=node-b tcp=127.0.0.1:53225 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 node=node-b udp=127.0.0.1:53082 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc tcp rejected 127.0.0.1:53226: frame header: read tcp 127.0.0.1:53225->127.0.0.1:53226: use of closed network connection
-2026/10/30 00:05:04 node=node-b tcp listener closed
-2026/10/30 00:05:04 node=node-b udp socket closed
+2026/10/30 01:41:45 node=node-b tcp=127.0.0.1:56861 ready (max 4096 bytes per message)
+2026/10/30 01:41:45 node=node-b udp=127.0.0.1:65230 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 node=node-b tcp listener closed
+2026/10/30 01:41:46 ipc tcp rejected 127.0.0.1:56862: frame header: read tcp 127.0.0.1:56861->127.0.0.1:56862: use of closed network connection
+2026/10/30 01:41:46 node=node-b udp socket closed
     failure_extra_test.go:249: both servers stopped 0s after cancel
---- PASS: TestShutdownWithStalledClient (0.06s)
+--- PASS: TestShutdownWithStalledClient (0.05s)
 === RUN   TestConnectionCap
-2026/10/30 00:05:04 node=node-b tcp=127.0.0.1:53227 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 node=node-b udp=127.0.0.1:62544 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc tcp refused 127.0.0.1:53229: 1 handlers busy
-2026/10/30 00:05:04 ipc tcp rejected 127.0.0.1:53228: frame header: read tcp 127.0.0.1:53227->127.0.0.1:53228: i/o timeout
-2026/10/30 00:05:04 ipc tcp from=node-a req=after-1 accepted
-2026/10/30 00:05:04 node=node-b udp socket closed
-2026/10/30 00:05:04 node=node-b tcp listener closed
+2026/10/30 01:41:46 node=node-b tcp=127.0.0.1:56863 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 node=node-b udp=127.0.0.1:61399 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 ipc tcp refused 127.0.0.1:56865: 1 handlers busy
+2026/10/30 01:41:46 ipc tcp rejected 127.0.0.1:56864: frame header: read tcp 127.0.0.1:56863->127.0.0.1:56864: i/o timeout
+2026/10/30 01:41:46 ipc tcp from=node-a req=after-1 accepted
+2026/10/30 01:41:46 node=node-b udp socket closed
+2026/10/30 01:41:46 node=node-b tcp listener closed
 --- PASS: TestConnectionCap (0.40s)
 === RUN   TestForgedUDPAckRejected
 --- PASS: TestForgedUDPAckRejected (0.00s)
 === RUN   TestWeek04_ServerRejectsOversizeTCP
-2026/10/30 00:05:04 node=node-b tcp=127.0.0.1:53231 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc tcp rejected 127.0.0.1:53232: frame length out of range: 4097
-2026/10/30 00:05:04 node=node-b tcp listener closed
+2026/10/30 01:41:46 node=node-b tcp=127.0.0.1:56867 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 ipc tcp rejected 127.0.0.1:56868: frame length out of range: 4097
+2026/10/30 01:41:46 node=node-b tcp listener closed
 --- PASS: TestWeek04_ServerRejectsOversizeTCP (0.00s)
 === RUN   TestWeek04_UDPDropAndDeadline
-2026/10/30 00:05:04 node=node-b udp=127.0.0.1:52542 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc udp dropped from 127.0.0.1:60118: json: malformed_json
-2026/10/30 00:05:04 node=node-b udp socket closed
+2026/10/30 01:41:46 node=node-b udp=127.0.0.1:60584 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 ipc udp dropped from 127.0.0.1:49922: json: malformed_json
+2026/10/30 01:41:46 node=node-b udp socket closed
 --- PASS: TestWeek04_UDPDropAndDeadline (0.15s)
 === RUN   TestRoundTripsStoreTheMessage
-2026/10/30 00:05:04 node=node-b tcp=127.0.0.1:53233 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 node=node-b udp=127.0.0.1:50693 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc tcp from=node-a req=tcp-1 accepted
-2026/10/30 00:05:04 ipc udp from=node-a req=udp-1 accepted
-2026/10/30 00:05:04 node=node-b udp socket closed
-2026/10/30 00:05:04 node=node-b tcp listener closed
---- PASS: TestRoundTripsStoreTheMessage (0.01s)
+2026/10/30 01:41:46 node=node-b udp=127.0.0.1:55897 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 node=node-b tcp=127.0.0.1:56869 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 ipc tcp from=node-a req=tcp-1 accepted
+2026/10/30 01:41:46 ipc udp from=node-a req=udp-1 accepted
+2026/10/30 01:41:46 node=node-b tcp listener closed
+2026/10/30 01:41:46 node=node-b udp socket closed
+--- PASS: TestRoundTripsStoreTheMessage (0.00s)
 === RUN   TestConcurrentTCPClients
-2026/10/30 00:05:04 node=node-b tcp=127.0.0.1:53235 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 node=node-b udp=127.0.0.1:59069 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc tcp from=node-a req=c02 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c01 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c19 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c00 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c10 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c12 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c11 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c14 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c17 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c06 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c13 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c09 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c15 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c07 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c08 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c03 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c18 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c04 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c05 accepted
-2026/10/30 00:05:04 ipc tcp from=node-a req=c16 accepted
-2026/10/30 00:05:04 node=node-b udp socket closed
-2026/10/30 00:05:04 node=node-b tcp listener closed
---- PASS: TestConcurrentTCPClients (0.02s)
+2026/10/30 01:41:46 node=node-b tcp=127.0.0.1:56871 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 node=node-b udp=127.0.0.1:59281 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 ipc tcp from=node-a req=c01 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c19 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c10 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c15 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c03 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c06 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c05 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c02 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c00 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c07 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c16 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c17 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c12 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c14 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c11 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c13 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c04 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c09 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c08 accepted
+2026/10/30 01:41:46 ipc tcp from=node-a req=c18 accepted
+2026/10/30 01:41:46 node=node-b udp socket closed
+2026/10/30 01:41:46 node=node-b tcp listener closed
+--- PASS: TestConcurrentTCPClients (0.00s)
 === RUN   TestWeek04_RoundTrips
 === RUN   TestWeek04_RoundTrips/tcp
-2026/10/30 00:05:04 node=node-b tcp=127.0.0.1:53256 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc tcp from=node-a req=r1 accepted
-2026/10/30 00:05:04 node=node-b tcp listener closed
+2026/10/30 01:41:46 node=node-b tcp=127.0.0.1:56892 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 ipc tcp from=node-a req=r1 accepted
+2026/10/30 01:41:46 node=node-b tcp listener closed
 === RUN   TestWeek04_RoundTrips/udp
-2026/10/30 00:05:04 node=node-b udp=127.0.0.1:59414 ready (max 4096 bytes per message)
-2026/10/30 00:05:04 ipc udp from=node-a req=r1 accepted
-2026/10/30 00:05:04 node=node-b udp socket closed
---- PASS: TestWeek04_RoundTrips (0.01s)
+2026/10/30 01:41:46 node=node-b udp=127.0.0.1:49962 ready (max 4096 bytes per message)
+2026/10/30 01:41:46 ipc udp from=node-a req=r1 accepted
+2026/10/30 01:41:46 node=node-b udp socket closed
+--- PASS: TestWeek04_RoundTrips (0.00s)
     --- PASS: TestWeek04_RoundTrips/tcp (0.00s)
     --- PASS: TestWeek04_RoundTrips/udp (0.00s)
 === RUN   TestWeek04_CancelledClient
@@ -418,7 +418,7 @@ ok  	example.edu/6cc545/cw1/internal/httpapi	1.213s
 === RUN   TestWeek04_InvalidMessage
 --- PASS: TestWeek04_InvalidMessage (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/ipc	3.291s
+ok  	example.edu/6cc545/cw1/internal/ipc	3.582s
 === RUN   TestPeerValidationCases
 === RUN   TestPeerValidationCases/empty_id
 === RUN   TestPeerValidationCases/invalid_id_chars
@@ -460,11 +460,11 @@ ok  	example.edu/6cc545/cw1/internal/ipc	3.291s
 === RUN   TestWeek03_MetadataValidation
 --- PASS: TestWeek03_MetadataValidation (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/model	2.466s
+ok  	example.edu/6cc545/cw1/internal/model	1.725s
 === RUN   TestEmptyCatalogueIsASuccess
 --- PASS: TestEmptyCatalogueIsASuccess (0.00s)
 === RUN   TestDeadlinePropagatesToServer
-    rpcfiles_extra_test.go:69: client budget 1.5s, server saw 1.499s left
+    rpcfiles_extra_test.go:69: client budget 1.5s, server saw 1.5s left
 --- PASS: TestDeadlinePropagatesToServer (0.00s)
 === RUN   TestSlowServerHitsDeadline
 --- PASS: TestSlowServerHitsDeadline (0.10s)
@@ -477,13 +477,13 @@ ok  	example.edu/6cc545/cw1/internal/model	2.466s
 === RUN   TestToModelRejectsBadResponses
 --- PASS: TestToModelRejectsBadResponses (0.00s)
 === RUN   TestWeek05_RemoteList
---- PASS: TestWeek05_RemoteList (0.01s)
+--- PASS: TestWeek05_RemoteList (0.00s)
 === RUN   TestWeek05_Unavailable
 --- PASS: TestWeek05_Unavailable (0.00s)
 === RUN   TestWeek05_Cancelled
 --- PASS: TestWeek05_Cancelled (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/rpcfiles	2.106s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	1.598s
 === RUN   TestCatalogReplaceAndSnapshot
 --- PASS: TestCatalogReplaceAndSnapshot (0.00s)
 === RUN   TestCatalogRejectsDuplicateNames
@@ -517,11 +517,11 @@ ok  	example.edu/6cc545/cw1/internal/rpcfiles	2.106s
 === RUN   TestStatusConcurrentAccess
 --- PASS: TestStatusConcurrentAccess (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/state	2.225s
+ok  	example.edu/6cc545/cw1/internal/state	2.265s
 === RUN   TestDecodeLabels
 --- PASS: TestDecodeLabels (0.00s)
 PASS
-ok  	example.edu/6cc545/cw1/internal/strictjson	1.325s
+ok  	example.edu/6cc545/cw1/internal/strictjson	2.532s
 [exit 0]
 
 $ go test -race ./... -count=1 -timeout 60s
@@ -531,16 +531,16 @@ $ go test -race ./... -count=1 -timeout 60s
 ?   	example.edu/6cc545/cw1/cmd/node	[no test files]
 ?   	example.edu/6cc545/cw1/cmd/request	[no test files]
 ?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
-ok  	example.edu/6cc545/cw1/examples/firstfunction	1.372s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.294s
 ?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
-ok  	example.edu/6cc545/cw1/internal/app	3.000s
-ok  	example.edu/6cc545/cw1/internal/config	3.154s
-ok  	example.edu/6cc545/cw1/internal/httpapi	2.131s
-ok  	example.edu/6cc545/cw1/internal/ipc	3.154s
-ok  	example.edu/6cc545/cw1/internal/model	2.903s
-ok  	example.edu/6cc545/cw1/internal/rpcfiles	3.669s
-ok  	example.edu/6cc545/cw1/internal/state	2.650s
-ok  	example.edu/6cc545/cw1/internal/strictjson	3.868s
+ok  	example.edu/6cc545/cw1/internal/app	2.394s
+ok  	example.edu/6cc545/cw1/internal/config	1.387s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.070s
+ok  	example.edu/6cc545/cw1/internal/ipc	3.877s
+ok  	example.edu/6cc545/cw1/internal/model	2.538s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	3.130s
+ok  	example.edu/6cc545/cw1/internal/state	3.584s
+ok  	example.edu/6cc545/cw1/internal/strictjson	3.316s
 [exit 0]
 
 Summary: build=0 vet=0 verify=0 test=0 race=0 
