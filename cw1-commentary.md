@@ -23,7 +23,7 @@ Each state object has its own mutex; the registry checks for and inserts an ID i
 
 ## 4. TCP, UDP and gRPC
 
-TCP messages carry a 4-byte length read with `io.ReadFull`. UDP messages are one datagram read into a 4097-byte buffer. Both use one deadline and close sockets on cancellation.
+TCP is a byte stream (Eddy, 2022), so each message carries a 4-byte length read with `io.ReadFull`. UDP keeps datagram boundaries (Postel, 1980), so each message is one datagram read into a 4097-byte buffer. Both use one deadline and close sockets on cancellation.
 
 The live run shows the difference. An oversized TCP frame is refused at once: the sender sees `connection reset by peer` within milliseconds. The same bad input over UDP is dropped silently, and the sender only finds out when its 2-second deadline expires — UDP gives no delivery signal. On loopback, a TCP round trip averaged about 248 µs, of which roughly 195 µs was opening and closing the connection; UDP averaged about 323 µs. These are loopback figures, not network performance. The third dial-only run failed with `can't assign requested address` because each closed connection holds its port in TIME_WAIT, and the earlier runs had used up the free ephemeral ports. Per-message connections will not scale; CW2 should reuse them.
 
@@ -59,10 +59,12 @@ gRPC Authors (n.d.a) *Deadlines*. Available at: https://grpc.io/docs/guides/dead
 
 gRPC Authors (n.d.b) *Status codes and their use in gRPC*. Available at: https://grpc.github.io/grpc/core/md_doc_statuscodes.html (Accessed: 23 October 2026).
 
-Kleppmann, M. (2017) *Designing data-intensive applications*. Sebastopol, CA: O'Reilly Media.
-
 Postel, J. (1980) *User Datagram Protocol*. RFC 768. Internet Engineering Task Force. Available at: https://www.rfc-editor.org/rfc/rfc768 (Accessed: 23 October 2026).
 
 ## Acknowledgements
 
 The module supplied a scaffold for each of Weeks 1-5; each is imported unchanged in its own commit, so the diff to the next commit shows my implementation. gRPC (Apache-2.0) and Protocol Buffers (BSD-3-Clause) are third-party libraries; `files.pb.go` and `files_grpc.pb.go` are generated. Every change was checked by running the tests, the race detector, and live two-node runs.
+
+## AI-use statement
+
+During Weeks 2-4 I used an AI assistant to explain concepts in the workbooks, suggest edge cases and failure tests, and help draft code comments and evidence text, as recorded in each week's evidence record; I did not use one in Week 1, Week 5 or the final integration. While preparing this submission on 30 October 2026, I used Claude (Anthropic) to check the submission against the brief, run the build and tests on a clean clone, and draft documentation fixes: adding the RFC 9293 and RFC 768 citations to Section 4, removing an uncited reference, writing this statement, completing the implementation log, and exporting this commentary to PDF. The analysis, design decisions and Go code are my own, and I checked every suggested change against my implementation and test results. The repository history was created after the work was done; see the note in `implementation-log.md`.

@@ -2,7 +2,8 @@
 
 **Student:** 100862089
 **Stage:** Final integration (integration guide Steps A-F)
-**Commit:** 2bfc7ba
+**Repository:** see `repository.txt`
+**Tag:** final-cw1 (commit hash in `repository.txt`)
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 **Run:** 2026-10-28, 13:34-13:36 WAT
@@ -16,9 +17,13 @@ One Go application in `source/`, built on the supplied Week 1-5 scaffolds. The f
 - `scripts/test-results.sh`, which writes `docs/test-results.txt`.
 - The submission `README.md`, `docs/api-and-protocols.md` and the diagrams `docs/architecture.{svg,png}` and `docs/ipc-sequence.{svg,png}`.
 
+## Correction (2026-10-30)
+
+Steps B-F (`02`-`05`) were recorded on 2026-10-28 against commit `2bfc7ba`, from an earlier attempt at building this history; that commit is not in the submitted repository (see `implementation-log.md`). Step A was rerun on the final commit on 2026-10-30, and the README's two-node steps were repeated that day with the same results.
+
 ## Transcript summary
 
-**Step A: clean build** (`01-clean-build.txt`). A fresh clone of commit 2bfc7ba in a temporary folder, so nothing untracked or uncommitted is included. `go mod verify` reports all modules verified. Build, the full test suite, `go vet` and `go test -race` all exit 0. The suite runs with a 180 s bound per package rather than the guide's 20 s, leaving room for slower machines.
+**Step A: clean build** (`01-clean-build.txt`, rerun on 2026-10-30 on the final commit, which is named in the file). A fresh clone in a temporary folder, so nothing untracked or uncommitted is included. `go mod verify` reports all modules verified. Build, the full test suite, `go vet` and `go test -race` all exit 0. The suite runs with a 180 s bound per package rather than the guide's 20 s, leaving room for slower machines.
 
 **Step B: two distinct nodes** (`02-two-node-run.txt`). Both nodes run the same binary from their run scripts. `/healthz` answers `node-a` on 8081 and `node-b` on 8082. Each owns its own state: A was seeded with `alpha.txt`, B with `diagram.txt` and `notes.txt` (`04` and `05`, first line).
 
@@ -61,7 +66,7 @@ All 26 supplied acceptance tests (`TestWeek01_*` to `TestWeek05_*` and `TestSmok
 
 | File | Shows |
 |---|---|
-| `01-clean-build.txt` | Step A: clean clone of 2bfc7ba; versions, `go mod verify`, build, tests, vet, race, with exit codes |
+| `01-clean-build.txt` | Step A, rerun 2026-10-30: clean clone of the final commit; versions, `go mod verify`, build, tests, vet, race, with exit codes |
 | `02-two-node-run.txt` | Steps B-E: identities, REST state and rejection, registration and the duplicate, TCP/UDP both ways with bad input, remote files both ways, B stopped (503) and restarted |
 | `03-stop-restart.txt` | Step F: occupied-port failure, HTTP gone after the stop, restart on the same ports, state reset |
 | `04-node-a-terminal.log` | Node A's own log, recorded through `tee` as it ran: requests, accepted messages, gRPC calls, the `Unavailable` error while B was down, and two full shutdowns and restarts |
@@ -71,4 +76,4 @@ Architecture: `docs/architecture.png`. Protocols: `docs/api-and-protocols.md` an
 
 ## AI-use statement
 
-An AI assistant was used for this stage. The final wording of this statement is written at the final check.
+No AI assistant was used for the final integration work on 2026-10-28. On 2026-10-30 Claude (Anthropic) reviewed the submission against the brief, reran the clean-clone build and tests that produced `01-clean-build.txt` and `docs/test-results.txt`, and drafted the corrections to this record. I checked the results.

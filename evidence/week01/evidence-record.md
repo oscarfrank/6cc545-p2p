@@ -2,8 +2,9 @@
 
 **Student:** 100862089
 **Week:** 1 — Base node (CLI + /healthz)
+**Repository:** see `repository.txt`
 **Tag:** week01
-**Tag:** week01
+**Commit:** b0aefde (tagged commit; implementation in 317c076)
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 
@@ -33,6 +34,19 @@ $ git log --format='%h %ad %s' --date=iso
 b1bc102 2026-10-03 11:36:11 +0100 Repository setup: ignore macOS .DS_Store files
 ```
 
-## Design note (138 words)
+Correction added 2026-10-30: the log above came from an earlier attempt at building this history. In the submitted repository the same three commits are `317c076`, `333bdfe` and `30c04cd`. See the history note in `implementation-log.md`.
+
+## Design note (117 words)
 
 Each node is a separate process with its own identity, ports, and state. The node ID (`node-a`) is a logical name; the address (`127.0.0.1:8081`) is a network endpoint. Keeping them separate means the same binary can run as different nodes just by changing flags. Configuration validation checks syntax only and happens before binding — this avoids a check-then-bind race where a port tests free but is taken before the real bind. The health endpoint claims only that this process is responding. It does not prove peers are reachable, data is consistent, or any future service is available. Shutdown uses a fresh context (the main context is already cancelled) and waits for in-flight requests before releasing the port.
+
+## Sources
+
+- Go Authors (n.d.) *Tutorial: Create a Go module*. Available at: https://go.dev/doc/tutorial/create-module (Accessed: 30 October 2026).
+- Go Authors (n.d.) *Package flag*. Available at: https://pkg.go.dev/flag (Accessed: 30 October 2026).
+- Go Authors (n.d.) *Package net/http*. Available at: https://pkg.go.dev/net/http (Accessed: 30 October 2026).
+- Go Authors (n.d.) *Package context*. Available at: https://pkg.go.dev/context (Accessed: 30 October 2026).
+
+## AI-use statement
+
+Added 2026-10-30: No AI assistant was used for the Week 1 work. While preparing the final submission, Claude (Anthropic) added this record's header fields, the commit correction above, the word-count correction and the source list.

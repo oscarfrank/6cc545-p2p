@@ -2,8 +2,9 @@
 
 **Student:** 100862089
 **Week:** 4 — TCP and UDP messaging
+**Repository:** see `repository.txt`
 **Tag:** week04
-**Tag:** week04
+**Commit:** 042cd28 (tagged commit; implementation in 57d612e and db5e5cc)
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 

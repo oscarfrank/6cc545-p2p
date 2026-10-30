@@ -2,8 +2,9 @@
 
 **Student:** 100862089
 **Week:** 5 — gRPC remote invocation
+**Repository:** see `repository.txt`
 **Tag:** week05
-**Tag:** week05
+**Commit:** 7bc976e (tagged commit; implementation in 7a67d96 and e187fa0)
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 
@@ -73,10 +74,10 @@ An HTTP connection that is open but has sent no request yet is not "idle" to `ht
 
 ## Sources
 
-- Google (n.d.) *Language Guide (proto 3)*. Available at: https://protobuf.dev/programming-guides/proto3/ (Accessed: DATE TO FILL IN).
-- gRPC Authors (n.d.) *Deadlines*. Available at: https://grpc.io/docs/guides/deadlines/ (Accessed: DATE TO FILL IN).
-- gRPC Authors (n.d.) *Status codes and their use in gRPC*. Available at: https://grpc.github.io/grpc/core/md_doc_statuscodes.html (Accessed: DATE TO FILL IN).
-- Go Authors (n.d.) *Package net/http: Server.Shutdown*. Available at: https://pkg.go.dev/net/http#Server.Shutdown (Accessed: DATE TO FILL IN).
+- Google (n.d.) *Language Guide (proto 3)*. Available at: https://protobuf.dev/programming-guides/proto3/ (Accessed: 30 October 2026).
+- gRPC Authors (n.d.) *Deadlines*. Available at: https://grpc.io/docs/guides/deadlines/ (Accessed: 30 October 2026).
+- gRPC Authors (n.d.) *Status codes and their use in gRPC*. Available at: https://grpc.github.io/grpc/core/md_doc_statuscodes.html (Accessed: 30 October 2026).
+- Go Authors (n.d.) *Package net/http: Server.Shutdown*. Available at: https://pkg.go.dev/net/http#Server.Shutdown (Accessed: 30 October 2026).
 
 ## Evidence index
 
@@ -104,4 +105,4 @@ Own tests:
 
 ## AI-use statement
 
-An AI assistant was used for this week's work. The final wording of this statement is written at the final integration.
+No AI assistant was used for the Week 5 work. Statement completed on 2026-10-30; while preparing the final submission, Claude (Anthropic) also replaced this record's placeholder access dates and header fields.

@@ -4,6 +4,8 @@ Student number: 100862089 · Final tag: `final-cw1`
 
 A Go node for the 6CC545 peer-to-peer file-sharing project, built on the module's Week 1-5 scaffolds. Each node is a separate process with its own ID, loopback addresses and state. Two nodes expose a JSON REST interface, exchange bounded TCP and UDP messages, and fetch each other's file metadata over gRPC. This README is the entry point: everything below runs from the `final-cw1` commit.
 
+**Note on the history.** I did not commit while I worked; I created this history near the end and set each commit's date to when I believe that week's work was done. The weekly tags are therefore not real-time checkpoints. The module leader has been told. Details are in `implementation-log.md`.
+
 ## Prerequisites
 
 - Go 1.23 or newer (developed and tested with go1.27.1 on macOS arm64)

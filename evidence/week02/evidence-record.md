@@ -2,8 +2,9 @@
 
 **Student:** 100862089
 **Week:** 2 — Design and test a JSON REST resource
+**Repository:** see `repository.txt`
 **Tag:** week02
-**Tag:** week02
+**Commit:** a5f54a9 (tagged commit; implementation in f780d9c)
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 

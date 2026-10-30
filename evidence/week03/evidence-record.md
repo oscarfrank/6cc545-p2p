@@ -2,8 +2,9 @@
 
 **Student:** 100862089
 **Week:** 3 — Model state and protect shared data
+**Repository:** see `repository.txt`
 **Tag:** week03
-**Tag:** week03
+**Commit:** 5e00c09 (tagged commit; implementation in 9301016)
 **Go version:** go1.27.1
 **OS:** darwin/arm64 (macOS)
 
