@@ -1,0 +1,130 @@
+# Week 6 live two-node run (commit 07e49e3, Mon Nov 16 21:05:25 WAT 2026)
+## Part 1: both nodes running
+$ go run ./cmd/request -url http://127.0.0.1:8081/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","status":"ok"}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","status":"ok"}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/peers -method POST -file testdata/peer-b.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"id":"node-b","http_address":"127.0.0.1:8082","grpc_address":"127.0.0.1:9092","status":"unknown","recorded_unix":1794859525}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/peers -method POST -file testdata/peer-a.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"id":"node-a","http_address":"127.0.0.1:8081","grpc_address":"127.0.0.1:9091","status":"unknown","recorded_unix":1794859525}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files -method POST -file testdata/file-week6.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"name":"week6.txt","size":17,"sha256":"b521d0f64896e7829d4edb6c4d30dc6fef5d199c0527975b15d68eb6bbf88587","modified_unix":1700000000}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files -method POST -file testdata/file-week6.json -expect 409
+HTTP 409
+Content-Type: application/json; charset=utf-8
+{"error":"duplicate_file"}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files -method POST -file testdata/file-invalid-sha.json -expect 400
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"invalid_sha256"}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/events/stats
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"published":1,"delivered":3,"dropped":0,"publish_errors":0,"counter_received":1,"forward_sent":1,"forward_failed":0,"forward_dropped":0,"inbound_accepted":0,"inbound_duplicates":0}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/events/stats
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"published":0,"delivered":0,"dropped":0,"publish_errors":0,"counter_received":0,"forward_sent":0,"forward_failed":0,"forward_dropped":0,"inbound_accepted":1,"inbound_duplicates":0}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/remote-files?peer_id=node-a
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","files":[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000},{"name":"week6.txt","size":17,"sha256":"b521d0f64896e7829d4edb6c4d30dc6fef5d199c0527975b15d68eb6bbf88587","modified_unix":1700000000}]}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/peer/events -method POST -file testdata/event-unknown-origin.json -expect 403
+HTTP 403
+Content-Type: application/json; charset=utf-8
+{"error":"unknown_origin"}
+
+[exit 0]
+
+## Part 2: node B stopped with Ctrl+C
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files -method POST -file testdata/file-week6-later.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"name":"week6-later.txt","size":18,"sha256":"eef811ae678202d39608ad7d7732785dd7b387ede1aa739f3bdbee7163de1eaa","modified_unix":1700000000}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/events/stats
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"published":2,"delivered":6,"dropped":0,"publish_errors":0,"counter_received":2,"forward_sent":1,"forward_failed":3,"forward_dropped":1,"inbound_accepted":0,"inbound_duplicates":0}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","status":"ok"}
+
+[exit 0]
+
+## Part 3: node B restarted; registrations are in memory, so A is registered at B again
+$ go run ./cmd/request -url http://127.0.0.1:8082/healthz
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","status":"ok"}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/events/stats
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"published":0,"delivered":0,"dropped":0,"publish_errors":0,"counter_received":0,"forward_sent":0,"forward_failed":0,"forward_dropped":0,"inbound_accepted":0,"inbound_duplicates":0}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/peers -method POST -file testdata/peer-a.json -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"id":"node-a","http_address":"127.0.0.1:8081","grpc_address":"127.0.0.1:9091","status":"unknown","recorded_unix":1794859686}
+
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8082/v1/remote-files?peer_id=node-a
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-a","files":[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000},{"name":"week6-later.txt","size":18,"sha256":"eef811ae678202d39608ad7d7732785dd7b387ede1aa739f3bdbee7163de1eaa","modified_unix":1700000000},{"name":"week6.txt","size":17,"sha256":"b521d0f64896e7829d4edb6c4d30dc6fef5d199c0527975b15d68eb6bbf88587","modified_unix":1700000000}]}
+
+[exit 0]
+

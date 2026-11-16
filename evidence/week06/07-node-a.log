@@ -1,0 +1,26 @@
+2026/11/16 21:04:31 node=node-a state ready: 1 files from seed, 0 peers
+2026/11/16 21:04:31 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)
+2026/11/16 21:04:31 node=node-a udp=127.0.0.1:7101 ready (max 4096 bytes per message)
+2026/11/16 21:04:31 node=node-a tcp=127.0.0.1:7001 ready (max 4096 bytes per message)
+2026/11/16 21:05:25 req=17f0606adc3ebf51 GET /healthz -> 200 (193µs)
+2026/11/16 21:05:25 req=7be38ef17ff2aba0 POST /v1/peers -> 201 (241µs)
+2026/11/16 21:05:25 node=node-a event published kind=file.added id=1794859471192417000-1 name="week6.txt" delivered=3 dropped=0
+2026/11/16 21:05:25 req=70d0edc8d1075dfa POST /v1/files -> 201 (123µs)
+2026/11/16 21:05:25 node=node-a event consumer=logger kind=file.added id=1794859471192417000-1 origin=node-a name="week6.txt"
+2026/11/16 21:05:25 node=node-a event forwarded id=1794859471192417000-1 tries=1
+2026/11/16 21:05:25 req=c1f571871c231835 POST /v1/files -> 409 (117µs)
+2026/11/16 21:05:26 req=4db52f9d676ab0b8 POST /v1/files -> 400 (98µs)
+2026/11/16 21:05:27 req=b140c7a0f18c434a GET /v1/events/stats -> 200 (75µs)
+2026/11/16 21:05:27 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-b" deadline_left=1.999s -> OK (5µs)
+2026/11/16 21:06:10 node=node-a event published kind=file.added id=1794859471192417000-2 name="week6-later.txt" delivered=3 dropped=0
+2026/11/16 21:06:10 req=b51ab01299b178ff POST /v1/files -> 201 (528µs)
+2026/11/16 21:06:10 node=node-a event consumer=logger kind=file.added id=1794859471192417000-2 origin=node-a name="week6-later.txt"
+2026/11/16 21:06:11 node=node-a event forward dropped id=1794859471192417000-2 after 3 tries: peer node-b: Post "http://127.0.0.1:8082/v1/peer/events": dial tcp 127.0.0.1:8082: connect: connection refused
+2026/11/16 21:06:12 req=3d802010ca78e3db GET /v1/events/stats -> 200 (36µs)
+2026/11/16 21:06:12 req=b41eaae095937c30 GET /healthz -> 200 (24µs)
+2026/11/16 21:08:06 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-b" deadline_left=1.999s -> OK (10µs)
+2026/11/16 21:08:35 node=node-a shutdown requested
+2026/11/16 21:08:35 node=node-a udp socket closed
+2026/11/16 21:08:35 node=node-a stopped, http listener closed
+2026/11/16 21:08:35 node=node-a tcp listener closed
+2026/11/16 21:08:35 node=node-a event bus closed: published=2 delivered=6 dropped=0

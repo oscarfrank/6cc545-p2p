@@ -1,0 +1,380 @@
+# Week 6 final tests (CW2-AT1 eventing, CW2-AT7 failure/shutdown, CW2-RT0 CW1 regression)
+Mon Nov 16 08:48:11 WAT 2026
+commit: 07e49e333388e835ad16b6d9171b87f560b09a35
+uncommitted changes: 0
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+cc
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+
+$ go build ./...
+[exit 0]
+
+$ go vet ./...
+[exit 0]
+
+$ go test ./internal/events -count=1 -v
+=== RUN   TestForwardRetriesThenSucceeds
+--- PASS: TestForwardRetriesThenSucceeds (0.00s)
+=== RUN   TestForwardDropsAfterAllAttemptsAndContinues
+--- PASS: TestForwardDropsAfterAllAttemptsAndContinues (0.00s)
+=== RUN   TestForwardSendHasDeadline
+--- PASS: TestForwardSendHasDeadline (0.10s)
+=== RUN   TestForwardStopsWhenCancelledDuringRetry
+--- PASS: TestForwardStopsWhenCancelledDuringRetry (0.00s)
+=== RUN   TestForwardReturnsNilWhenBusCloses
+--- PASS: TestForwardReturnsNilWhenBusCloses (0.00s)
+=== RUN   TestForwardFromCancelsSubscriptionOnBadPolicy
+--- PASS: TestForwardFromCancelsSubscriptionOnBadPolicy (0.00s)
+=== RUN   TestForwardRejectsBadPolicyAndClosedBus
+--- PASS: TestForwardRejectsBadPolicyAndClosedBus (0.00s)
+=== RUN   TestSubscribeRejectsBadTopics
+--- PASS: TestSubscribeRejectsBadTopics (0.00s)
+=== RUN   TestSubscribeGivesEachSubscriberItsOwnChannel
+--- PASS: TestSubscribeGivesEachSubscriberItsOwnChannel (0.00s)
+=== RUN   TestCancelClosesChannel
+--- PASS: TestCancelClosesChannel (0.00s)
+=== RUN   TestCancelIsIdempotent
+--- PASS: TestCancelIsIdempotent (0.00s)
+=== RUN   TestCancelOnlyRemovesItsOwnSubscription
+--- PASS: TestCancelOnlyRemovesItsOwnSubscription (0.00s)
+=== RUN   TestPublishRejectsInvalidEvents
+--- PASS: TestPublishRejectsInvalidEvents (0.00s)
+=== RUN   TestPublishFanOutAndTopicFilter
+--- PASS: TestPublishFanOutAndTopicFilter (0.00s)
+=== RUN   TestFanOutIsNotWorkSharing
+--- PASS: TestFanOutIsNotWorkSharing (0.00s)
+=== RUN   TestFullQueueDropsNewestForThatSubscriberOnly
+--- PASS: TestFullQueueDropsNewestForThatSubscriberOnly (0.00s)
+=== RUN   TestPublishWithNoSubscribers
+--- PASS: TestPublishWithNoSubscribers (0.00s)
+=== RUN   TestCloseClosesEverySubscription
+--- PASS: TestCloseClosesEverySubscription (0.00s)
+=== RUN   TestCloseIsIdempotent
+--- PASS: TestCloseIsIdempotent (0.00s)
+=== RUN   TestPublishAndSubscribeAfterClose
+--- PASS: TestPublishAndSubscribeAfterClose (0.00s)
+=== RUN   TestCancelBeforePublishDeliversNothing
+--- PASS: TestCancelBeforePublishDeliversNothing (0.00s)
+=== RUN   TestCancelAfterCloseIsSafe
+--- PASS: TestCancelAfterCloseIsSafe (0.00s)
+=== RUN   TestQueuedEventsReadableAfterCancelAndClose
+--- PASS: TestQueuedEventsReadableAfterCancelAndClose (0.00s)
+=== RUN   TestPublishWhileSubscribersJoinAndLeave
+--- PASS: TestPublishWhileSubscribersJoinAndLeave (0.01s)
+=== RUN   TestScaffoldAllocation
+--- PASS: TestScaffoldAllocation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	0.452s
+[exit 0]
+
+$ go test -tags acceptance ./internal/events -count=1 -v
+=== RUN   TestForwardRetriesThenSucceeds
+--- PASS: TestForwardRetriesThenSucceeds (0.00s)
+=== RUN   TestForwardDropsAfterAllAttemptsAndContinues
+--- PASS: TestForwardDropsAfterAllAttemptsAndContinues (0.00s)
+=== RUN   TestForwardSendHasDeadline
+--- PASS: TestForwardSendHasDeadline (0.11s)
+=== RUN   TestForwardStopsWhenCancelledDuringRetry
+--- PASS: TestForwardStopsWhenCancelledDuringRetry (0.00s)
+=== RUN   TestForwardReturnsNilWhenBusCloses
+--- PASS: TestForwardReturnsNilWhenBusCloses (0.00s)
+=== RUN   TestForwardFromCancelsSubscriptionOnBadPolicy
+--- PASS: TestForwardFromCancelsSubscriptionOnBadPolicy (0.00s)
+=== RUN   TestForwardRejectsBadPolicyAndClosedBus
+--- PASS: TestForwardRejectsBadPolicyAndClosedBus (0.00s)
+=== RUN   TestSubscribeRejectsBadTopics
+--- PASS: TestSubscribeRejectsBadTopics (0.00s)
+=== RUN   TestSubscribeGivesEachSubscriberItsOwnChannel
+--- PASS: TestSubscribeGivesEachSubscriberItsOwnChannel (0.00s)
+=== RUN   TestCancelClosesChannel
+--- PASS: TestCancelClosesChannel (0.00s)
+=== RUN   TestCancelIsIdempotent
+--- PASS: TestCancelIsIdempotent (0.00s)
+=== RUN   TestCancelOnlyRemovesItsOwnSubscription
+--- PASS: TestCancelOnlyRemovesItsOwnSubscription (0.00s)
+=== RUN   TestPublishRejectsInvalidEvents
+--- PASS: TestPublishRejectsInvalidEvents (0.00s)
+=== RUN   TestPublishFanOutAndTopicFilter
+--- PASS: TestPublishFanOutAndTopicFilter (0.00s)
+=== RUN   TestFanOutIsNotWorkSharing
+--- PASS: TestFanOutIsNotWorkSharing (0.00s)
+=== RUN   TestFullQueueDropsNewestForThatSubscriberOnly
+--- PASS: TestFullQueueDropsNewestForThatSubscriberOnly (0.00s)
+=== RUN   TestPublishWithNoSubscribers
+--- PASS: TestPublishWithNoSubscribers (0.00s)
+=== RUN   TestCloseClosesEverySubscription
+--- PASS: TestCloseClosesEverySubscription (0.00s)
+=== RUN   TestCloseIsIdempotent
+--- PASS: TestCloseIsIdempotent (0.00s)
+=== RUN   TestPublishAndSubscribeAfterClose
+--- PASS: TestPublishAndSubscribeAfterClose (0.00s)
+=== RUN   TestCancelBeforePublishDeliversNothing
+--- PASS: TestCancelBeforePublishDeliversNothing (0.00s)
+=== RUN   TestCancelAfterCloseIsSafe
+--- PASS: TestCancelAfterCloseIsSafe (0.00s)
+=== RUN   TestQueuedEventsReadableAfterCancelAndClose
+--- PASS: TestQueuedEventsReadableAfterCancelAndClose (0.00s)
+=== RUN   TestPublishWhileSubscribersJoinAndLeave
+--- PASS: TestPublishWhileSubscribersJoinAndLeave (0.00s)
+=== RUN   TestTwoSubscribersAndTopics
+--- PASS: TestTwoSubscribersAndTopics (0.00s)
+=== RUN   TestSlowSubscriberDropsNewest
+--- PASS: TestSlowSubscriberDropsNewest (0.00s)
+=== RUN   TestCancelAndCloseAreIdempotent
+--- PASS: TestCancelAndCloseAreIdempotent (0.00s)
+=== RUN   TestPublishCancelCloseConcurrent
+--- PASS: TestPublishCancelCloseConcurrent (0.00s)
+=== RUN   TestInvalidEventRejected
+--- PASS: TestInvalidEventRejected (0.00s)
+=== RUN   TestForwardDeliversThenCancels
+--- PASS: TestForwardDeliversThenCancels (0.00s)
+=== RUN   TestScaffoldAllocation
+--- PASS: TestScaffoldAllocation (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/events	0.446s
+[exit 0]
+
+$ go test -race -tags acceptance ./internal/events -count=1 -timeout 60s
+ok  	example.edu/6cc545/cw1/internal/events	1.449s
+[exit 0]
+
+$ go test ./internal/app ./internal/httpapi ./internal/state -count=1 -v -run File|Event|Forward|Peer|Catalog
+=== RUN   TestFileAddedReachesBothConsumers
+2026/11/16 08:48:17 node=node-a state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-a event published kind=file.added id=1794815297623509000-1 name="report.txt" delivered=3 dropped=0
+2026/11/16 08:48:17 node=node-a event consumer=logger kind=file.added id=1794815297623509000-1 origin=node-a name="report.txt"
+2026/11/16 08:48:17 node=node-a event forwarded id=1794815297623509000-1 tries=1
+2026/11/16 08:48:17 node=node-a event bus closed: published=1 delivered=3 dropped=0
+--- PASS: TestFileAddedReachesBothConsumers (0.01s)
+=== RUN   TestFailedFilePostPublishesNothing
+2026/11/16 08:48:17 node=node-a state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-a event published kind=file.added id=1794815297630059000-1 name="ok.txt" delivered=3 dropped=0
+2026/11/16 08:48:17 node=node-a event consumer=logger kind=file.added id=1794815297630059000-1 origin=node-a name="ok.txt"
+2026/11/16 08:48:17 node=node-a event forwarded id=1794815297630059000-1 tries=1
+2026/11/16 08:48:17 node=node-a event bus closed: published=1 delivered=3 dropped=0
+--- PASS: TestFailedFilePostPublishesNothing (0.00s)
+=== RUN   TestEventConsumersStopOnShutdown
+2026/11/16 08:48:17 node=node-a state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-a event published kind=file.added id=1794815297630385000-1 name="stop.txt" delivered=3 dropped=0
+2026/11/16 08:48:17 node=node-a event consumer=logger kind=file.added id=1794815297630385000-1 origin=node-a name="stop.txt"
+2026/11/16 08:48:17 node=node-a event forwarded id=1794815297630385000-1 tries=1
+2026/11/16 08:48:17 node=node-a event bus closed: published=1 delivered=3 dropped=0
+--- PASS: TestEventConsumersStopOnShutdown (0.00s)
+=== RUN   TestEventStatsMethodNotAllowed
+2026/11/16 08:48:17 node=node-a state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-a event bus closed: published=0 delivered=0 dropped=0
+--- PASS: TestEventStatsMethodNotAllowed (0.00s)
+=== RUN   TestFileAddedReachesPeer
+2026/11/16 08:48:17 node=node-a state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-b state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-a event published kind=file.added id=1794815297630735000-1 name="week6.txt" delivered=3 dropped=0
+2026/11/16 08:48:17 node=node-a event consumer=logger kind=file.added id=1794815297630735000-1 origin=node-a name="week6.txt"
+2026/11/16 08:48:17 node=node-b event received from peer origin=node-a id=1794815297630735000-1 name="week6.txt"
+2026/11/16 08:48:17 node=node-b event consumer=peer-logger kind=peer.file.added id=1794815297630735000-1 origin=node-a name="week6.txt"
+2026/11/16 08:48:17 node=node-a event forwarded id=1794815297630735000-1 tries=1
+2026/11/16 08:48:17 node=node-b event bus closed: published=0 delivered=0 dropped=0
+2026/11/16 08:48:17 node=node-a event bus closed: published=1 delivered=3 dropped=0
+--- PASS: TestFileAddedReachesPeer (0.01s)
+=== RUN   TestPeerEventsChecksEveryRequest
+2026/11/16 08:48:17 node=node-b state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-b event received from peer origin=node-a id=1-1 name="week6.txt"
+2026/11/16 08:48:17 node=node-b event consumer=peer-logger kind=peer.file.added id=1-1 origin=node-a name="week6.txt"
+2026/11/16 08:48:17 node=node-b event bus closed: published=0 delivered=0 dropped=0
+--- PASS: TestPeerEventsChecksEveryRequest (0.00s)
+=== RUN   TestForwardToDownPeerIsBoundedAndDropped
+2026/11/16 08:48:17 node=node-a state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:17 node=node-a event published kind=file.added id=1794815297637739000-1 name="week6.txt" delivered=3 dropped=0
+2026/11/16 08:48:17 node=node-a event consumer=logger kind=file.added id=1794815297637739000-1 origin=node-a name="week6.txt"
+2026/11/16 08:48:18 node=node-a event forward dropped id=1794815297637739000-1 after 3 tries: peer node-b: Post "http://127.0.0.1:60635/v1/peer/events": dial tcp 127.0.0.1:60635: connect: connection refused
+2026/11/16 08:48:18 node=node-a event bus closed: published=1 delivered=3 dropped=0
+--- PASS: TestForwardToDownPeerIsBoundedAndDropped (0.41s)
+=== RUN   TestSlowPeerDoesNotBlockFilePosts
+2026/11/16 08:48:18 node=node-a state ready: 0 files from seed, 0 peers
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-1 name="f00.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-1 origin=node-a name="f00.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-2 name="f01.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-3 name="f02.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-4 name="f03.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-5 name="f04.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-6 name="f05.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-7 name="f06.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-8 name="f07.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-9 name="f08.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-10 name="f09.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-11 name="f10.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-12 name="f11.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-13 name="f12.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-2 origin=node-a name="f01.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-3 origin=node-a name="f02.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-4 origin=node-a name="f03.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-5 origin=node-a name="f04.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-6 origin=node-a name="f05.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-7 origin=node-a name="f06.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-8 origin=node-a name="f07.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-9 origin=node-a name="f08.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-10 origin=node-a name="f09.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-11 origin=node-a name="f10.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-12 origin=node-a name="f11.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-13 origin=node-a name="f12.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-14 name="f13.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-14 origin=node-a name="f13.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-15 name="f14.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-16 name="f15.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-17 name="f16.txt" delivered=3 dropped=0
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-18 name="f17.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-19 name="f18.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-20 name="f19.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-15 origin=node-a name="f14.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-16 origin=node-a name="f15.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-17 origin=node-a name="f16.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-18 origin=node-a name="f17.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-19 origin=node-a name="f18.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-20 origin=node-a name="f19.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-21 name="f20.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-21 origin=node-a name="f20.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-22 name="f21.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-22 origin=node-a name="f21.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-23 name="f22.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-24 name="f23.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-25 name="f24.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-23 origin=node-a name="f22.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-24 origin=node-a name="f23.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-25 origin=node-a name="f24.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-26 name="f25.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-26 origin=node-a name="f25.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-27 name="f26.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-27 origin=node-a name="f26.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-28 origin=node-a name="f27.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-28 name="f27.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-29 name="f28.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-29 origin=node-a name="f28.txt"
+2026/11/16 08:48:18 node=node-a event consumer=logger kind=file.added id=1794815298045299000-30 origin=node-a name="f29.txt"
+2026/11/16 08:48:18 node=node-a event published kind=file.added id=1794815298045299000-30 name="f29.txt" delivered=2 dropped=1
+2026/11/16 08:48:18 node=node-a event forward dropped id=1794815298045299000-1 after 1 tries: peer node-b: Post "http://127.0.0.1:60641/v1/peer/events": context canceled
+2026/11/16 08:48:18 node=node-a event bus closed: published=30 delivered=77 dropped=13
+--- PASS: TestSlowPeerDoesNotBlockFilePosts (0.00s)
+=== RUN   TestSeedFixturesMatchFiles
+--- PASS: TestSeedFixturesMatchFiles (0.00s)
+=== RUN   TestBadSeedLeavesCatalogueEmpty
+--- PASS: TestBadSeedLeavesCatalogueEmpty (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	1.242s
+=== RUN   TestFilesPostAddsRecordAndCallsHookOnce
+--- PASS: TestFilesPostAddsRecordAndCallsHookOnce (0.00s)
+=== RUN   TestFilesPostWithNilHook
+--- PASS: TestFilesPostWithNilHook (0.00s)
+=== RUN   TestPeersHTTPContract
+--- PASS: TestPeersHTTPContract (0.00s)
+=== RUN   TestPeerRecordedInADoesNotReachB
+--- PASS: TestPeerRecordedInADoesNotReachB (0.00s)
+=== RUN   TestWeek03_PeerAPI
+--- PASS: TestWeek03_PeerAPI (0.00s)
+=== RUN   TestRemoteFilesMapping
+=== RUN   TestRemoteFilesMapping/success
+=== RUN   TestRemoteFilesMapping/missing_peer_id
+=== RUN   TestRemoteFilesMapping/repeated_peer_id
+=== RUN   TestRemoteFilesMapping/malformed_peer_id
+=== RUN   TestRemoteFilesMapping/unknown_peer
+=== RUN   TestRemoteFilesMapping/peer_without_grpc
+=== RUN   TestRemoteFilesMapping/remote_invalid_argument
+2026/11/16 08:48:17 remote-files peer=node-b addr=127.0.0.1:60614 grpc=InvalidArgument: rpc error: code = InvalidArgument desc = x
+=== RUN   TestRemoteFilesMapping/remote_unavailable
+2026/11/16 08:48:17 remote-files peer=node-b addr=127.0.0.1:60616 grpc=Unavailable: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial tcp 127.0.0.1:60616: connect: connection refused"
+=== RUN   TestRemoteFilesMapping/remote_deadline
+2026/11/16 08:48:17 remote-files peer=node-b addr=127.0.0.1:60619 grpc=DeadlineExceeded: rpc error: code = DeadlineExceeded desc = context deadline exceeded
+=== RUN   TestRemoteFilesMapping/remote_internal
+2026/11/16 08:48:17 remote-files peer=node-b addr=127.0.0.1:60622 grpc=Internal: rpc error: code = Internal desc = x
+=== RUN   TestRemoteFilesMapping/bad_response
+2026/11/16 08:48:17 remote-files peer=node-b addr=127.0.0.1:60625: invalid response from peer: file 0: name: 1-128 bytes of UTF-8, no path separators or control characters, not . or ..
+=== RUN   TestRemoteFilesMapping/wrong_node_answered
+2026/11/16 08:48:17 remote-files peer=node-b addr=127.0.0.1:60628 answered as "node-x"
+--- PASS: TestRemoteFilesMapping (0.11s)
+    --- PASS: TestRemoteFilesMapping/success (0.00s)
+    --- PASS: TestRemoteFilesMapping/missing_peer_id (0.00s)
+    --- PASS: TestRemoteFilesMapping/repeated_peer_id (0.00s)
+    --- PASS: TestRemoteFilesMapping/malformed_peer_id (0.00s)
+    --- PASS: TestRemoteFilesMapping/unknown_peer (0.00s)
+    --- PASS: TestRemoteFilesMapping/peer_without_grpc (0.00s)
+    --- PASS: TestRemoteFilesMapping/remote_invalid_argument (0.00s)
+    --- PASS: TestRemoteFilesMapping/remote_unavailable (0.00s)
+    --- PASS: TestRemoteFilesMapping/remote_deadline (0.10s)
+    --- PASS: TestRemoteFilesMapping/remote_internal (0.00s)
+    --- PASS: TestRemoteFilesMapping/bad_response (0.00s)
+    --- PASS: TestRemoteFilesMapping/wrong_node_answered (0.00s)
+=== RUN   TestRemoteFilesMethod
+--- PASS: TestRemoteFilesMethod (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/httpapi	0.523s
+=== RUN   TestCatalogAddKeepsSortedOrder
+--- PASS: TestCatalogAddKeepsSortedOrder (0.00s)
+=== RUN   TestCatalogAddRejectsDuplicateName
+--- PASS: TestCatalogAddRejectsDuplicateName (0.00s)
+=== RUN   TestCatalogAddRejectsInvalidRecord
+--- PASS: TestCatalogAddRejectsInvalidRecord (0.00s)
+=== RUN   TestCatalogConcurrentAddSameName
+--- PASS: TestCatalogConcurrentAddSameName (0.00s)
+=== RUN   TestCatalogReplaceAndSnapshot
+--- PASS: TestCatalogReplaceAndSnapshot (0.00s)
+=== RUN   TestCatalogRejectsDuplicateNames
+--- PASS: TestCatalogRejectsDuplicateNames (0.00s)
+=== RUN   TestCatalogPreservesOldDataOnBadReplace
+--- PASS: TestCatalogPreservesOldDataOnBadReplace (0.00s)
+=== RUN   TestWeek03_Catalog
+--- PASS: TestWeek03_Catalog (0.00s)
+=== RUN   TestWeek03_InvalidPeer
+--- PASS: TestWeek03_InvalidPeer (0.00s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/state	1.056s
+[exit 0]
+
+$ go test -race ./internal/events -run TestPublishWhileSubscribersJoinAndLeave -count=100
+ok  	example.edu/6cc545/cw1/internal/events	2.046s
+[exit 0]
+
+$ go test -race ./internal/app -run TestSlowPeerDoesNotBlockFilePosts|TestFileAddedReachesPeer|TestForwardToDownPeerIsBoundedAndDropped -count=20
+ok  	example.edu/6cc545/cw1/internal/app	10.147s
+[exit 0]
+
+$ go test ./... -count=1 -timeout 120s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.283s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.112s
+ok  	example.edu/6cc545/cw1/internal/config	0.431s
+ok  	example.edu/6cc545/cw1/internal/events	0.803s
+ok  	example.edu/6cc545/cw1/internal/httpapi	1.881s
+ok  	example.edu/6cc545/cw1/internal/ipc	3.627s
+ok  	example.edu/6cc545/cw1/internal/model	1.424s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	2.770s
+ok  	example.edu/6cc545/cw1/internal/state	2.319s
+ok  	example.edu/6cc545/cw1/internal/strictjson	2.990s
+[exit 0]
+
+$ go test -race ./... -count=1 -timeout 300s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.295s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	4.286s
+ok  	example.edu/6cc545/cw1/internal/config	1.471s
+ok  	example.edu/6cc545/cw1/internal/events	2.645s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.006s
+ok  	example.edu/6cc545/cw1/internal/ipc	3.734s
+ok  	example.edu/6cc545/cw1/internal/model	1.723s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	3.775s
+ok  	example.edu/6cc545/cw1/internal/state	4.222s
+ok  	example.edu/6cc545/cw1/internal/strictjson	3.931s
+[exit 0]
+

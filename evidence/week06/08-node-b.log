@@ -1,0 +1,30 @@
+2026/11/16 21:04:42 node=node-b state ready: 2 files from seed, 0 peers
+2026/11/16 21:04:42 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/11/16 21:04:42 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/11/16 21:04:42 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/11/16 21:05:25 req=01be090b32fdb136 GET /healthz -> 200 (97µs)
+2026/11/16 21:05:25 req=88835466b5f7cb65 POST /v1/peers -> 201 (166µs)
+2026/11/16 21:05:25 node=node-b event received from peer origin=node-a id=1794859471192417000-1 name="week6.txt"
+2026/11/16 21:05:25 node=node-b event consumer=peer-logger kind=peer.file.added id=1794859471192417000-1 origin=node-a name="week6.txt"
+2026/11/16 21:05:25 req=ccbbee4eb32d7766 POST /v1/peer/events -> 202 (401µs)
+2026/11/16 21:05:27 req=2eef94a3421b3aa4 GET /v1/events/stats -> 200 (100µs)
+2026/11/16 21:05:27 req=c68cfd2bc41e9e09 GET /v1/remote-files -> 200 (1.902ms)
+2026/11/16 21:05:27 req=8f58f666707e8d78 POST /v1/peer/events -> 403 (62µs)
+2026/11/16 21:05:56 node=node-b shutdown requested
+2026/11/16 21:05:56 node=node-b tcp listener closed
+2026/11/16 21:05:56 node=node-b udp socket closed
+2026/11/16 21:05:56 node=node-b stopped, http listener closed
+2026/11/16 21:05:56 node=node-b event bus closed: published=0 delivered=0 dropped=0
+2026/11/16 21:06:33 node=node-b state ready: 2 files from seed, 0 peers
+2026/11/16 21:06:33 node=node-b tcp=127.0.0.1:7002 ready (max 4096 bytes per message)
+2026/11/16 21:06:33 node=node-b http=127.0.0.1:8082 ready (loopback teaching service; no authentication)
+2026/11/16 21:06:33 node=node-b udp=127.0.0.1:7102 ready (max 4096 bytes per message)
+2026/11/16 21:08:05 req=23b93d8573af91e6 GET /healthz -> 200 (91µs)
+2026/11/16 21:08:05 req=7f1147d1adfa908c GET /v1/events/stats -> 200 (79µs)
+2026/11/16 21:08:06 req=2cb0cf9b176b3cc5 POST /v1/peers -> 201 (148µs)
+2026/11/16 21:08:06 req=512cf7f2c2feec34 GET /v1/remote-files -> 200 (1.725ms)
+2026/11/16 21:08:22 node=node-b shutdown requested
+2026/11/16 21:08:22 node=node-b tcp listener closed
+2026/11/16 21:08:22 node=node-b udp socket closed
+2026/11/16 21:08:22 node=node-b stopped, http listener closed
+2026/11/16 21:08:22 node=node-b event bus closed: published=0 delivered=0 dropped=0
