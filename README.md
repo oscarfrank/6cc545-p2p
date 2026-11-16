@@ -96,6 +96,7 @@ Stop node B and repeat the first `remote-files` request: it answers `503 peer_un
 | `GET /v1/peers/{id}` | 200/404 | peer / `peer_not_found` |
 | `GET /v1/files` | 200 | array of file metadata sorted by `name` |
 | `POST /v1/files` | 201/400/409 | stored record / `invalid_<field>` / `duplicate_file` |
+| `GET /v1/events/stats` | 200 | `{"published":…,"delivered":…,"dropped":…,"publish_errors":…,"counter_received":…}` |
 | `GET /v1/messages` | 200 | array of the 20 most recent accepted socket messages |
 | `GET /v1/remote-files?peer_id=<id>` | 200/400/404/409/502/503/504 | `{"node_id":"<peer>","files":[...]}` over gRPC |
 

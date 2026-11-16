@@ -33,11 +33,11 @@ func TestSubscribeGivesEachSubscriberItsOwnChannel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := b.Subscribe("file.added")
+	a, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := b.Subscribe("file.added")
+	c, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestCancelClosesChannel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sub, err := b.Subscribe("file.added")
+	sub, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestCancelIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sub, err := b.Subscribe("file.added")
+	sub, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,11 +91,11 @@ func TestCancelOnlyRemovesItsOwnSubscription(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := b.Subscribe("file.added")
+	a, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := b.Subscribe("file.added")
+	other, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestPublishRejectsInvalidEvents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sub, err := b.Subscribe("file.added")
+	sub, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,11 +157,11 @@ func TestPublishFanOutAndTopicFilter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := b.Subscribe("file.added")
+	a, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := b.Subscribe("file.added")
+	c, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,11 +192,11 @@ func TestFanOutIsNotWorkSharing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := b.Subscribe("file.added")
+	a, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := b.Subscribe("file.added")
+	c, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,11 +222,11 @@ func TestFullQueueDropsNewestForThatSubscriberOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	slow, err := b.Subscribe("file.added")
+	slow, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
-	fast, err := b.Subscribe("file.added")
+	fast, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestCloseClosesEverySubscription(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	topics := []string{"file.added", "file.added", "peer.expired"}
+	topics := []string{KindFileAdded, KindFileAdded, "peer.expired"}
 	subs := make([]*Subscription, len(topics))
 	for i, topic := range topics {
 		subs[i], err = b.Subscribe(topic)
@@ -334,7 +334,7 @@ func TestPublishAndSubscribeAfterClose(t *testing.T) {
 	if !errors.Is(err, ErrClosed) || d != (Delivery{}) {
 		t.Fatalf("Publish = %+v, %v", d, err)
 	}
-	sub, err := b.Subscribe("file.added")
+	sub, err := b.Subscribe(KindFileAdded)
 	if !errors.Is(err, ErrClosed) || sub != nil {
 		t.Fatalf("Subscribe = %v, %v", sub, err)
 	}
@@ -345,7 +345,7 @@ func TestCancelAfterCloseIsSafe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sub, err := b.Subscribe("file.added")
+	sub, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +361,7 @@ func TestQueuedEventsReadableAfterCancelAndClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := b.Subscribe("file.added")
+	a, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +388,7 @@ func TestQueuedEventsReadableAfterCancelAndClose(t *testing.T) {
 		t.Fatal("A did not close")
 	}
 
-	other, err := b.Subscribe("file.added")
+	other, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -422,7 +422,7 @@ func TestPublishWhileSubscribersJoinAndLeave(t *testing.T) {
 	var publishers sync.WaitGroup
 	var churners sync.WaitGroup
 
-	sub, err := b.Subscribe("file.added")
+	sub, err := b.Subscribe(KindFileAdded)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,7 +456,7 @@ func TestPublishWhileSubscribersJoinAndLeave(t *testing.T) {
 		go func() {
 			defer churners.Done()
 			for n := 0; n < 200; n++ {
-				s, err := b.Subscribe("file.added")
+				s, err := b.Subscribe(KindFileAdded)
 				if errors.Is(err, ErrClosed) {
 					return
 				}
@@ -492,7 +492,7 @@ func TestPublishWhileSubscribersJoinAndLeave(t *testing.T) {
 }
 
 func testEvent(id string) Event {
-	return Event{ID: id, Kind: "file.added", Origin: "node-a", Name: id + ".txt"}
+	return Event{ID: id, Kind: KindFileAdded, Origin: "node-a", Name: id + ".txt"}
 }
 
 func mustRecv(t *testing.T, s *Subscription) Event {

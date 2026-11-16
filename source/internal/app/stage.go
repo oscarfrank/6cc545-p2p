@@ -43,7 +43,7 @@ func loadSeed(c *state.Catalog, path string) error {
 	}
 	return c.Replace(data)
 }
-func base(c config.Config, mux *http.ServeMux) (*state.Registry, *state.Catalog, error) {
+func base(c config.Config, mux *http.ServeMux, added func(model.FileMetadata)) (*state.Registry, *state.Catalog, error) {
 	reg := state.NewRegistry()
 	reg.SetSelf(c.ID)
 	cat := state.NewCatalog()
@@ -53,7 +53,7 @@ func base(c config.Config, mux *http.ServeMux) (*state.Registry, *state.Catalog,
 	mux.HandleFunc("/v1/status", httpapi.StatusResource(state.NewStatus()))
 	mux.HandleFunc("/v1/peers", httpapi.Peers(reg))
 	mux.HandleFunc("/v1/peers/{id}", httpapi.PeerByID(reg))
-	mux.HandleFunc("/v1/files", httpapi.Files(cat, nil))
+	mux.HandleFunc("/v1/files", httpapi.Files(cat, added))
 	log.Printf("node=%s state ready: %d files from seed, 0 peers", c.ID, len(cat.Snapshot()))
 	return reg, cat, nil
 }
@@ -118,21 +118,28 @@ func wireIPC(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), 
 
 func CheckStage(c config.Config) error { return nil }
 func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), error) {
-	reg, cat, e := base(c, mux)
+	fileAdded, stopEvents, e := wireEvents(c, mux)
 	if e != nil {
+		return nil, e
+	}
+	reg, cat, e := base(c, mux, fileAdded)
+	if e != nil {
+		stopEvents()
 		return nil, e
 	}
 	stopIPC, e := wireIPC(ctx, c, mux)
 	if e != nil {
+		stopEvents()
 		return nil, e
 	}
 	mux.HandleFunc("/v1/remote-files", httpapi.RemoteFiles(reg, c.ID, c.Timeout))
 	if c.GRPC == "" {
-		return stopIPC, nil
+		return func() { stopIPC(); stopEvents() }, nil
 	}
 	ln, e := net.Listen("tcp", c.GRPC)
 	if e != nil {
 		stopIPC()
+		stopEvents()
 		return nil, e
 	}
 	s := grpc.NewServer(grpc.MaxRecvMsgSize(4096), grpc.MaxSendMsgSize(65536), grpc.UnaryInterceptor(rpcfiles.LogCalls(c.ID)))
@@ -156,5 +163,6 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		_ = ln.Close()
 		<-done
 		stopIPC()
+		stopEvents()
 	}, nil
 }

@@ -15,6 +15,7 @@ var ErrClosed = errors.New("event bus closed")
 
 const MaxTopicBytes = 64
 const MaxEventIDBytes = 64
+const KindFileAdded = "file.added"
 
 var ErrInvalidEvent = errors.New("invalid event")
 
