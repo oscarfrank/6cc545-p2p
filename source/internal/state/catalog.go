@@ -41,6 +41,25 @@ func (c *Catalog) Replace(input []model.FileMetadata) error {
 	return nil
 }
 
+// Add stores one new record if it is valid and its name is not already used.
+// The duplicate check and the insert happen under one lock, so two concurrent
+// adds of the same name cannot both succeed.
+func (c *Catalog) Add(f model.FileMetadata) error {
+	if err := f.Validate(); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, existing := range c.files {
+		if existing.Name == f.Name {
+			return fmt.Errorf("%w: %q", ErrDuplicateName, f.Name)
+		}
+	}
+	c.files = append(c.files, f)
+	sort.Slice(c.files, func(i, j int) bool { return c.files[i].Name < c.files[j].Name })
+	return nil
+}
+
 // Snapshot returns a copy the caller may change freely. Never nil.
 func (c *Catalog) Snapshot() []model.FileMetadata {
 	c.mu.RLock()

@@ -22,11 +22,12 @@ The code follows the supplied Week 1-6 scaffolds: their function signatures, wir
 | 400 | `invalid_field_type` | Right key, wrong JSON type, e.g. `{"status":5}` |
 | 400 | `trailing_data` | Anything other than whitespace after the object, including a second object |
 | 400 | `invalid_status` | Well-formed request with a value outside the allowed set |
-| 400 | `invalid_<field>` | A peer field failed model validation, e.g. `invalid_http_address`, `invalid_id` |
+| 400 | `invalid_<field>` | A peer or file field failed model validation, e.g. `invalid_http_address`, `invalid_id`, `invalid_sha256` |
 | 400 | `peer_is_self` | A node was asked to record itself as a peer |
 | 404 | `not_found` | No such route |
 | 404 | `peer_not_found` | No peer with that ID in this node's registry |
 | 409 | `duplicate_peer` | A peer with that ID is already recorded; the existing record is unchanged |
+| 409 | `duplicate_file` | A file with that name is already in this node's catalogue; the existing record is unchanged |
 | 409 | `peer_has_no_grpc_address` | `/v1/remote-files`: the recorded peer has no gRPC address |
 | 400 | `invalid_peer_id` | `/v1/remote-files`: `peer_id` missing, repeated or malformed |
 | 400 | `remote_invalid_argument` | the peer's gRPC service returned `InvalidArgument` |
@@ -166,10 +167,11 @@ POST bodies go through the same decoder as `/v1/status` (4096-byte cap, one obje
 
 | Request | Status | Body |
 |---|---|---|
-| `GET /v1/files` | 200 | a JSON array of file metadata sorted by `name` (supplied handler) |
-| other methods | 405, `Allow: GET` | |
+| `GET /v1/files` | 200 | a JSON array of file metadata sorted by `name` (supplied handler; POST added in Week 6) |
+| `POST /v1/files` | 201 / 400 / 409 | the stored record / `invalid_<field>` / `duplicate_file` |
+| other methods | 405, `Allow: GET, POST` | |
 
-The catalogue is read-only over HTTP in CW1. It is filled once at startup from the node's seed file.
+The catalogue is filled at startup from the node's seed file, and since Week 6 a client can add one record with `POST /v1/files`. The body is one file-metadata object, checked by the same strict decoder and model rules; a duplicate name is refused with 409 and changes nothing.
 
 ### Seed file (`-seed`)
 

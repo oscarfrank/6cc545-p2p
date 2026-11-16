@@ -53,7 +53,7 @@ func base(c config.Config, mux *http.ServeMux) (*state.Registry, *state.Catalog,
 	mux.HandleFunc("/v1/status", httpapi.StatusResource(state.NewStatus()))
 	mux.HandleFunc("/v1/peers", httpapi.Peers(reg))
 	mux.HandleFunc("/v1/peers/{id}", httpapi.PeerByID(reg))
-	mux.HandleFunc("/v1/files", httpapi.Files(cat))
+	mux.HandleFunc("/v1/files", httpapi.Files(cat, nil))
 	log.Printf("node=%s state ready: %d files from seed, 0 peers", c.ID, len(cat.Snapshot()))
 	return reg, cat, nil
 }
