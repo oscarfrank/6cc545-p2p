@@ -80,7 +80,14 @@ go run ./cmd/ipcraw -network udp -target 127.0.0.1:7102 -file testdata/ipc-malfo
 go run ./cmd/request -url "http://127.0.0.1:8081/v1/remote-files?peer_id=node-b"
 go run ./cmd/request -url "http://127.0.0.1:8082/v1/remote-files?peer_id=node-a"
 go run ./cmd/rpcclient -target 127.0.0.1:9092
+
+# Week 6 events: add a file on A, see it on B
+go run ./cmd/request -url http://127.0.0.1:8081/v1/files -method POST -file testdata/file-week6.json -expect 201
+go run ./cmd/request -url http://127.0.0.1:8081/v1/events/stats
+go run ./cmd/request -url http://127.0.0.1:8082/v1/events/stats
 ```
+
+A's stats show `forward_sent: 1`; B's show `inbound_accepted: 1`; and B's log has a `consumer=peer-logger` line.
 
 Stop node B and repeat the first `remote-files` request: it answers `503 peer_unavailable` within the timeout while A's own `/healthz` and `/v1/files` keep working. Restart B and it succeeds again.
 
@@ -96,7 +103,8 @@ Stop node B and repeat the first `remote-files` request: it answers `503 peer_un
 | `GET /v1/peers/{id}` | 200/404 | peer / `peer_not_found` |
 | `GET /v1/files` | 200 | array of file metadata sorted by `name` |
 | `POST /v1/files` | 201/400/409 | stored record / `invalid_<field>` / `duplicate_file` |
-| `GET /v1/events/stats` | 200 | `{"published":…,"delivered":…,"dropped":…,"publish_errors":…,"counter_received":…}` |
+| `GET /v1/events/stats` | 200 | ten counts; see section 11 of `docs/api-and-protocols.md` |
+| `POST /v1/peer/events` | 202/200/400/403 | `{"status":"accepted"}` / `{"status":"duplicate"}` / error label (node-to-node; see section 11) |
 | `GET /v1/messages` | 200 | array of the 20 most recent accepted socket messages |
 | `GET /v1/remote-files?peer_id=<id>` | 200/400/404/409/502/503/504 | `{"node_id":"<peer>","files":[...]}` over gRPC |
 
@@ -115,7 +123,8 @@ Press Ctrl+C in each node terminal. The node logs `shutdown requested`, `tcp lis
 | `cmd/ipcraw`, `cmd/rpcclient` | Additions: send unchecked socket bytes; call `ListFiles` directly |
 | `api/files/v1` | Supplied `files.proto` and the code generated from it |
 | `internal/config` | Flag parsing (supplied) and validation |
-| `internal/app` | Lifecycle (`app.go`) and the supplied wiring (`stage.go`): seed loading, routes, socket and gRPC servers |
+| `internal/app` | Lifecycle (`app.go`), the supplied wiring (`stage.go`), `events.go` (bus and consumers) and `forward.go` (node-to-node events) |
+| `internal/events` | Week 6 event bus (supplied contract): `Subscribe`, `Publish`, `Close`, `Forward` |
 | `internal/httpapi` | REST handlers, bounded decoder, request IDs, remote-files adapter |
 | `internal/ipc` | TCP/UDP protocol: framing, validation, servers, clients |
 | `internal/rpcfiles` | gRPC `ListFiles` service, bounded client, reply validation |
@@ -149,6 +158,7 @@ Press Ctrl+C in each node terminal. The node logs `shutdown requested`, `tcp lis
 - IDs in socket messages, acks and gRPC calls are unverified claims. There are no retries and no de-duplication.
 - Every socket message opens a new TCP connection; under load this exhausts ephemeral ports (see the Week 4 benchmark evidence).
 - The supplied inbox keeps only the last 20 messages and does not record their transport or arrival time.
+- Events are in memory only: a stopped node loses queued events, and a notification that cannot reach a peer after 3 tries is dropped. Peers repair by comparing catalogues (`/v1/remote-files`).
 
 ## Acknowledgements
 

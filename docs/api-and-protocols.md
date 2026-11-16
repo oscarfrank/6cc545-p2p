@@ -23,7 +23,11 @@ The code follows the supplied Week 1-6 scaffolds: their function signatures, wir
 | 400 | `trailing_data` | Anything other than whitespace after the object, including a second object |
 | 400 | `invalid_status` | Well-formed request with a value outside the allowed set |
 | 400 | `invalid_<field>` | A peer or file field failed model validation, e.g. `invalid_http_address`, `invalid_id`, `invalid_sha256` |
+| 400 | `invalid_event` | `/v1/peer/events`: an event field breaks the event rules (section 11) |
+| 400 | `unsupported_kind` | `/v1/peer/events`: only `file.added` is accepted between nodes |
+| 400 | `event_from_self` | `/v1/peer/events`: the event claims to come from this node |
 | 400 | `peer_is_self` | A node was asked to record itself as a peer |
+| 403 | `unknown_origin` | `/v1/peer/events`: the event's origin is not in this node's peer registry |
 | 404 | `not_found` | No such route |
 | 404 | `peer_not_found` | No peer with that ID in this node's registry |
 | 409 | `duplicate_peer` | A peer with that ID is already recorded; the existing record is unchanged |
@@ -35,6 +39,7 @@ The code follows the supplied Week 1-6 scaffolds: their function signatures, wir
 | 502 | `bad_peer_response` | the peer answered with data that breaks the contract (e.g. an invalid hash) |
 | 502 | `peer_error` | any other gRPC error from the peer |
 | 503 | `peer_unavailable` | gRPC `Unavailable`: nothing listening, connection refused |
+| 503 | `shutting_down` | `/v1/peer/events`: the node's event bus is already closed |
 | 504 | `peer_timeout` | gRPC `DeadlineExceeded`: no answer within the timeout |
 | 405 | `method_not_allowed` | Method not supported; the `Allow` header lists the ones that are |
 | 413 | `body_too_large` | Body over 4096 bytes |
@@ -374,6 +379,52 @@ The bus is created once, by `wireEvents` (`internal/app/events.go`), which `Wire
 
 ### Consumers and statistics
 
-Each node subscribes two consumers when it starts. The counter counts the `file.added` events it has read. The logger writes one line, `event consumer=logger kind=… id=… origin=… name=…`, and never logs file contents.
+Each node subscribes three consumers when it starts. The counter counts the `file.added` events it has read. The logger writes one line, `event consumer=logger kind=… id=… origin=… name=…`, and never logs file contents. The peer-logger writes the same shape of line, with `consumer=peer-logger`, for `peer.file.added` events received from other nodes. It does not log file contents either.
 
-`GET /v1/events/stats` returns five counts. `published` is how many publish calls succeeded. `delivered` is how many subscriber queues accepted an event. `dropped` is how many a full queue refused; that is the dropped-event metric. `publish_errors` is how many publish calls returned an error. `counter_received` is how many events the counter has read. `delivered` counts both consumers, so one event adds 2 to it. `counter_received` counts only the counter's own copy: once the counter has caught up, it equals `published` minus any events dropped from the counter's queue. It can briefly be lower, because each consumer reads in its own goroutine.
+`GET /v1/events/stats` returns ten counts, in two groups.
+
+This node's own `file.added` publishes: `published` is how many publish calls succeeded. `delivered` is how many subscriber queues accepted them. There are three `file.added` subscribers (the counter, the logger and the forwarder), so one event adds 3. `dropped` is the dropped-event metric. `publish_errors` counts publish calls that returned an error. `counter_received` equals `published` minus the counter's own drops, once the counter has caught up. It can briefly be lower, because the counter reads in its own goroutine.
+
+Peers: `forward_sent` is deliveries a peer accepted, counted once per peer. `forward_failed` is HTTP tries that failed. `forward_dropped` is events given up after every try. `inbound_accepted` is new events received from peers. `inbound_duplicates` is repeats that were ignored.
+
+An event received from a peer is counted only in `inbound_accepted`, not in `published` or `delivered`. That is why a receiving node can show `published: 0`.
+
+### Forwarding to peers
+
+```text
+node-a: POST /v1/files → Catalog.Add → bus "file.added" → forwarder (own queue of 16)
+        → HTTP POST http://<peer http_address>/v1/peer/events   (one per registered peer)
+node-b: /v1/peer/events → checks → bus "peer.file.added" → peer-logger
+```
+
+A Go channel never leaves its process. Only the HTTP request crosses between nodes.
+
+The body is one event as JSON, with the lowercase keys from the example above: `id`, `kind`, `origin`, `name`. Between nodes, only `kind` `file.added` is accepted.
+
+| Status | Body | When |
+|---|---|---|
+| 202 | `{"status":"accepted"}` | new event, queued on this node's bus (queued, not processed) |
+| 200 | `{"status":"duplicate"}` | the same `(origin, id)` was already received; nothing is published again |
+| 400 | the decoder's labels (`malformed_json`, `unknown_field`, …) | body is not one valid JSON object |
+| 400 | `invalid_event` | a field breaks the event rules |
+| 400 | `unsupported_kind` | `kind` is not `file.added` |
+| 400 | `event_from_self` | `origin` is this node |
+| 403 | `unknown_origin` | `origin` is not in this node's peer registry |
+| 405 | `method_not_allowed` | not POST (`Allow: POST`) |
+| 413 / 415 | `body_too_large` / `unsupported_media_type` | same rules as every POST |
+| 503 | `shutting_down` | the bus is already closed |
+
+Each node runs one forward worker. For each event it POSTs to every peer in the registry. It tries up to 3 times. Each try is limited by the node's `-timeout` (2 s by default), with 200 ms between tries, so one event takes at most about 6.4 s and is then dropped and counted in `forward_dropped`. If one peer fails, the whole event is retried, so peers that already accepted it receive it again and ignore it as a duplicate. Redirects are not followed. A slow or down peer never blocks `POST /v1/files`: the forwarder has its own queue of 16, and when that queue is full the bus drops new events for the forwarder only. Those drops are counted in `dropped`.
+
+A notification does not travel forever. Three rules stop that. A received event is published locally as `peer.file.added`, and no forwarder listens to that topic. The forwarder sends only events whose `origin` is this node. The receiver ignores a repeated `(origin, id)` among the last 256 it has seen.
+
+`origin` is a claim. In this closed lab the registry is the allow-list, but anything that can reach the port can claim to be a registered node. The traffic is plain HTTP on loopback. Week 9 adds TLS and authentication.
+
+An event is only a prompt. Dropping or losing one does not lose anything that was stored. Node B can repair by comparing state: `GET /v1/remote-files?peer_id=node-a` on B fetches A's current catalogue over gRPC, including files whose notifications never arrived. Week 10 makes that comparison periodic, so it happens without anyone asking. It recovers because it reads the current catalogue, not a history of messages, so it does not depend on any one notification arriving. It is not consensus. Each node only learns what the other held at the moment it asked. Nothing makes every node agree on one order of changes, or on a winner when two nodes hold different bytes under the same name. Week 10 adds a deterministic rule for that clash. Agreement across the whole network stays out of scope.
+
+Known limits of this forwarding:
+
+- A node with no registered peers still logs `event forwarded`, but `forward_sent` stays 0.
+- A permanent refusal (`403 unknown_origin`) is still tried 3 times. The cost is bounded, and the extra tries do not change the outcome.
+- One worker sends to peers one after another within a single try, and all peers share that try's deadline. A slow peer that uses up the deadline makes the peers after it fail in that try too, so with several peers one slow node can cause an event to be dropped for all of them. With two nodes there is only one peer. A later week should use one forward worker per peer.
+- The duplicate window is in memory and is forgotten when the process stops.
