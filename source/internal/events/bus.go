@@ -3,13 +3,20 @@ package events
 
 import (
 	"errors"
+	"fmt"
 	"sync"
+
+	"example.edu/6cc545/cw1/internal/config"
+	"example.edu/6cc545/cw1/internal/model"
 )
 
 var ErrNotImplemented = errors.New("TODO W06: event bus not implemented")
 var ErrClosed = errors.New("event bus closed")
 
 const MaxTopicBytes = 64
+const MaxEventIDBytes = 64
+
+var ErrInvalidEvent = errors.New("invalid event")
 
 // Kind is the topic. ID is unique within the origin node's event history.
 // Only publish metadata; never put file bodies, tokens or keys in an event.
@@ -75,12 +82,44 @@ func (b *Bus) remove(id uint64) {
 	delete(b.subscribers, id)
 	close(sub.ch)
 }
+func (e Event) Validate() error {
+	if e.ID == "" || len(e.ID) > MaxEventIDBytes {
+		return fmt.Errorf("%w: id must be 1-64 bytes", ErrInvalidEvent)
+	}
+	if e.Kind == "" || len(e.Kind) > MaxTopicBytes {
+		return fmt.Errorf("%w: kind must be 1-64 bytes", ErrInvalidEvent)
+	}
+	if !config.ValidID(e.Origin) {
+		return fmt.Errorf("%w: origin is not a valid node id", ErrInvalidEvent)
+	}
+	if !model.ValidFileName(e.Name) {
+		return fmt.Errorf("%w: name is not a valid file name", ErrInvalidEvent)
+	}
+	return nil
+}
+
 func (b *Bus) Publish(e Event) (Delivery, error) {
-	// TODO 6.3: validate e. Deliver a copy to each matching active subscriber.
-	// Use nonblocking queue sends with drop-newest on a full queue. Return
-	// exact Delivered/Dropped counts. Coordinate sends and closure with mu.
-	// Do not spawn an unbounded goroutine per subscriber or block on a reader.
-	return Delivery{}, ErrNotImplemented
+	if err := e.Validate(); err != nil {
+		return Delivery{}, err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return Delivery{}, ErrClosed
+	}
+	var d Delivery
+	for _, s := range b.subscribers {
+		if s.topic != e.Kind {
+			continue
+		}
+		select {
+		case s.ch <- e:
+			d.Delivered++
+		default:
+			d.Dropped++
+		}
+	}
+	return d, nil
 }
 func (b *Bus) Close() error {
 	// TODO 6.4: atomically mark closed, close each queue once, empty the map.
