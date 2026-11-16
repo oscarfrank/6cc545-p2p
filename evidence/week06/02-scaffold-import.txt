@@ -1,0 +1,35 @@
+# Week 6 scaffold imported unchanged: smoke passes, acceptance fails at the TODOs (expected before implementation)
+Mon Nov 16 01:56:43 WAT 2026
+HEAD: de1af0a5fafbf4adda58b6a3627d12ac5104fdd9
+
+$ sh scripts/check-cw2.sh smoke
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+cc
+/Users/oscarfrank/Downloads/iui/repo-submit/source/go.mod
+ok  	example.edu/6cc545/cw1/internal/events	0.301s
+[exit 0]
+
+$ sh scripts/check-cw2.sh acceptance
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+cc
+/Users/oscarfrank/Downloads/iui/repo-submit/source/go.mod
+--- FAIL: TestTwoSubscribersAndTopics (0.00s)
+    contract_test.go:32: TODO W06: event bus not implemented
+--- FAIL: TestSlowSubscriberDropsNewest (0.00s)
+    contract_test.go:59: TODO W06: event bus not implemented
+--- FAIL: TestCancelAndCloseAreIdempotent (0.00s)
+    contract_test.go:81: TODO W06: event bus not implemented
+--- FAIL: TestPublishCancelCloseConcurrent (0.00s)
+    contract_test.go:110: TODO W06: event bus not implemented
+--- FAIL: TestForwardDeliversThenCancels (0.00s)
+    contract_test.go:168: forward stopped early: TODO W06: event bus not implemented
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/events	0.307s
+FAIL
+[exit 1]

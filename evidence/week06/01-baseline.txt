@@ -1,0 +1,53 @@
+# Week 6 baseline: CW1 regression before any Week 6 change
+Mon Nov 16 01:55:04 WAT 2026
+branch: cw2
+HEAD: de1af0a5fafbf4adda58b6a3627d12ac5104fdd9
+final-cw1: de1af0a5fafbf4adda58b6a3627d12ac5104fdd9
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+
+$ go build ./...
+[exit 0]
+
+$ go vet ./...
+[exit 0]
+
+$ go test ./... -count=1 -timeout 120s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.841s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	1.931s
+ok  	example.edu/6cc545/cw1/internal/config	2.668s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.138s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.872s
+ok  	example.edu/6cc545/cw1/internal/model	3.964s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.756s
+ok  	example.edu/6cc545/cw1/internal/state	5.280s
+ok  	example.edu/6cc545/cw1/internal/strictjson	5.920s
+[exit 0]
+
+$ go test -race ./... -count=1 -timeout 300s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.568s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.973s
+ok  	example.edu/6cc545/cw1/internal/config	1.723s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.316s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.550s
+ok  	example.edu/6cc545/cw1/internal/model	3.493s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.924s
+ok  	example.edu/6cc545/cw1/internal/state	5.411s
+ok  	example.edu/6cc545/cw1/internal/strictjson	5.945s
+[exit 0]
