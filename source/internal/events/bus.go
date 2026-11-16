@@ -10,7 +10,6 @@ import (
 	"example.edu/6cc545/cw1/internal/model"
 )
 
-var ErrNotImplemented = errors.New("TODO W06: event bus not implemented")
 var ErrClosed = errors.New("event bus closed")
 
 const MaxTopicBytes = 64
