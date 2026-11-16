@@ -9,6 +9,8 @@ import (
 var ErrNotImplemented = errors.New("TODO W06: event bus not implemented")
 var ErrClosed = errors.New("event bus closed")
 
+const MaxTopicBytes = 64
+
 // Kind is the topic. ID is unique within the origin node's event history.
 // Only publish metadata; never put file bodies, tokens or keys in an event.
 type Event struct{ ID, Kind, Origin, Name string }
@@ -44,10 +46,34 @@ func New(capacity int) (*Bus, error) {
 }
 
 func (b *Bus) Subscribe(topic string) (*Subscription, error) {
-	// TODO 6.2: reject empty/oversize topics and closed bus; allocate an owned
-	// bounded channel and a unique subscription ID. Cancel must be idempotent.
-	// Bus owns channel closure. Never expose a writable channel.
-	return nil, ErrNotImplemented
+	if topic == "" || len(topic) > MaxTopicBytes {
+		return nil, errors.New("topic must be 1-64 bytes")
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return nil, ErrClosed
+	}
+	id := b.next
+	b.next++
+	ch := make(chan Event, b.capacity)
+	b.subscribers[id] = subscriber{topic: topic, ch: ch}
+	return &Subscription{C: ch, cancel: func() { b.remove(id) }}, nil
+}
+
+// remove drops one subscription and closes its channel. The entry is deleted
+// before the close, so a second Cancel finds nothing and Close will not close
+// the same channel again. The close is under b.mu, the same lock Publish will
+// hold while sending, so a send and a close cannot overlap.
+func (b *Bus) remove(id uint64) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sub, ok := b.subscribers[id]
+	if !ok {
+		return
+	}
+	delete(b.subscribers, id)
+	close(sub.ch)
 }
 func (b *Bus) Publish(e Event) (Delivery, error) {
 	// TODO 6.3: validate e. Deliver a copy to each matching active subscriber.
