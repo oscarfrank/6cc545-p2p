@@ -2,7 +2,7 @@
 
 Scope: CW1 nodes on loopback. Plain HTTP, no TLS, no authentication. Every value below is local to one node process; nodes share types, never state.
 
-The code follows the supplied Week 1-5 scaffolds: their function signatures, wiring (`internal/app/stage.go`), fixtures and response shapes are kept, and the TODO functions are student work. Where this node does more than the scaffold asks, the section says so.
+The code follows the supplied Week 1-6 scaffolds: their function signatures, wiring (`internal/app/stage.go`), fixtures and response shapes are kept, and the TODO functions are student work. Where this node does more than the scaffold asks, the section says so.
 
 ## 1. HTTP conventions
 
@@ -344,3 +344,28 @@ A REST-to-RPC adapter on any node. It looks `peer_id` up in **this node's** regi
 The identity check catches a stale or wrong registry entry: without it, whatever node answers at that address would be reported as the requested peer. It is a consistency check, not authentication; a hostile process could still claim any ID until CW2 adds mutual TLS.
 
 The RPC is bounded by `-timeout`, which is shorter than the HTTP server's write timeout (2 × `-timeout`), so a 504 can always be written.
+
+## 11. Events (local publish/subscribe)
+
+When something on this node changes, the node announces it on a bus, and the parts of the same process that care about that kind of change receive the announcement. The bus is local to one process: it does not cross to another node. Sending an event to a peer is a separate step, built later on top of this bus.
+
+An event describes a change. It carries four strings and nothing else: no file contents, no tokens, and no timestamp. A timestamp would have to say whether it meant when the change happened or when a subscriber received it, and Week 6 does not need either.
+
+| Field | Meaning | Rule |
+|---|---|---|
+| `id` | identifies this event in the origin node's history | non-empty, at most 64 bytes, and unique for that origin. The node builds it as `<start-time>-<counter>`, for example `1763254800123456789-1`. The start time is fixed when the process starts and the counter begins at 1, so a restart does not reuse an ID from the previous run, unless the system clock is set backwards |
+| `kind` | the topic | non-empty and at most 64 bytes. Week 6 publishes only `file.added`. A subscription may name any valid topic, including one this node does not publish |
+| `origin` | the node that produced the event | must pass `config.ValidID`: 1-32 of `A-Z a-z 0-9 _ -` |
+| `name` | the file the change is about | must pass `model.ValidFileName`: 1-128 bytes of valid UTF-8; no `/`, `\` or control characters; not `.` or `..` |
+
+```json
+{"id": "1763254800123456789-1", "kind": "file.added", "origin": "node-a", "name": "report.txt"}
+```
+
+In Week 6, `file.added` means this node accepted that file's metadata into its own catalogue. A request that fails publishes nothing. The catalogue is still read-only over HTTP (section 6); the insert that emits this event is part of the Week 6 work, not something the node does today. Week 7 moves the same event to after the file bytes are stored. Until then it is a metadata event, not evidence that the bytes are on disk.
+
+Each subscriber has its own queue of 16 events. `New` allows 1-1024; this node uses 16. If that subscriber's queue is full, the new event is dropped for that subscriber only (drop-newest), and every other subscriber still receives it. `Publish` returns how many queues accepted the event (`Delivered`) and how many dropped it (`Dropped`). After the bus is closed, `Publish` returns `ErrClosed`. Publishing never waits for a slow subscriber: a full queue drops the new event instead of blocking, and the publisher does not wait for anyone to read it.
+
+The bus is memory inside one process. A stop loses every queued event, and nothing is replayed after a restart. Each subscriber gets an event at most once, in the order it was published to that subscriber. Acceptance into a queue is not confirmation that the subscriber has processed the event. A missed event is repaired later by comparing file metadata (Week 10), not by replaying the bus.
+
+The bus is created once, in `Wire` (`internal/app/stage.go`), beside the `Registry` and the `Catalog`. Only the bus closes a subscriber channel; a consumer is given a read-only channel and only reads. `Cancel` and `Close` may be called any number of times, and each channel is closed at most once. `Cancel` leaves events already queued readable; once they are drained, the channel reports closed. The bus is closed from `Wire`'s cleanup at shutdown, and consumers then see the closed channel and stop.
