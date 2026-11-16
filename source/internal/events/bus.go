@@ -122,7 +122,15 @@ func (b *Bus) Publish(e Event) (Delivery, error) {
 	return d, nil
 }
 func (b *Bus) Close() error {
-	// TODO 6.4: atomically mark closed, close each queue once, empty the map.
-	// Repeated Close returns nil. A later Publish/Subscribe returns ErrClosed.
-	return ErrNotImplemented
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return nil
+	}
+	b.closed = true
+	for _, s := range b.subscribers {
+		close(s.ch)
+	}
+	b.subscribers = make(map[uint64]subscriber)
+	return nil
 }

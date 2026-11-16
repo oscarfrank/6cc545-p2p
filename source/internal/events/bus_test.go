@@ -3,6 +3,7 @@ package events
 import (
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -274,6 +275,219 @@ func TestPublishWithNoSubscribers(t *testing.T) {
 	d, err := b.Publish(testEvent("1"))
 	if err != nil || d != (Delivery{}) {
 		t.Fatalf("Publish = %+v, %v", d, err)
+	}
+}
+
+func TestCloseClosesEverySubscription(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	topics := []string{"file.added", "file.added", "peer.expired"}
+	subs := make([]*Subscription, len(topics))
+	for i, topic := range topics {
+		subs[i], err = b.Subscribe(topic)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for i, sub := range subs {
+		select {
+		case _, ok := <-sub.C:
+			if ok {
+				t.Fatalf("subscription %d still open", i)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("subscription %d did not close", i)
+		}
+	}
+	if len(b.subscribers) != 0 {
+		t.Fatalf("subscribers = %d, want 0", len(b.subscribers))
+	}
+}
+
+func TestCloseIsIdempotent(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPublishAndSubscribeAfterClose(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	d, err := b.Publish(testEvent("1"))
+	if !errors.Is(err, ErrClosed) || d != (Delivery{}) {
+		t.Fatalf("Publish = %+v, %v", d, err)
+	}
+	sub, err := b.Subscribe("file.added")
+	if !errors.Is(err, ErrClosed) || sub != nil {
+		t.Fatalf("Subscribe = %v, %v", sub, err)
+	}
+}
+
+func TestCancelAfterCloseIsSafe(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub, err := b.Subscribe("file.added")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	sub.Cancel()
+	sub.Cancel()
+}
+
+func TestQueuedEventsReadableAfterCancelAndClose(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := b.Subscribe("file.added")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, second := testEvent("1"), testEvent("2")
+	for _, e := range []Event{first, second} {
+		d, err := b.Publish(e)
+		if err != nil || d != (Delivery{Delivered: 1}) {
+			t.Fatalf("Publish %+v = %+v, %v", e, d, err)
+		}
+	}
+	a.Cancel()
+	if got := mustRecv(t, a); got != first {
+		t.Fatalf("A first = %+v", got)
+	}
+	if got := mustRecv(t, a); got != second {
+		t.Fatalf("A second = %+v", got)
+	}
+	select {
+	case _, ok := <-a.C:
+		if ok {
+			t.Fatal("A still open after its queued events")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("A did not close")
+	}
+
+	other, err := b.Subscribe("file.added")
+	if err != nil {
+		t.Fatal(err)
+	}
+	third := testEvent("3")
+	d, err := b.Publish(third)
+	if err != nil || d != (Delivery{Delivered: 1}) {
+		t.Fatalf("Publish 3 = %+v, %v", d, err)
+	}
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got := mustRecv(t, other); got != third {
+		t.Fatalf("B got %+v", got)
+	}
+	select {
+	case _, ok := <-other.C:
+		if ok {
+			t.Fatal("B still open after Close")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("B did not close")
+	}
+}
+
+func TestPublishWhileSubscribersJoinAndLeave(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := make(chan struct{})
+	var publishers sync.WaitGroup
+	var churners sync.WaitGroup
+
+	sub, err := b.Subscribe("file.added")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		for range sub.C {
+		}
+		close(done)
+	}()
+
+	for i := 0; i < 4; i++ {
+		publishers.Add(1)
+		go func() {
+			defer publishers.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				_, err := b.Publish(testEvent("p"))
+				if err != nil && !errors.Is(err, ErrClosed) {
+					t.Error(err)
+				}
+			}
+		}()
+	}
+
+	for i := 0; i < 4; i++ {
+		churners.Add(1)
+		go func() {
+			defer churners.Done()
+			for n := 0; n < 200; n++ {
+				s, err := b.Subscribe("file.added")
+				if errors.Is(err, ErrClosed) {
+					return
+				}
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				select {
+				case <-s.C:
+				default:
+				}
+				s.Cancel()
+				s.Cancel()
+			}
+		}()
+	}
+
+	churners.Wait()
+	if err := b.Close(); err != nil {
+		t.Fatal(err)
+	}
+	close(stop)
+	publishers.Wait()
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("subscriber did not stop after Close")
+	}
+	if _, err := b.Publish(testEvent("late")); !errors.Is(err, ErrClosed) {
+		t.Fatalf("publish after close: %v", err)
 	}
 }
 
