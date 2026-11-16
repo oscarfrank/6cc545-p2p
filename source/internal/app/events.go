@@ -23,6 +23,12 @@ type eventStats struct {
 	Dropped         int `json:"dropped"`
 	PublishErrors   int `json:"publish_errors"`
 	CounterReceived int `json:"counter_received"`
+
+	ForwardSent       int `json:"forward_sent"`       // HTTP deliveries a peer accepted
+	ForwardFailed     int `json:"forward_failed"`     // HTTP tries that failed
+	ForwardDropped    int `json:"forward_dropped"`    // events given up after every try
+	InboundAccepted   int `json:"inbound_accepted"`   // new events received from peers
+	InboundDuplicates int `json:"inbound_duplicates"` // repeats received and ignored
 }
 
 // eventCounts is shared by the publish hook, the counter consumer and the
@@ -50,34 +56,65 @@ func (c *eventCounts) recordReceived() {
 	c.s.CounterReceived++
 }
 
+func (c *eventCounts) recordForwardTry(ok bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if ok {
+		c.s.ForwardSent++
+		return
+	}
+	c.s.ForwardFailed++
+}
+
+func (c *eventCounts) recordForwardDropped() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.s.ForwardDropped++
+}
+
+func (c *eventCounts) recordInbound(duplicate bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if duplicate {
+		c.s.InboundDuplicates++
+		return
+	}
+	c.s.InboundAccepted++
+}
+
 func (c *eventCounts) snapshot() eventStats {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.s
 }
 
-// wireEvents creates the node's one bus, starts its two consumers and
-// returns the hook POST /v1/files calls after a successful insert, plus a
-// stop function that closes the bus and waits for both consumers.
-func wireEvents(c config.Config, mux *http.ServeMux) (func(model.FileMetadata), func(), error) {
+// wireEvents creates the node's one bus, starts its consumers and returns
+// the bus, the shared counts, the hook POST /v1/files calls after a successful
+// insert, and a stop function that closes the bus and waits for the consumers.
+func wireEvents(c config.Config, mux *http.ServeMux) (*events.Bus, *eventCounts, func(model.FileMetadata), func(), error) {
 	bus, err := events.New(eventQueueSize)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	counter, err := bus.Subscribe(events.KindFileAdded)
 	if err != nil {
 		_ = bus.Close()
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	logger, err := bus.Subscribe(events.KindFileAdded)
 	if err != nil {
 		_ = bus.Close()
-		return nil, nil, err
+		return nil, nil, nil, nil, err
+	}
+	peerLogger, err := bus.Subscribe(events.KindPeerFileAdded)
+	if err != nil {
+		_ = bus.Close()
+		return nil, nil, nil, nil, err
 	}
 
 	var counts eventCounts
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		for range counter.C {
@@ -88,6 +125,12 @@ func wireEvents(c config.Config, mux *http.ServeMux) (func(model.FileMetadata), 
 		defer wg.Done()
 		for e := range logger.C {
 			log.Printf("node=%s event consumer=logger kind=%s id=%s origin=%s name=%q", c.ID, e.Kind, e.ID, e.Origin, e.Name)
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for e := range peerLogger.C {
+			log.Printf("node=%s event consumer=peer-logger kind=%s id=%s origin=%s name=%q", c.ID, e.Kind, e.ID, e.Origin, e.Name)
 		}
 	}()
 
@@ -123,5 +166,5 @@ func wireEvents(c config.Config, mux *http.ServeMux) (func(model.FileMetadata), 
 		s := counts.snapshot()
 		log.Printf("node=%s event bus closed: published=%d delivered=%d dropped=%d", c.ID, s.Published, s.Delivered, s.Dropped)
 	}
-	return added, stop, nil
+	return bus, &counts, added, stop, nil
 }

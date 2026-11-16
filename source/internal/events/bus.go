@@ -16,11 +16,21 @@ const MaxTopicBytes = 64
 const MaxEventIDBytes = 64
 const KindFileAdded = "file.added"
 
+// KindPeerFileAdded is how a node re-publishes, on its own bus, a file.added
+// it received from a peer. Forwarders listen only to KindFileAdded, so an
+// inbound notification is never sent on again.
+const KindPeerFileAdded = "peer.file.added"
+
 var ErrInvalidEvent = errors.New("invalid event")
 
 // Kind is the topic. ID is unique within the origin node's event history.
 // Only publish metadata; never put file bodies, tokens or keys in an event.
-type Event struct{ ID, Kind, Origin, Name string }
+type Event struct {
+	ID     string `json:"id"`
+	Kind   string `json:"kind"`
+	Origin string `json:"origin"`
+	Name   string `json:"name"`
+}
 type Delivery struct{ Delivered, Dropped int }
 type subscriber struct {
 	topic string

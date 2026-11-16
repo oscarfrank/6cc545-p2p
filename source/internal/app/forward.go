@@ -1,0 +1,176 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"sync"
+	"time"
+
+	"example.edu/6cc545/cw1/internal/config"
+	"example.edu/6cc545/cw1/internal/events"
+	"example.edu/6cc545/cw1/internal/httpapi"
+	"example.edu/6cc545/cw1/internal/state"
+)
+
+const peerEventsPath = "/v1/peer/events"
+
+// dedupWindow bounds how many (origin, id) pairs a node remembers.
+const dedupWindow = 256
+
+// seenEvents remembers recent (origin, id) keys in arrival order.
+type seenEvents struct {
+	mu    sync.Mutex
+	seen  map[string]struct{}
+	order []string
+}
+
+func (s *seenEvents) firstTime(key string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.seen[key]; ok {
+		return false
+	}
+	if len(s.order) == dedupWindow {
+		oldest := s.order[0]
+		delete(s.seen, oldest)
+		s.order = s.order[1:]
+	}
+	s.seen[key] = struct{}{}
+	s.order = append(s.order, key)
+	return true
+}
+
+// peerEvents receives a file.added notification from a registered peer and
+// re-publishes it on this node's bus as peer.file.added.
+func peerEvents(c config.Config, bus *events.Bus, reg *state.Registry, counts *eventCounts) http.HandlerFunc {
+	seen := &seenEvents{seen: make(map[string]struct{})}
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			httpapi.ErrorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
+			return
+		}
+		var e events.Event
+		if err := httpapi.DecodeOne(w, r, &e); err != nil {
+			httpapi.RejectInput(w, err)
+			return
+		}
+		if e.Validate() != nil {
+			httpapi.ErrorJSON(w, http.StatusBadRequest, "invalid_event")
+			return
+		}
+		if e.Kind != events.KindFileAdded {
+			httpapi.ErrorJSON(w, http.StatusBadRequest, "unsupported_kind")
+			return
+		}
+		if e.Origin == c.ID {
+			httpapi.ErrorJSON(w, http.StatusBadRequest, "event_from_self")
+			return
+		}
+		if _, err := reg.Get(e.Origin); err != nil {
+			httpapi.ErrorJSON(w, http.StatusForbidden, "unknown_origin")
+			return
+		}
+		if !seen.firstTime(e.Origin + "/" + e.ID) {
+			counts.recordInbound(true)
+			httpapi.WriteJSON(w, http.StatusOK, map[string]string{"status": "duplicate"})
+			return
+		}
+		in := events.Event{ID: e.ID, Kind: events.KindPeerFileAdded, Origin: e.Origin, Name: e.Name}
+		if _, err := bus.Publish(in); err != nil {
+			httpapi.ErrorJSON(w, http.StatusServiceUnavailable, "shutting_down")
+			return
+		}
+		counts.recordInbound(false)
+		log.Printf("node=%s event received from peer origin=%s id=%s name=%q", c.ID, e.Origin, e.ID, e.Name)
+		httpapi.WriteJSON(w, http.StatusAccepted, map[string]string{"status": "accepted"})
+	}
+}
+
+// postEvent sends one event to one peer and succeeds only on 200 or 202.
+func postEvent(ctx context.Context, client *http.Client, addr string, body []byte) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+addr+peerEventsPath, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusAccepted {
+		return nil
+	}
+	return fmt.Errorf("peer answered %d", resp.StatusCode)
+}
+
+// sendToPeers returns Forward's send function. It sends an event that this
+// node created to every peer in the registry, and never re-sends an event
+// that came from somewhere else.
+func sendToPeers(c config.Config, reg *state.Registry, counts *eventCounts) func(context.Context, events.Event) error {
+	client := &http.Client{
+		// A peer must not redirect this node to another address.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	return func(ctx context.Context, e events.Event) error {
+		if e.Origin != c.ID {
+			return nil
+		}
+		body, err := json.Marshal(e)
+		if err != nil {
+			return err
+		}
+		var errs []error
+		for _, p := range reg.Snapshot() {
+			err := postEvent(ctx, client, p.HTTPAddress, body)
+			counts.recordForwardTry(err == nil)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("peer %s: %w", p.ID, err))
+			}
+		}
+		return errors.Join(errs...)
+	}
+}
+
+// wireForwarding registers the inbound endpoint and starts one forward worker.
+// The subscription is taken here, before Wire returns, so no file.added can be
+// published before the worker is listening. The returned stop cancels the
+// worker and waits for it.
+func wireForwarding(ctx context.Context, c config.Config, mux *http.ServeMux, bus *events.Bus, reg *state.Registry, counts *eventCounts) (func(), error) {
+	mux.HandleFunc(peerEventsPath, peerEvents(c, bus, reg, counts))
+	sub, err := bus.Subscribe(events.KindFileAdded)
+	if err != nil {
+		return nil, err
+	}
+	p := events.ForwardPolicy{
+		Attempts:    3,
+		SendTimeout: c.Timeout,
+		Backoff:     200 * time.Millisecond,
+		OnResult: func(e events.Event, tries int, err error) {
+			if err != nil {
+				counts.recordForwardDropped()
+				log.Printf("node=%s event forward dropped id=%s after %d tries: %v", c.ID, e.ID, tries, err)
+				return
+			}
+			log.Printf("node=%s event forwarded id=%s tries=%d", c.ID, e.ID, tries)
+		},
+	}
+	fctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		err := events.ForwardFrom(fctx, sub, sendToPeers(c, reg, counts), p)
+		if err != nil && !errors.Is(err, context.Canceled) {
+			log.Printf("node=%s event forwarder stopped: %v", c.ID, err)
+		}
+	}()
+	return func() { cancel(); <-done }, nil
+}

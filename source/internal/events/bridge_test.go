@@ -243,6 +243,30 @@ func TestForwardReturnsNilWhenBusCloses(t *testing.T) {
 	}
 }
 
+func TestForwardFromCancelsSubscriptionOnBadPolicy(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	sub, err := b.Subscribe(KindFileAdded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = ForwardFrom(context.Background(), sub, func(context.Context, Event) error { return nil }, ForwardPolicy{})
+	if !errors.Is(err, errBadPolicy) {
+		t.Fatalf("ForwardFrom = %v", err)
+	}
+	select {
+	case _, ok := <-sub.C:
+		if ok {
+			t.Fatal("subscription still open")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("subscription was not closed")
+	}
+}
+
 func TestForwardRejectsBadPolicyAndClosedBus(t *testing.T) {
 	b, err := New(4)
 	if err != nil {

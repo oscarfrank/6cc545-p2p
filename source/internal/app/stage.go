@@ -118,7 +118,7 @@ func wireIPC(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), 
 
 func CheckStage(c config.Config) error { return nil }
 func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), error) {
-	fileAdded, stopEvents, e := wireEvents(c, mux)
+	bus, counts, fileAdded, stopEvents, e := wireEvents(c, mux)
 	if e != nil {
 		return nil, e
 	}
@@ -127,19 +127,29 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		stopEvents()
 		return nil, e
 	}
-	stopIPC, e := wireIPC(ctx, c, mux)
+	stopForward, e := wireForwarding(ctx, c, mux, bus, reg, counts)
 	if e != nil {
 		stopEvents()
 		return nil, e
 	}
+	// Forwarding stops before the bus closes.
+	stopAll := func() {
+		stopForward()
+		stopEvents()
+	}
+	stopIPC, e := wireIPC(ctx, c, mux)
+	if e != nil {
+		stopAll()
+		return nil, e
+	}
 	mux.HandleFunc("/v1/remote-files", httpapi.RemoteFiles(reg, c.ID, c.Timeout))
 	if c.GRPC == "" {
-		return func() { stopIPC(); stopEvents() }, nil
+		return func() { stopIPC(); stopAll() }, nil
 	}
 	ln, e := net.Listen("tcp", c.GRPC)
 	if e != nil {
 		stopIPC()
-		stopEvents()
+		stopAll()
 		return nil, e
 	}
 	s := grpc.NewServer(grpc.MaxRecvMsgSize(4096), grpc.MaxSendMsgSize(65536), grpc.UnaryInterceptor(rpcfiles.LogCalls(c.ID)))
@@ -163,6 +173,6 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		_ = ln.Close()
 		<-done
 		stopIPC()
-		stopEvents()
+		stopAll()
 	}, nil
 }

@@ -22,6 +22,13 @@ var DefaultForwardPolicy = ForwardPolicy{Attempts: 3, SendTimeout: 2 * time.Seco
 
 var errBadPolicy = errors.New("forward policy: attempts must be 1-10, send timeout above 0, backoff not negative")
 
+func (p ForwardPolicy) check(send func(context.Context, Event) error) error {
+	if send == nil || p.Attempts < 1 || p.Attempts > 10 || p.SendTimeout <= 0 || p.Backoff < 0 {
+		return errBadPolicy
+	}
+	return nil
+}
+
 // Forward is an assessed adapter loop. The send callback uses the student's
 // current transport; in the final system it MUST authenticate/encrypt peer traffic.
 func (b *Bus) Forward(ctx context.Context, topic string, send func(context.Context, Event) error) error {
@@ -31,14 +38,24 @@ func (b *Bus) Forward(ctx context.Context, topic string, send func(context.Conte
 // ForwardWith subscribes once and hands each event to send, retrying within
 // p. It returns ctx.Err() when ctx ends and nil when the bus closes.
 func (b *Bus) ForwardWith(ctx context.Context, topic string, send func(context.Context, Event) error, p ForwardPolicy) error {
-	if send == nil || p.Attempts < 1 || p.Attempts > 10 || p.SendTimeout <= 0 || p.Backoff < 0 {
-		return errBadPolicy
+	if err := p.check(send); err != nil {
+		return err
 	}
 	sub, err := b.Subscribe(topic)
 	if err != nil {
 		return err
 	}
+	return ForwardFrom(ctx, sub, send, p)
+}
+
+// ForwardFrom runs the forward loop on a subscription the caller already
+// holds, so the caller knows it is subscribed before anything is published.
+// It always cancels sub before returning.
+func ForwardFrom(ctx context.Context, sub *Subscription, send func(context.Context, Event) error, p ForwardPolicy) error {
 	defer sub.Cancel()
+	if err := p.check(send); err != nil {
+		return err
+	}
 	for {
 		select {
 		case <-ctx.Done():

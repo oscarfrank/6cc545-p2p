@@ -69,7 +69,7 @@ func TestFileAddedReachesBothConsumers(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if stats.Published != 1 || stats.Delivered != 2 || stats.Dropped != 0 || stats.PublishErrors != 0 {
+	if stats.Published != 1 || stats.Delivered != 3 || stats.Dropped != 0 || stats.PublishErrors != 0 {
 		t.Fatalf("stats = %+v", stats)
 	}
 }
