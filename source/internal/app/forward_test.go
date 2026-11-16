@@ -179,3 +179,39 @@ func TestForwardToDownPeerIsBoundedAndDropped(t *testing.T) {
 		t.Fatalf("healthz: %d", health.StatusCode)
 	}
 }
+
+// Delivered+Dropped is 30 events times the three file.added subscribers: every
+// queue either accepts the event or drops it. The forwarder holds one event
+// in its HTTP send and 16 more in its queue, so at least 30-17 of the posts
+// are dropped for the forwarder alone.
+func TestSlowPeerDoesNotBlockFilePosts(t *testing.T) {
+	mux, _ := testNode(t, "node-a")
+	release := make(chan struct{})
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	t.Cleanup(slow.Close)
+	t.Cleanup(func() { close(release) })
+	u, err := url.Parse(slow.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registerPeer(t, mux, "node-b", u.Host)
+	start := time.Now()
+	for i := 0; i < 30; i++ {
+		rec := postFileJSON(t, mux, fileJSON(fmt.Sprintf("f%02d.txt", i), strings.Repeat("ab", 32)))
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("post %d: %d %s", i, rec.Code, rec.Body.String())
+		}
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("30 posts took %s", elapsed)
+	}
+	stats := readStats(t, mux)
+	if stats.Published != 30 || stats.Delivered+stats.Dropped != 90 || stats.Dropped < 13 {
+		t.Fatalf("stats = %+v", stats)
+	}
+}

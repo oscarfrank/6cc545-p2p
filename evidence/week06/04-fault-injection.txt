@@ -1,0 +1,47 @@
+# Week 6 fault injection: each fault is applied to a temporary copy (../w6-fault), never to the repository
+Mon Nov 16 08:28:09 WAT 2026
+Repository commit: f3b4f85784f658db3670b4a7d3414c151f5e9798
+
+## Fault A: Close does not empty the subscriber map
+--- source/internal/events/bus.go	2026-11-16 03:02:47
++++ ../w6-fault/internal/events/bus.go	2026-11-16 08:28:10
+@@ -141,6 +141,6 @@
+ 	for _, s := range b.subscribers {
+ 		close(s.ch)
+ 	}
+-	b.subscribers = make(map[uint64]subscriber)
++// FAULT A: map not emptied, so Cancel after Close closes the channel again
+ 	return nil
+ }
+
+$ go test ./internal/events -run TestCancelAfterCloseIsSafe -count=1
+--- FAIL: TestCancelAfterCloseIsSafe (0.00s)
+panic: close of closed channel [recovered, repanicked]
+FAIL	example.edu/6cc545/cw1/internal/events	0.618s
+FAIL
+
+## Fault B: Publish has no default branch, so a full queue blocks
+--- source/internal/events/bus.go	2026-11-16 03:02:47
++++ ../w6-fault/internal/events/bus.go	2026-11-16 08:28:11
+@@ -125,7 +125,7 @@
+ 		select {
+ 		case s.ch <- e:
+ 			d.Delivered++
+-		default:
++case <-make(chan struct{}): // FAULT B: no default, so a full queue blocks Publish
+ 			d.Dropped++
+ 		}
+ 	}
+
+$ go test ./internal/events -run TestFullQueueDropsNewestForThatSubscriberOnly -count=1 -timeout 20s
+--- FAIL: TestFullQueueDropsNewestForThatSubscriberOnly (1.00s)
+    bus_test.go:255: full queue blocked the publisher
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/events	1.582s
+FAIL
+
+## The real code, unchanged
+$ go test ./internal/events -run "TestCancelAfterCloseIsSafe|TestFullQueueDropsNewestForThatSubscriberOnly" -count=1 -v
+--- PASS: TestFullQueueDropsNewestForThatSubscriberOnly (0.00s)
+--- PASS: TestCancelAfterCloseIsSafe (0.00s)
+ok  	example.edu/6cc545/cw1/internal/events	0.300s

@@ -340,6 +340,38 @@ func TestPublishAndSubscribeAfterClose(t *testing.T) {
 	}
 }
 
+func TestCancelBeforePublishDeliversNothing(t *testing.T) {
+	b, err := New(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := b.Subscribe(KindFileAdded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := b.Subscribe(KindFileAdded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Cancel()
+	want := testEvent("1")
+	d, err := b.Publish(want)
+	if err != nil || d != (Delivery{Delivered: 1}) {
+		t.Fatalf("Publish = %+v, %v", d, err)
+	}
+	if got := mustRecv(t, other); got != want {
+		t.Fatalf("B got %+v", got)
+	}
+	select {
+	case _, ok := <-a.C:
+		if ok {
+			t.Fatal("cancelled subscriber received an event")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("cancelled channel did not close")
+	}
+}
+
 func TestCancelAfterCloseIsSafe(t *testing.T) {
 	b, err := New(4)
 	if err != nil {
