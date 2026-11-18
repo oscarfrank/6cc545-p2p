@@ -45,7 +45,7 @@ sh scripts/run-node-b.sh
 | node-a | 127.0.0.1:8081 | 127.0.0.1:7001 | 127.0.0.1:7101 | 127.0.0.1:9091 | `testdata/node-a-files.json` (alpha.txt) |
 | node-b | 127.0.0.1:8082 | 127.0.0.1:7002 | 127.0.0.1:7102 | 127.0.0.1:9092 | `testdata/node-b-files.json` (diagram.txt, notes.txt) |
 
-PowerShell equivalents are `./scripts/run-node-a.ps1` and `./scripts/run-node-b.ps1`. Each script builds `bin/node` and runs it in the foreground. Each node logs `state ready`, then one `ready` line per listener.
+PowerShell equivalents are `./scripts/run-node-a.ps1` and `./scripts/run-node-b.ps1`. Each script builds `bin/node` and runs it in the foreground. Node A and node B each own a separate storage directory (`data/node-a`, `data/node-b`, git-ignored): one process owns one root, and a mutex in one process cannot coordinate another writing to the same directory. Each node logs `state ready`, then one `ready` line per listener.
 
 ## Exercise every interface
 
@@ -82,13 +82,18 @@ go run ./cmd/request -url "http://127.0.0.1:8081/v1/remote-files?peer_id=node-b"
 go run ./cmd/request -url "http://127.0.0.1:8082/v1/remote-files?peer_id=node-a"
 go run ./cmd/rpcclient -target 127.0.0.1:9092
 
-# Week 6 events: add a file on A, see it on B
-go run ./cmd/request -url http://127.0.0.1:8081/v1/files -method POST -file testdata/file-week6.json -expect 201
+# Week 7: upload real content on A, see the event reach B, read it back
+# The size and digest are claims: compute them from the fixture's bytes.
+shasum -a 256 testdata/week7-content.txt
+go run ./cmd/request -url http://127.0.0.1:8081/v1/files/week7.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header 'X-File-Size: 17' -header 'X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06' -expect 201
+# (-expect 201 holds for the first upload of a name; a repeat on the same
+# node replaces it and answers 200, so the tool exits nonzero the second time)
 go run ./cmd/request -url http://127.0.0.1:8081/v1/events/stats
 go run ./cmd/request -url http://127.0.0.1:8082/v1/events/stats
+go run ./cmd/request -url http://127.0.0.1:8081/v1/files/week7.txt
 ```
 
-A's stats show `forward_sent: 1`; B's show `inbound_accepted: 1`; and B's log has a `consumer=peer-logger` line.
+A's stats show `forward_sent: 1`; B's show `inbound_accepted: 1`; B's log has a `consumer=peer-logger` line; and the last command prints the fixture's bytes back with `X-File-Size` and `X-File-SHA256` headers. A failed claim — the same upload with a digest of anything else — answers 409 `integrity_mismatch` and publishes no event: `file.added` follows a verified commit, never precedes it.
 
 Stop node B and repeat the first `remote-files` request: it answers `503 peer_unavailable` within the timeout while A's own `/healthz` and `/v1/files` keep working. Restart B and it succeeds again.
 
@@ -103,7 +108,8 @@ Stop node B and repeat the first `remote-files` request: it answers `503 peer_un
 | `POST /v1/peers` | 201/409/400 | stored peer / `duplicate_peer` / `invalid_<field>` |
 | `GET /v1/peers/{id}` | 200/404 | peer / `peer_not_found` |
 | `GET /v1/files` | 200 | array of file metadata sorted by `name` |
-| `POST /v1/files` | 201/400/409 | stored record / `invalid_<field>` / `duplicate_file` |
+| `PUT /v1/files/{name}` + `X-File-Size`, `X-File-SHA256` | 201/200/400/409/413/503 | stored record after a verified commit (201 created, 200 replaced) / `invalid_name`, `invalid_claim`, `unreadable_body`, `request_cancelled` / `integrity_mismatch` / `file_too_large` / `storage_disabled` |
+| `GET /v1/files/{name}` | 200/400/404/500/503 | the committed bytes with `X-File-Size` and `X-File-SHA256` / `invalid_name` / `file_not_found` / `storage_integrity` / `storage_disabled` |
 | `GET /v1/events/stats` | 200 | ten counts; see section 11 of `docs/api-and-protocols.md` |
 | `POST /v1/peer/events` | 202/200/400/403 | `{"status":"accepted"}` / `{"status":"duplicate"}` / error label (node-to-node; see section 11) |
 | `GET /v1/messages` | 200 | array of the 20 most recent accepted socket messages |
@@ -129,8 +135,9 @@ Press Ctrl+C in each node terminal. The node logs `shutdown requested`, `tcp lis
 | `internal/httpapi` | REST handlers, bounded decoder, request IDs, remote-files adapter |
 | `internal/ipc` | TCP/UDP protocol: framing, validation, servers, clients |
 | `internal/rpcfiles` | gRPC `ListFiles` service, bounded client, reply validation |
-| `internal/state` | Status, peer registry, file catalogue, message inbox |
+| `internal/state` | Status, peer registry, file catalogue (Week 7: `Set` upserts one committed record) |
 | `internal/model` | Peer and file metadata types and validation |
+| `internal/storage` | Week 7 event store wireframe → local file store: verified writes, consistent reads |
 | `internal/strictjson` | Addition: one strict JSON decoding policy for HTTP and IPC |
 | `testdata` | Supplied fixtures and seeds, plus extra fixtures for rejection cases |
 | `scripts` | Run scripts, `generate.sh`, `check.sh`, `test-results.sh` |
@@ -161,6 +168,10 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 - Every socket message opens a new TCP connection; under load this exhausts ephemeral ports (see the Week 4 benchmark evidence).
 - The supplied inbox keeps only the last 20 messages and does not record their transport or arrival time.
 - Events are in memory only: a stopped node loses queued events, and a notification that cannot reach a peer after 3 tries is dropped. Peers repair by comparing catalogues (`/v1/remote-files`).
+- Storage gives atomic visibility, not crash durability: nothing fsyncs a file or its directory, so a power loss can lose a committed write or its rename. Recovery after a restart is Week 8 (`Recover`).
+- Seeded files are metadata only until Week 8: `GET /v1/files/{name}` serves content for files uploaded through the store, and a seeded name answers 404 until it is uploaded.
+- The JSON metadata `POST /v1/files` is retired in Week 7: a local file can only enter the catalogue through a verified storage commit (`PUT /v1/files/{name}`).
+- Created-vs-replaced resets on restart: the store's in-memory index starts empty until Week 8's `Recover`, so uploading over a file already on disk after a restart answers 201 rather than 200.
 
 ## Acknowledgements
 

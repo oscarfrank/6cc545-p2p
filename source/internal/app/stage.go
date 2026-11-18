@@ -11,6 +11,7 @@ import (
 	"example.edu/6cc545/cw1/internal/model"
 	"example.edu/6cc545/cw1/internal/rpcfiles"
 	"example.edu/6cc545/cw1/internal/state"
+	"example.edu/6cc545/cw1/internal/storage"
 	"google.golang.org/grpc"
 	"io"
 	"log"
@@ -53,7 +54,29 @@ func base(c config.Config, mux *http.ServeMux, added func(model.FileMetadata)) (
 	mux.HandleFunc("/v1/status", httpapi.StatusResource(state.NewStatus()))
 	mux.HandleFunc("/v1/peers", httpapi.Peers(reg))
 	mux.HandleFunc("/v1/peers/{id}", httpapi.PeerByID(reg))
-	mux.HandleFunc("/v1/files", httpapi.Files(cat, added))
+	mux.HandleFunc("/v1/files", httpapi.Files(cat))
+	// Week 7: one store per node, in its own directory, set from outside by
+	// the -data-dir flag (Week 8 moves it to DATA_DIR). Empty disables file
+	// content and the routes answer 503 rather than writing nowhere.
+	var store *storage.Store
+	if c.DataDir != "" {
+		s, e := storage.New(c.DataDir, httpapi.MaxStoreBytes)
+		if e != nil {
+			return nil, nil, e
+		}
+		// The catalogue update runs inside the store's commit critical
+		// section (httpapi.CatalogueHook, shared with the tests): this is
+		// the integration guide's "update the catalogue only within your
+		// successful commit flow", so overlapping uploads of the same name
+		// can never leave the catalogue advertising one version while the
+		// store serves another.
+		s.SetCommitHook(httpapi.CatalogueHook(cat))
+		store = s
+		log.Printf("node=%s storage ready: root=%s", c.ID, c.DataDir)
+	} else {
+		log.Printf("node=%s storage disabled: no -data-dir", c.ID)
+	}
+	mux.HandleFunc("/v1/files/{name}", httpapi.FileContent(cat, store, added))
 	log.Printf("node=%s state ready: %d files from seed, 0 peers", c.ID, len(cat.Snapshot()))
 	return reg, cat, nil
 }

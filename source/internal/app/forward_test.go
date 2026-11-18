@@ -20,7 +20,7 @@ import (
 func testNode(t *testing.T, id string) (*http.ServeMux, string) {
 	t.Helper()
 	mux := http.NewServeMux()
-	stop, err := Wire(context.Background(), config.Config{ID: id, Timeout: 2 * time.Second}, mux)
+	stop, err := Wire(context.Background(), config.Config{ID: id, Timeout: 2 * time.Second, DataDir: t.TempDir()}, mux)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestFileAddedReachesPeer(t *testing.T) {
 	bMux, bHost := testNode(t, "node-b")
 	registerPeer(t, aMux, "node-b", bHost)
 	registerPeer(t, bMux, "node-a", aHost)
-	rec := postFileJSON(t, aMux, fileJSON("week6.txt", strings.Repeat("ab", 32)))
+	rec := putFile(t, aMux, "week6.txt", "week six file", "")
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("post: %d %s", rec.Code, rec.Body.String())
 	}
@@ -159,7 +159,7 @@ func TestForwardToDownPeerIsBoundedAndDropped(t *testing.T) {
 	}
 	registerPeer(t, mux, "node-b", down)
 	started := time.Now()
-	rec := postFileJSON(t, mux, fileJSON("week6.txt", strings.Repeat("ab", 32)))
+	rec := putFile(t, mux, "week6.txt", "week six file", "")
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("post: %d %s", rec.Code, rec.Body.String())
 	}
@@ -202,7 +202,7 @@ func TestSlowPeerDoesNotBlockFilePosts(t *testing.T) {
 	registerPeer(t, mux, "node-b", u.Host)
 	start := time.Now()
 	for i := 0; i < 30; i++ {
-		rec := postFileJSON(t, mux, fileJSON(fmt.Sprintf("f%02d.txt", i), strings.Repeat("ab", 32)))
+		rec := putFile(t, mux, fmt.Sprintf("f%02d.txt", i), fmt.Sprintf("file %d", i), "")
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("post %d: %d %s", i, rec.Code, rec.Body.String())
 		}

@@ -60,6 +60,43 @@ func (c *Catalog) Add(f model.FileMetadata) error {
 	return nil
 }
 
+// Set upserts one validated record, replacing any earlier record with the
+// same name. Week 7: this is the only way a committed file replaces its
+// catalogue entry, inside the same request as the storage commit, so the
+// catalogue never advertises a version the store has not accepted.
+func (c *Catalog) Set(f model.FileMetadata) error {
+	if err := f.Validate(); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	replaced := false
+	for i := range c.files {
+		if c.files[i].Name == f.Name {
+			c.files[i] = f
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		c.files = append(c.files, f)
+	}
+	sort.Slice(c.files, func(i, j int) bool { return c.files[i].Name < c.files[j].Name })
+	return nil
+}
+
+// Get returns the record for one name, if the catalogue holds one.
+func (c *Catalog) Get(name string) (model.FileMetadata, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	for _, f := range c.files {
+		if f.Name == name {
+			return f, true
+		}
+	}
+	return model.FileMetadata{}, false
+}
+
 // Snapshot returns a copy the caller may change freely. Never nil.
 func (c *Catalog) Snapshot() []model.FileMetadata {
 	c.mu.RLock()

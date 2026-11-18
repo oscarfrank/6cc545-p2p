@@ -28,6 +28,10 @@ var ErrTooLarge = errors.New("file exceeds configured limit")
 // to match.
 var ErrInvalidClaim = errors.New("invalid size or SHA-256 claim")
 
+// ErrSourceFailed reports a source reader that failed part way through the
+// body (a disconnected client, a broken stream). The upload did not commit.
+var ErrSourceFailed = errors.New("source failed during streaming")
+
 type Metadata struct {
 	Name   string `json:"name"`
 	Size   int64  `json:"size"`
@@ -38,6 +42,10 @@ type Store struct {
 	root     string
 	maxBytes int64
 	files    map[string]Metadata
+	// onCommit, if set, runs inside the commit critical section, immediately
+	// after the metadata map update, so a downstream catalogue can never lag
+	// or invert against the store. It must not call back into the Store.
+	onCommit func(Metadata)
 }
 
 // New is supplied directory allocation, not a persistence/recovery implementation.
@@ -125,6 +133,19 @@ func digestOf(b []byte) string {
 	return hex.EncodeToString(x[:])
 }
 
+// SetCommitHook registers fn to run inside the commit critical section,
+// immediately after a Put's metadata map update and still under the write
+// lock. This is how the application keeps its catalogue in step: the
+// catalogue update becomes part of the successful commit itself, so
+// overlapping uploads of the same name can never leave the catalogue
+// advertising one version while the store serves another. fn must not call
+// back into the Store (it would deadlock on the lock it runs under).
+func (s *Store) SetCommitHook(fn func(Metadata)) {
+	s.mu.Lock()
+	s.onCommit = fn
+	s.mu.Unlock()
+}
+
 // validDigest enforces one spelling of a SHA-256: exactly 64 lowercase hex
 // characters. The claim is checked before it is compared with the bytes that
 // actually arrive, so a malformed expectation is never mistaken for content.
@@ -138,29 +159,43 @@ func validDigest(sha string) error {
 	return nil
 }
 
+// Put stores one file, verified against its claims. PutReport additionally
+// reports whether this commit created the name or replaced an earlier
+// version — a fact known exactly inside the commit critical section, so the
+// HTTP route can answer 201 or 200 per RFC 9110 without guessing.
 func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, sha string) (Metadata, error) {
+	m, _, err := s.put(ctx, name, r, size, sha)
+	return m, err
+}
+
+// PutReport is Put with the created/replaced fact from the commit itself.
+func (s *Store) PutReport(ctx context.Context, name string, r io.Reader, size int64, sha string) (Metadata, bool, error) {
+	return s.put(ctx, name, r, size, sha)
+}
+
+func (s *Store) put(ctx context.Context, name string, r io.Reader, size int64, sha string) (Metadata, bool, error) {
 	// Task 7.2: reject unsafe names and invalid claims before any work, so a
 	// bad request never creates a temporary file. The size and digest are
 	// expectations to verify, not facts to record (Task 7.3 checks the bytes):
 	// a malformed claim is ErrInvalidClaim, a bad request, while ErrIntegrity
 	// stays for bytes that fail to match a well-formed claim.
 	if err := ValidateName(name); err != nil {
-		return Metadata{}, err
+		return Metadata{}, false, err
 	}
 	if size < 0 {
-		return Metadata{}, fmt.Errorf("%w: expected size is negative", ErrInvalidClaim)
+		return Metadata{}, false, fmt.Errorf("%w: expected size is negative", ErrInvalidClaim)
 	}
 	if size > s.maxBytes {
-		return Metadata{}, ErrTooLarge
+		return Metadata{}, false, ErrTooLarge
 	}
 	if err := validDigest(sha); err != nil {
-		return Metadata{}, err
+		return Metadata{}, false, err
 	}
 	if r == nil {
-		return Metadata{}, fmt.Errorf("%w: source reader is nil", ErrInvalidClaim)
+		return Metadata{}, false, fmt.Errorf("%w: source reader is nil", ErrInvalidClaim)
 	}
 	if err := ctx.Err(); err != nil {
-		return Metadata{}, err
+		return Metadata{}, false, err
 	}
 
 	// Task 7.3: stage into a private temporary file in the root, verify the
@@ -170,7 +205,7 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 	// convention.
 	tmp, e := os.CreateTemp(s.root, ".tmp-*")
 	if e != nil {
-		return Metadata{}, e
+		return Metadata{}, false, e
 	}
 	tmpName := tmp.Name()
 	committed := false
@@ -195,33 +230,33 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 		// documented boundary. Cancellation is checked between reads, and the
 		// network adapter must supply its own read deadline.
 		if e := ctx.Err(); e != nil {
-			return Metadata{}, e
+			return Metadata{}, false, e
 		}
 		n, rerr := limited.Read(buf)
 		if n > 0 {
 			written += int64(n)
 			if written > size {
-				return Metadata{}, fmt.Errorf("%w: %d bytes arrived, %d claimed", ErrIntegrity, written, size)
+				return Metadata{}, false, fmt.Errorf("%w: %d bytes arrived, %d claimed", ErrIntegrity, written, size)
 			}
 			if _, e := tmp.Write(buf[:n]); e != nil {
-				return Metadata{}, e
+				return Metadata{}, false, e
 			}
 			if _, e := hasher.Write(buf[:n]); e != nil {
-				return Metadata{}, e
+				return Metadata{}, false, e
 			}
 		}
 		if rerr == io.EOF {
 			break
 		}
 		if rerr != nil {
-			return Metadata{}, rerr
+			return Metadata{}, false, fmt.Errorf("%w: %v", ErrSourceFailed, rerr)
 		}
 	}
 	if written != size {
-		return Metadata{}, fmt.Errorf("%w: %d bytes arrived, %d claimed", ErrIntegrity, written, size)
+		return Metadata{}, false, fmt.Errorf("%w: %d bytes arrived, %d claimed", ErrIntegrity, written, size)
 	}
 	if hex.EncodeToString(hasher.Sum(nil)) != sha {
-		return Metadata{}, fmt.Errorf("%w: the arriving bytes do not match the claimed digest", ErrIntegrity)
+		return Metadata{}, false, fmt.Errorf("%w: the arriving bytes do not match the claimed digest", ErrIntegrity)
 	}
 	// Close before rename. os.File has no in-memory buffer: every Write has
 	// already reached the operating system. The close error is still checked,
@@ -229,14 +264,14 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 	// not make the data crash-durable; that would need Sync (fsync), which is
 	// not part of this week's contract.
 	if e := tmp.Close(); e != nil {
-		return Metadata{}, e
+		return Metadata{}, false, e
 	}
 	// Cancellation before the commit boundary aborts the write and the deferred
 	// cleanup removes the temporary file. After the rename the write has
 	// succeeded; a later event-delivery failure (Task 7.6) is reported
 	// without rolling the committed file back.
 	if e := ctx.Err(); e != nil {
-		return Metadata{}, e
+		return Metadata{}, false, e
 	}
 	// Commit boundary: the rename. The write lock spans the rename and the
 	// metadata update, so a concurrent reader pairs one file version with one
@@ -251,12 +286,18 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 	s.mu.Lock()
 	if e := os.Rename(tmpName, filepath.Join(s.root, name)); e != nil {
 		s.mu.Unlock()
-		return Metadata{}, e
+		return Metadata{}, false, e
 	}
+	// Created or replaced is decided here, inside the commit critical
+	// section, where no other commit of the same name can interleave.
+	_, existed := s.files[name]
 	s.files[name] = m
+	if s.onCommit != nil {
+		s.onCommit(m)
+	}
 	s.mu.Unlock()
 	committed = true
-	return m, nil
+	return m, !existed, nil
 }
 
 // Open returns the bytes and the metadata of one committed version. The

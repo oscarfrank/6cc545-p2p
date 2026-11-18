@@ -1,0 +1,3 @@
+# The Week 7 fixture's size and digest are byte-exact; keep line endings
+# from changing between checkouts (Windows autocrlf would make it 18 bytes).
+source/testdata/week7-content.txt -text

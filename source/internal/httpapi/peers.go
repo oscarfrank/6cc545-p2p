@@ -76,42 +76,17 @@ func writeAddError(w http.ResponseWriter, err error) {
 	}
 }
 
-func writeFileAddError(w http.ResponseWriter, err error) {
-	var ve *model.ValidationError
-	switch {
-	case errors.As(err, &ve):
-		ErrorJSON(w, http.StatusBadRequest, "invalid_"+ve.Field)
-	case errors.Is(err, state.ErrDuplicateName):
-		ErrorJSON(w, http.StatusConflict, "duplicate_file")
-	default:
-		ErrorJSON(w, http.StatusInternalServerError, "internal_error")
-	}
-}
-
-// Files serves /v1/files. GET lists the catalogue. POST adds one record.
-// added, which may be nil, runs only after a successful insert, so a rejected
-// request cannot announce a change. The handler does not know about events.
-func Files(c *state.Catalog, added func(model.FileMetadata)) http.HandlerFunc {
+// Files serves /v1/files. GET lists the catalogue. The Week 1-6 JSON
+// metadata POST is retired in Week 7: a local file can now only enter the
+// catalogue through a verified storage commit (PUT /v1/files/{name}), so
+// every catalogue entry is storable. The handler knows nothing about events.
+func Files(c *state.Catalog) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
 			WriteJSON(w, http.StatusOK, c.Snapshot())
-		case http.MethodPost:
-			var f model.FileMetadata
-			if err := DecodeOne(w, r, &f); err != nil {
-				RejectInput(w, err)
-				return
-			}
-			if err := c.Add(f); err != nil {
-				writeFileAddError(w, err)
-				return
-			}
-			if added != nil {
-				added(f)
-			}
-			WriteJSON(w, http.StatusCreated, f)
 		default:
-			w.Header().Set("Allow", "GET, POST")
+			w.Header().Set("Allow", "GET")
 			ErrorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
 		}
 	}

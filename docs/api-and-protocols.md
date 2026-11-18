@@ -172,11 +172,10 @@ POST bodies go through the same decoder as `/v1/status` (4096-byte cap, one obje
 
 | Request | Status | Body |
 |---|---|---|
-| `GET /v1/files` | 200 | a JSON array of file metadata sorted by `name` (supplied handler; POST added in Week 6) |
-| `POST /v1/files` | 201 / 400 / 409 | the stored record / `invalid_<field>` / `duplicate_file` |
-| other methods | 405, `Allow: GET, POST` | |
+| `GET /v1/files` | 200 | a JSON array of file metadata sorted by `name` |
+| other methods | 405, `Allow: GET` | |
 
-The catalogue is filled at startup from the node's seed file, and since Week 6 a client can add one record with `POST /v1/files`. The body is one file-metadata object, checked by the same strict decoder and model rules; a duplicate name is refused with 409 and changes nothing.
+The catalogue is filled at startup from the node's seed file. The Week 1-6 JSON metadata `POST /v1/files` is retired in Week 7: a local file can only enter the catalogue through a verified storage commit (`PUT /v1/files/{name}`, section 12), so every catalogue entry is storable. Reading and writing real content is section 12.
 
 ### Seed file (`-seed`)
 
@@ -428,3 +427,26 @@ Known limits of this forwarding:
 - A permanent refusal (`403 unknown_origin`) is still tried 3 times. The cost is bounded, and the extra tries do not change the outcome.
 - One worker sends to peers one after another within a single try, and all peers share that try's deadline. A slow peer that uses up the deadline makes the peers after it fail in that try too, so with several peers one slow node can cause an event to be dropped for all of them. With two nodes there is only one peer. A later week should use one forward worker per peer.
 - The duplicate window is in memory and is forgotten when the process stops.
+
+## 12. File content (Week 7)
+
+`PUT /v1/files/{name}` stores real content. The client declares its expectations in two headers — `X-File-Size` (exact byte count) and `X-File-SHA256` (64 lowercase hex) — and sends the bytes as the raw request body. The body is bounded at 1 MiB + 1 byte by `http.MaxBytesReader`, and the store bounds its own streaming read at the claimed size + 1, so a body one byte over the claim fails without unbounded reading. On a verified commit the node answers `201` when the PUT created the name and `200` when it replaced an earlier version (RFC 9110), with the stored record as JSON in both cases. Which of the two it was is reported by the store from inside the commit critical section, so the answer is exact rather than guessed. The catalogue entry is upserted by the store's commit hook, inside that same commit critical section, so overlapping uploads of the same name can never leave the catalogue advertising one version while the store serves another. Only after the commit does `file.added` publish (section 11): a rejected write is never advertised, and a committed write is never rolled back because an event was dropped. The event runs after the lock is released, so for one name events may arrive in a different order from the commits; that is acceptable because an event is only a prompt to look again, never the record of state.
+
+`GET /v1/files/{name}` returns the committed bytes as `application/octet-stream` with `X-File-Size` and `X-File-SHA256` headers describing exactly those bytes.
+
+Status codes and labels:
+
+| Status | Label | Cause |
+|---|---|---|
+| 201 | — | the PUT created the name |
+| 200 | — | the PUT replaced an earlier version |
+| 400 | `invalid_name` / `invalid_claim` / `unreadable_body` / `request_cancelled` | name rejected by the portable rule / missing, negative or malformed size or digest header / the body stream failed part way (a disconnected client) / the request context was cancelled |
+| 409 | `integrity_mismatch` | the bytes that arrived did not match the claim (write direction) |
+| 413 | `file_too_large` | claimed size above the store maximum |
+| 500 | `storage_integrity` | the node's own stored copy failed verification on read (read direction) |
+| 404 | `file_not_found` | no committed file under that name |
+| 503 | `storage_disabled` | the node runs without `-data-dir` |
+
+`ErrIntegrity` means different things by direction, so the two directions map it differently: from `PUT` it is the client's bytes not matching their claim (409, the client's fault); from `GET` it is the server's own stored copy found damaged (500, the server's fault). Error bodies carry the label only; the detail goes to the node log, never to the client.
+
+The Week 1-6 JSON metadata `POST /v1/files` is retired: a local file can only enter the catalogue through a verified commit, so every catalogue entry is storable. Seeded files remain the start-of-life exception until Week 8's `Recover` rebuilds the catalogue from disk. One node owns one storage root (`-data-dir`, git-ignored under `data/`); a mutex in one process cannot coordinate another process writing to the same directory. Created-vs-replaced resets on restart: the store's in-memory index starts empty until Week 8's `Recover`, so uploading over a file already on disk after a restart answers 201 rather than 200.

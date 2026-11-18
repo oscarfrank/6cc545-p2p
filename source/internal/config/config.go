@@ -18,6 +18,7 @@ type Config struct {
 	UDP     string
 	GRPC    string
 	Seed    string
+	DataDir string
 	Timeout time.Duration
 }
 
@@ -32,6 +33,7 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	f.StringVar(&c.UDP, "udp", "", "Week 4: UDP address; empty disables")
 	f.StringVar(&c.GRPC, "grpc", "", "Week 5: gRPC address; empty disables")
 	f.StringVar(&c.Seed, "seed", "", "Week 3: synthetic metadata JSON file")
+	f.StringVar(&c.DataDir, "data-dir", "", "Week 7: local storage directory; empty disables file content")
 	f.DurationVar(&c.Timeout, "timeout", 2*time.Second, "network operation timeout")
 	if err := f.Parse(args); err != nil {
 		return c, err

@@ -586,6 +586,51 @@ func TestCancellationDoesNotLeaveTheLockHeld(t *testing.T) {
 	}
 }
 
+// TestCommitHookRunsUnderTheLock proves, deterministically, that the commit
+// hook executes inside the store's write-lock critical section: while the
+// hook is blocked, a reader must not see the file. If the hook were moved
+// outside the lock, Snapshot would return immediately with the committed
+// entry, and this test would fail on every run rather than rarely.
+func TestCommitHookRunsUnderTheLock(t *testing.T) {
+	s, e := New(t.TempDir(), 1024)
+	if e != nil {
+		t.Fatal(e)
+	}
+	inside := make(chan struct{})
+	release := make(chan struct{})
+	s.SetCommitHook(func(m Metadata) {
+		close(inside)
+		<-release
+	})
+	committed := make(chan error, 1)
+	go func() {
+		body := "hello"
+		_, _, e := s.PutReport(context.Background(), "locked.txt", strings.NewReader(body), 5, testSHA([]byte(body)))
+		committed <- e
+	}()
+	<-inside
+	snapDone := make(chan int, 1)
+	go func() {
+		list, _ := s.Snapshot()
+		snapDone <- len(list)
+	}()
+	select {
+	case n := <-snapDone:
+		t.Fatalf("Snapshot returned (%d entries) while the hook was still inside the commit", n)
+	case <-time.After(200 * time.Millisecond):
+		// Still blocked: the hook holds the write lock.
+	}
+	close(release)
+	if e := <-committed; e != nil {
+		t.Fatal(e)
+	}
+	// After the commit completes, the file is visible.
+	list, _ := s.Snapshot()
+	if len(list) != 1 || list[0].Name != "locked.txt" {
+		t.Fatalf("snapshot after commit = %+v", list)
+	}
+}
+
 func TestSnapshotIsSortedDetachedCopy(t *testing.T) {
 	dir := t.TempDir()
 	s, e := New(dir, 1024)
