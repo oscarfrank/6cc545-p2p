@@ -3,6 +3,7 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -151,15 +152,101 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 	if err := ctx.Err(); err != nil {
 		return Metadata{}, err
 	}
-	// TODO 7.3 and 7.5: stream through a bounded reader into a private temp
-	// file IN this root; compute SHA-256, check exact size (including extra
-	// bytes) and digest, honour cancellation, close before rename, serialize
-	// commit with readers. Only then atomically replace the visible file and
-	// publish metadata. Remove temporary files on every failure. Never expose
-	// partial contents. Portable contract: Open returns a consistent snapshot
-	// independent of later writes. Holding a Windows file open can prevent
-	// rename; plan ownership.
-	return Metadata{}, ErrNotImplemented
+
+	// Task 7.3: stage into a private temporary file in the root, verify the
+	// arriving bytes, then commit. The temporary name starts with a dot, which
+	// ValidateName can never accept, so a temporary file can never collide with
+	// a stored name, and Week 8's Recover can recognise leftovers by the same
+	// convention.
+	tmp, e := os.CreateTemp(s.root, ".tmp-*")
+	if e != nil {
+		return Metadata{}, e
+	}
+	tmpName := tmp.Name()
+	committed := false
+	// Every failure after this point removes the temporary file: a reader
+	// error, a size or digest mismatch, a close error, cancellation during
+	// streaming or a failed rename.
+	defer func() {
+		if !committed {
+			tmp.Close()
+			os.Remove(tmpName)
+		}
+	}()
+
+	// io.LimitReader reads at most one byte beyond the claim, so a body longer
+	// than expected is detected without reading an unbounded amount.
+	limited := io.LimitReader(r, size+1)
+	hasher := sha256.New()
+	buf := make([]byte, 32*1024)
+	written := int64(0)
+	for {
+		// A blocking Read does not observe the context; that is this interface's
+		// documented boundary. Cancellation is checked between reads, and the
+		// network adapter must supply its own read deadline.
+		if e := ctx.Err(); e != nil {
+			return Metadata{}, e
+		}
+		n, rerr := limited.Read(buf)
+		if n > 0 {
+			written += int64(n)
+			if written > size {
+				return Metadata{}, fmt.Errorf("%w: %d bytes arrived, %d claimed", ErrIntegrity, written, size)
+			}
+			if _, e := tmp.Write(buf[:n]); e != nil {
+				return Metadata{}, e
+			}
+			if _, e := hasher.Write(buf[:n]); e != nil {
+				return Metadata{}, e
+			}
+		}
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			return Metadata{}, rerr
+		}
+	}
+	if written != size {
+		return Metadata{}, fmt.Errorf("%w: %d bytes arrived, %d claimed", ErrIntegrity, written, size)
+	}
+	if hex.EncodeToString(hasher.Sum(nil)) != sha {
+		return Metadata{}, fmt.Errorf("%w: the arriving bytes do not match the claimed digest", ErrIntegrity)
+	}
+	// Close before rename. os.File has no in-memory buffer: every Write has
+	// already reached the operating system. The close error is still checked,
+	// because some filesystems only report a failed write at Close. Close does
+	// not make the data crash-durable; that would need Sync (fsync), which is
+	// not part of this week's contract.
+	if e := tmp.Close(); e != nil {
+		return Metadata{}, e
+	}
+	// Cancellation before the commit boundary aborts the write and the deferred
+	// cleanup removes the temporary file. After the rename the write has
+	// succeeded; a later event-delivery failure (Task 7.6) is reported
+	// without rolling the committed file back.
+	if e := ctx.Err(); e != nil {
+		return Metadata{}, e
+	}
+	// Commit boundary: the rename. The write lock spans the rename and the
+	// metadata update, so a concurrent reader pairs one file version with one
+	// metadata entry, never old metadata with new bytes. The rename gives
+	// atomic visibility: no reader ever sees a half-written file. It does not
+	// give crash durability: nothing fsyncs the file or the directory, so a
+	// power loss can lose the write or the rename itself. That limit is
+	// documented in the implementation log; Sync is the optional extension.
+	// Atomic visibility was tested on macOS (APFS); the module's teaching
+	// deployment is Linux, where a same-filesystem rename is equally atomic.
+	m := Metadata{Name: name, Size: written, SHA256: sha}
+	s.mu.Lock()
+	if e := os.Rename(tmpName, filepath.Join(s.root, name)); e != nil {
+		s.mu.Unlock()
+		return Metadata{}, e
+	}
+	s.files[name] = m
+	s.mu.Unlock()
+	committed = true
+	return m, nil
 }
 func (s *Store) Open(name string) (io.ReadCloser, Metadata, error) {
 	// TODO 7.4: validate name; return one internally consistent content/metadata
