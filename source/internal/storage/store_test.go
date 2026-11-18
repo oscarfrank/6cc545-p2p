@@ -319,3 +319,137 @@ func TestPutCancelledDuringStreaming(t *testing.T) {
 		t.Fatalf("cancellation left files behind: %v", entries)
 	}
 }
+
+func TestOpenKeepsOneVersionAcrossReplacement(t *testing.T) {
+	dir := t.TempDir()
+	s, e := New(dir, 1024)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ctx := context.Background()
+	oldBody := []byte("first version")
+	if _, e := s.Put(ctx, "doc.txt", bytes.NewReader(oldBody), int64(len(oldBody)), testSHA(oldBody)); e != nil {
+		t.Fatal(e)
+	}
+
+	// Open the committed version, then replace the file underneath.
+	r, m, e := s.Open("doc.txt")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer r.Close()
+	if m.Size != int64(len(oldBody)) || m.SHA256 != testSHA(oldBody) {
+		t.Fatalf("metadata %+v does not describe the first version", m)
+	}
+	newBody := []byte("second version, longer than the first")
+	if _, e := s.Put(ctx, "doc.txt", bytes.NewReader(newBody), int64(len(newBody)), testSHA(newBody)); e != nil {
+		t.Fatal(e)
+	}
+
+	// The reader serves its own copy of the version it was opened against:
+	// Open reads the bytes while holding the read lock and returns a bounded
+	// copy, so the replacement underneath cannot change what this reader
+	// serves — on any platform, since no file handle outlives the call.
+	got, e := io.ReadAll(r)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !bytes.Equal(got, oldBody) {
+		t.Fatalf("open handle served %q, want the first version", got)
+	}
+	if m.Size != int64(len(got)) || m.SHA256 != testSHA(got) {
+		t.Fatal("metadata does not match the bytes the handle serves")
+	}
+
+	// A fresh open sees the replacement.
+	r2, m2, e := s.Open("doc.txt")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer r2.Close()
+	got2, _ := io.ReadAll(r2)
+	if !bytes.Equal(got2, newBody) || m2.SHA256 != testSHA(newBody) {
+		t.Fatalf("fresh open served %q, want the second version", got2)
+	}
+}
+
+func TestOpenRejectsUnsafeAndMissingNames(t *testing.T) {
+	dir := t.TempDir()
+	s, e := New(dir, 1024)
+	if e != nil {
+		t.Fatal(e)
+	}
+	// Reading validates exactly as writing, so a temporary file can never be
+	// opened, and traversal cannot escape the root.
+	for _, n := range []string{"", "a/b", "../x", ".tmp-1234567"} {
+		if _, _, e := s.Open(n); !errors.Is(e, ErrInvalidName) {
+			t.Errorf("Open(%q): want ErrInvalidName, got %v", n, e)
+		}
+	}
+	if _, _, e := s.Open("missing.txt"); !errors.Is(e, os.ErrNotExist) {
+		t.Errorf("absent file: want os.ErrNotExist, got %v", e)
+	}
+}
+
+func TestOpenDetectsOnDiskCorruption(t *testing.T) {
+	dir := t.TempDir()
+	s, e := New(dir, 1024)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ctx := context.Background()
+	body := []byte("hello")
+	if _, e := s.Put(ctx, "notes.txt", bytes.NewReader(body), int64(len(body)), testSHA(body)); e != nil {
+		t.Fatal(e)
+	}
+	// Same length, different content: only the digest check catches it.
+	if e := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("HELLO"), 0o600); e != nil {
+		t.Fatal(e)
+	}
+	if _, _, e := s.Open("notes.txt"); !errors.Is(e, ErrIntegrity) {
+		t.Fatalf("want ErrIntegrity for changed content, got %v", e)
+	}
+	// Truncation: the size check catches it.
+	if e := os.WriteFile(filepath.Join(dir, "notes.txt"), body[:2], 0o600); e != nil {
+		t.Fatal(e)
+	}
+	if _, _, e := s.Open("notes.txt"); !errors.Is(e, ErrIntegrity) {
+		t.Fatalf("want ErrIntegrity for a truncated file, got %v", e)
+	}
+	// A committed file removed behind the store's back is an integrity error
+	// too, reported without the path.
+	if e := os.Remove(filepath.Join(dir, "notes.txt")); e != nil {
+		t.Fatal(e)
+	}
+	if _, _, e := s.Open("notes.txt"); !errors.Is(e, ErrIntegrity) {
+		t.Fatalf("want ErrIntegrity for a missing committed file, got %v", e)
+	}
+}
+
+func TestSnapshotIsSortedDetachedCopy(t *testing.T) {
+	dir := t.TempDir()
+	s, e := New(dir, 1024)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ctx := context.Background()
+	for _, n := range []string{"c.txt", "a.txt", "b.txt"} {
+		body := []byte(n)
+		if _, e := s.Put(ctx, n, bytes.NewReader(body), int64(len(body)), testSHA(body)); e != nil {
+			t.Fatal(e)
+		}
+	}
+	list, e := s.Snapshot()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(list) != 3 || list[0].Name != "a.txt" || list[1].Name != "b.txt" || list[2].Name != "c.txt" {
+		t.Fatalf("snapshot not sorted by name: %+v", list)
+	}
+	// Mutating the returned slice must not reach the store.
+	list[0].Name = "changed"
+	again, _ := s.Snapshot()
+	if again[0].Name != "a.txt" {
+		t.Fatalf("snapshot aliases internal state: %+v", again)
+	}
+}

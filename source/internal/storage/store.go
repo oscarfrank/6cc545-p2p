@@ -2,6 +2,7 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -115,6 +117,12 @@ func ValidateName(name string) error {
 	return nil
 }
 
+// digestOf returns the lowercase hex SHA-256 of b.
+func digestOf(b []byte) string {
+	x := sha256.Sum256(b)
+	return hex.EncodeToString(x[:])
+}
+
 // validDigest enforces one spelling of a SHA-256: exactly 64 lowercase hex
 // characters. The claim is checked before it is compared with the bytes that
 // actually arrive, so a malformed expectation is never mistaken for content.
@@ -213,6 +221,8 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 	if hex.EncodeToString(hasher.Sum(nil)) != sha {
 		return Metadata{}, fmt.Errorf("%w: the arriving bytes do not match the claimed digest", ErrIntegrity)
 	}
+	// (Open verifies its returned copy with digestOf; Put streams, so the
+	// digest is accumulated as the bytes arrive.)
 	// Close before rename. os.File has no in-memory buffer: every Write has
 	// already reached the operating system. The close error is still checked,
 	// because some filesystems only report a failed write at Close. Close does
@@ -248,14 +258,66 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 	committed = true
 	return m, nil
 }
+
+// Open returns the bytes and the metadata of one committed version. The
+// metadata is looked up first, still under the read lock, so the common
+// not-found case gets a clean error and the store never opens a file it has
+// not advertised; a dot-prefixed temporary can never be opened, because
+// ValidateName runs on read exactly as on write. The bytes are then read as a
+// bounded copy while still holding the lock. The integration guide allows a
+// bounded snapshot copy for the small teaching files, and a copy has a
+// second property: no file handle outlives Open, so a concurrent Put can
+// always rename over the name — on any platform, including Windows, where a
+// file held open elsewhere can block a rename. The cost is memory per open,
+// bounded by the store's configured maximum. The caller closes the returned
+// reader; the bytes it serves are the version that was committed when Open
+// ran, unaffected by later replacements.
 func (s *Store) Open(name string) (io.ReadCloser, Metadata, error) {
-	// TODO 7.4: validate name; return one internally consistent content/metadata
-	// snapshot; absent names return os.ErrNotExist. Never return temp files.
-	return nil, Metadata{}, ErrNotImplemented
+	if err := ValidateName(name); err != nil {
+		return nil, Metadata{}, err
+	}
+	s.mu.RLock()
+	m, ok := s.files[name]
+	if !ok {
+		s.mu.RUnlock()
+		return nil, Metadata{}, fmt.Errorf("%w: %q", os.ErrNotExist, name)
+	}
+	f, e := os.Open(filepath.Join(s.root, name))
+	if e != nil {
+		s.mu.RUnlock()
+		return nil, Metadata{}, fmt.Errorf("%w: committed file %q is missing from the storage root", ErrIntegrity, name)
+	}
+	b, e := io.ReadAll(io.LimitReader(f, s.maxBytes+1))
+	f.Close()
+	s.mu.RUnlock()
+	if e != nil {
+		return nil, Metadata{}, e
+	}
+	// Both checks are deliberate. The size is a cheap sanity check; the
+	// digest makes "the metadata describes the bytes returned" hold even if
+	// the root is changed behind the store's back. The store owns its root
+	// exclusively, so this is detection, not defence — but a committed file
+	// that no longer matches its metadata is reported, never served.
+	if int64(len(b)) != m.Size {
+		return nil, Metadata{}, fmt.Errorf("%w: %q holds %d bytes, its metadata says %d", ErrIntegrity, name, len(b), m.Size)
+	}
+	if digestOf(b) != m.SHA256 {
+		return nil, Metadata{}, fmt.Errorf("%w: %q no longer matches its committed digest", ErrIntegrity, name)
+	}
+	return io.NopCloser(bytes.NewReader(b)), m, nil
 }
+
+// Snapshot returns a detached, name-sorted copy of the committed metadata.
+// Mutating the result cannot reach the store's state.
 func (s *Store) Snapshot() ([]Metadata, error) {
-	// TODO 7.4: return a detached, name-sorted copy of committed metadata only.
-	return nil, ErrNotImplemented
+	s.mu.RLock()
+	out := make([]Metadata, 0, len(s.files))
+	for _, m := range s.files {
+		out = append(out, m)
+	}
+	s.mu.RUnlock()
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
 }
 func (s *Store) Recover(ctx context.Context) error {
 	// TODO 8.6: rebuild committed metadata on restart, ignore/remove abandoned
