@@ -1,0 +1,156 @@
+# Week 7 fault injection: three concurrency faults, each caught by the test
+$ date
+Wed Nov 18 19:08:53 WAT 2026
+
+$ git rev-parse HEAD
+9359486f8309b7f101deddedea411d4aa7176c4b
+
+(Task 7.5 work is in the working tree at the time of this run, not yet committed.)
+
+$ go version
+go version go1.27.1 darwin/arm64
+
+
+Each fault was applied to a temporary copy of the repository, never to the
+repository itself. The concurrency test is TestConcurrentReadersAndWriters:
+16 writers each replace one shared name 32 times, with bodies of varying
+length up to near the 4096-byte store limit, while 64 readers keep opening
+the shared name for as long as the writers run. Every read is checked at the
+content level: metadata must match the bytes, and the bytes must be one
+complete known version.
+
+## Fault A: Open releases the read lock before the file is opened
+
+$ diff -u <repo>/source/internal/storage/store.go <scratch>/faultA/internal/storage/store.go
+
+--- <repo>/source/internal/storage/store.go	2026-11-18 14:55:34
++++ <scratch>/faultA/internal/storage/store.go	2026-11-18 19:08:53
+@@ -282,9 +282,9 @@
+ 		s.mu.RUnlock()
+ 		return nil, Metadata{}, fmt.Errorf("%w: %q", os.ErrNotExist, name)
+ 	}
++	s.mu.RUnlock()
+ 	f, e := os.Open(filepath.Join(s.root, name))
+ 	if e != nil {
+-		s.mu.RUnlock()
+ 		// "Missing" only when it really is missing; anything else (permissions,
+ 		// a directory in its place) is a committed file that cannot be opened.
+ 		if errors.Is(e, os.ErrNotExist) {
+@@ -294,7 +294,6 @@
+ 	}
+ 	b, e := io.ReadAll(io.LimitReader(f, s.maxBytes+1))
+ 	f.Close()
+-	s.mu.RUnlock()
+ 	if e != nil {
+ 		return nil, Metadata{}, fmt.Errorf("%w: committed file %q cannot be read", ErrIntegrity, name)
+ 	}
+
+$ cd <scratch>/faultA && go test -run TestConcurrentReadersAndWriters -count=100 -v ./internal/storage > faultA-run.txt; echo "exit $?"
+exit 1
+
+$ grep -c -- '--- FAIL: TestConcurrentReadersAndWriters' faultA-run.txt
+100
+
+$ grep -c -- '--- PASS: TestConcurrentReadersAndWriters' faultA-run.txt
+0
+
+$ grep -B2 -m1 -- '^--- FAIL: TestConcurrentReadersAndWriters' faultA-run.txt
+
+    store_test.go:485: reader 26 open: size or SHA-256 mismatch: "shared.txt" holds at least 3622 bytes, its metadata says 2686
+    store_test.go:485: reader 58 open: size or SHA-256 mismatch: "shared.txt" holds at least 925 bytes, its metadata says 1861
+--- FAIL: TestConcurrentReadersAndWriters (0.31s)
+
+## Fault B: Put updates the metadata map in a second lock, after the rename
+
+$ diff -u <repo>/source/internal/storage/store.go <scratch>/faultB/internal/storage/store.go
+
+--- <repo>/source/internal/storage/store.go	2026-11-18 14:55:34
++++ <scratch>/faultB/internal/storage/store.go	2026-11-18 19:09:42
+@@ -253,6 +253,8 @@
+ 		s.mu.Unlock()
+ 		return Metadata{}, e
+ 	}
++	s.mu.Unlock()
++	s.mu.Lock()
+ 	s.files[name] = m
+ 	s.mu.Unlock()
+ 	committed = true
+
+$ cd <scratch>/faultB && go test -run TestConcurrentReadersAndWriters -count=100 -v ./internal/storage > faultB-run.txt; echo "exit $?"
+exit 1
+
+$ grep -c -- '--- FAIL: TestConcurrentReadersAndWriters' faultB-run.txt
+100
+
+$ grep -c -- '--- PASS: TestConcurrentReadersAndWriters' faultB-run.txt
+0
+
+$ grep -B2 -m1 -- '^--- FAIL: TestConcurrentReadersAndWriters' faultB-run.txt
+
+    store_test.go:485: reader 22 open: size or SHA-256 mismatch: "shared.txt" holds at least 1761 bytes, its metadata says 292
+    store_test.go:485: reader 25 open: size or SHA-256 mismatch: "shared.txt" holds at least 1761 bytes, its metadata says 292
+--- FAIL: TestConcurrentReadersAndWriters (0.12s)
+
+## Fault C: Put writes straight to the visible file instead of a temporary one
+
+$ date
+Wed Nov 18 20:31:02 WAT 2026
+
+$ diff -u <repo>/source/internal/storage/store.go <scratch>/faultC/internal/storage/store.go
+
+--- <repo>/source/internal/storage/store.go	2026-11-18 14:55:34
++++ <scratch>/faultC/internal/storage/store.go	2026-11-18 20:30:57
+@@ -168,11 +168,11 @@
+ 	// ValidateName can never accept, so a temporary file can never collide with
+ 	// a stored name, and Week 8's Recover can recognise leftovers by the same
+ 	// convention.
+-	tmp, e := os.CreateTemp(s.root, ".tmp-*")
++	tmpName := filepath.Join(s.root, name)
++	tmp, e := os.OpenFile(tmpName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
+ 	if e != nil {
+ 		return Metadata{}, e
+ 	}
+-	tmpName := tmp.Name()
+ 	committed := false
+ 	// Every failure after this point removes the temporary file: a reader
+ 	// error, a size or digest mismatch, a close error, cancellation during
+
+$ cd <scratch>/faultC && go test -run TestConcurrentReadersAndWriters -count=100 -v ./internal/storage > faultC-run.txt; echo "exit $?"
+exit 1
+
+$ grep -c -- '--- FAIL: TestConcurrentReadersAndWriters' faultC-run.txt
+100
+
+$ grep -c -- '--- PASS: TestConcurrentReadersAndWriters' faultC-run.txt
+0
+
+$ grep -B2 -m1 -- '^--- FAIL: TestConcurrentReadersAndWriters' faultC-run.txt
+
+    store_test.go:485: reader 24 open: size or SHA-256 mismatch: "shared.txt" holds at least 2734 bytes, its metadata says 2697
+    store_test.go:485: reader 1 open: size or SHA-256 mismatch: "shared.txt" holds at least 2734 bytes, its metadata says 2697
+--- FAIL: TestConcurrentReadersAndWriters (0.05s)
+
+## The real, unbroken code
+
+$ cd <repo>/source && go test -run TestConcurrentReadersAndWriters -count=1 ./internal/storage
+ok  	example.edu/6cc545/cw1/internal/storage	1.172s
+[exit 0]
+
+$ go test -race -run TestConcurrentReadersAndWriters -count=10 ./internal/storage
+ok  	example.edu/6cc545/cw1/internal/storage	36.767s
+[exit 0]
+
+Reading the rates: a fault-free run passes, plain and under -race; with any
+of the three faults in place, all 100 trials failed. Fault C is why Put
+stages into a temporary file and renames only after the bytes are verified:
+written straight to the visible path, a replacement is a partial file to every
+reader that opens it mid-write. Fault A is the hardest of the locking faults
+to catch because its vulnerable window is only the gap between the metadata
+lookup and the file open; that is why the readers loop continuously instead
+of reading once, and why there are 64 of them. The bodies vary in length so
+that a torn version fails the size check as well as the digest check. An
+earlier version of this test, one read per worker straight after each write,
+caught fault A only about one run in ten (a rate measured in an external
+review of that version, not in these runs); replacing the single reads with
+continuous readers and varying the body lengths brought all three faults to
+100 of 100 here.

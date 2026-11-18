@@ -6,11 +6,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 // testSHA is the digest of b as Put expects it: 64 lowercase hex characters.
@@ -423,6 +426,163 @@ func TestOpenDetectsOnDiskCorruption(t *testing.T) {
 	}
 	if _, _, e := s.Open("notes.txt"); !errors.Is(e, ErrIntegrity) {
 		t.Fatalf("want ErrIntegrity for a missing committed file, got %v", e)
+	}
+}
+
+// TestConcurrentReadersAndWriters starts writers and dedicated readers
+// together. Each writer replaces one shared name several times and writes its
+// own independently-named file; the readers keep opening the shared name for
+// as long as the writers run, so reads genuinely overlap renames instead of
+// landing once, straight after a write. (One read per worker caught a rename
+// and map update split across two locks but rarely caught the read lock
+// released before the file is opened; continuous readers do, and the measured
+// detection rates are in the fault-injection evidence.) Every read is checked
+// at the content level: metadata must match the bytes, and the bytes must be
+// one of the known complete versions — never a mix or a truncation.
+func TestConcurrentReadersAndWriters(t *testing.T) {
+	dir := t.TempDir()
+	s, e := New(dir, 4096)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ctx := context.Background()
+	const writers = 16
+	const rounds = 32
+	const readers = 64
+
+	shared := make([][]byte, writers*rounds)
+	known := make(map[string]bool, len(shared))
+	for i := range shared {
+		// Bodies of varying length, from a short header up to near the
+		// 4096-byte store limit, so a torn version shows up as a size
+		// mismatch as well as a digest mismatch.
+		body := fmt.Sprintf("shared body %03d, round %02d: ", i, i%rounds)
+		body += strings.Repeat("x", 100+(i*37)%3800-len(body))
+		shared[i] = []byte(body)
+		known[body] = true
+	}
+
+	start := make(chan struct{})
+	done := make(chan struct{})
+	var writerWG, readerWG sync.WaitGroup
+
+	for r := 0; r < readers; r++ {
+		readerWG.Add(1)
+		go func(id int) {
+			defer readerWG.Done()
+			<-start
+			for {
+				select {
+				case <-done:
+					return
+				default:
+				}
+				rc, m, e := s.Open("shared.txt")
+				if e != nil {
+					if errors.Is(e, os.ErrNotExist) {
+						continue // before the first write lands
+					}
+					t.Errorf("reader %d open: %v", id, e)
+					return
+				}
+				b, e := io.ReadAll(rc)
+				rc.Close()
+				if e != nil {
+					t.Errorf("reader %d read: %v", id, e)
+					return
+				}
+				if int64(len(b)) != m.Size || testSHA(b) != m.SHA256 {
+					t.Errorf("reader %d: mixed or truncated content (metadata says %d bytes, read %d)", id, m.Size, len(b))
+					return
+				}
+				if !known[string(b)] {
+					t.Errorf("reader %d: unknown content %q", id, b)
+					return
+				}
+			}
+		}(r)
+	}
+
+	for i := 0; i < writers; i++ {
+		writerWG.Add(1)
+		go func(i int) {
+			defer writerWG.Done()
+			<-start
+			for r := 0; r < rounds; r++ {
+				body := shared[i*rounds+r]
+				if _, e := s.Put(ctx, "shared.txt", bytes.NewReader(body), int64(len(body)), testSHA(body)); e != nil {
+					t.Errorf("writer %d put: %v", i, e)
+					return
+				}
+			}
+			// An independently-owned name: only this goroutine writes it.
+			ownName := fmt.Sprintf("own-%02d.txt", i)
+			ownBody := []byte(fmt.Sprintf("own body %02d", i))
+			if _, e := s.Put(ctx, ownName, bytes.NewReader(ownBody), int64(len(ownBody)), testSHA(ownBody)); e != nil {
+				t.Errorf("writer %d own put: %v", i, e)
+				return
+			}
+			rc, m, e := s.Open(ownName)
+			if e != nil {
+				t.Errorf("writer %d own open: %v", i, e)
+				return
+			}
+			got, _ := io.ReadAll(rc)
+			rc.Close()
+			if !bytes.Equal(got, ownBody) || m.Size != int64(len(ownBody)) || m.SHA256 != testSHA(ownBody) {
+				t.Errorf("writer %d: own file returned %q, want %q", i, got, ownBody)
+			}
+		}(i)
+	}
+	close(start)
+	writerWG.Wait()
+	close(done)
+	readerWG.Wait()
+}
+
+// TestCancellationDoesNotLeaveTheLockHeld cancels a Put during streaming and
+// then proves the store is still usable. In the current design the cancelled
+// stream never takes the lock at all (it is only held around the rename), so
+// this is a guard against future changes rather than the proof of a tricky
+// path. The follow-up Put runs in a goroutine behind a short deadline, so a
+// held lock fails the test quickly instead of hanging it.
+func TestCancellationDoesNotLeaveTheLockHeld(t *testing.T) {
+	dir := t.TempDir()
+	s, e := New(dir, 1024)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ctx, reset := context.WithCancel(context.Background())
+	defer reset()
+	body := []byte("hello")
+	r := &cancellingReader{data: body, ctx: ctx, reset: reset}
+	if _, e := s.Put(ctx, "cancelled.txt", r, int64(len(body)), testSHA(body)); !errors.Is(e, context.Canceled) {
+		t.Fatalf("want context.Canceled, got %v", e)
+	}
+
+	// The cancelled write held no lock: ordinary work still completes, and it
+	// must complete quickly, not just eventually.
+	after := []byte("after")
+	written := make(chan error, 1)
+	go func() {
+		_, e := s.Put(context.Background(), "after.txt", bytes.NewReader(after), int64(len(after)), testSHA(after))
+		written <- e
+	}()
+	select {
+	case e := <-written:
+		if e != nil {
+			t.Fatalf("store unusable after cancellation: %v", e)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a cancelled operation left the lock held")
+	}
+	rc, m, e := s.Open("after.txt")
+	if e != nil {
+		t.Fatalf("store unusable after cancellation: %v", e)
+	}
+	rc.Close()
+	if m.Size != int64(len(after)) {
+		t.Fatalf("unexpected metadata %+v", m)
 	}
 }
 
