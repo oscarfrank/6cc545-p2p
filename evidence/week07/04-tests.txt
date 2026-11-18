@@ -1,0 +1,67 @@
+# Week 7 tests: the workbook's command list (Task 7.7), plus the environment record
+Wed Nov 18 21:36:08 WAT 2026
+HEAD: 8063c18de91ed953c4c48688f252cb41a447f01b
+
+$ go version
+go version go1.27.1 darwin/arm64
+
+$ go env GOOS GOARCH CGO_ENABLED CC GOMOD
+darwin
+arm64
+1
+cc
+<repo>/source/go.mod
+
+$ go test ./internal/storage -count=1
+ok  	example.edu/6cc545/cw1/internal/storage	1.769s
+[exit 0]
+
+$ go test -tags acceptance ./internal/storage -count=1 -timeout 30s
+ok  	example.edu/6cc545/cw1/internal/storage	1.572s
+[exit 0]
+
+$ go test -race -tags acceptance ./internal/storage -count=1 -timeout 60s
+ok  	example.edu/6cc545/cw1/internal/storage	3.720s
+[exit 0]
+
+$ go test ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.742s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	3.672s
+ok  	example.edu/6cc545/cw1/internal/config	0.999s
+ok  	example.edu/6cc545/cw1/internal/events	1.769s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.565s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.853s
+ok  	example.edu/6cc545/cw1/internal/model	3.971s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.110s
+ok  	example.edu/6cc545/cw1/internal/state	5.938s
+ok  	example.edu/6cc545/cw1/internal/storage	6.267s
+ok  	example.edu/6cc545/cw1/internal/strictjson	6.162s
+[exit 0]
+
+$ go test -race ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.732s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	3.082s
+ok  	example.edu/6cc545/cw1/internal/config	7.526s
+ok  	example.edu/6cc545/cw1/internal/events	2.683s
+ok  	example.edu/6cc545/cw1/internal/httpapi	5.714s
+ok  	example.edu/6cc545/cw1/internal/ipc	7.845s
+ok  	example.edu/6cc545/cw1/internal/model	3.792s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.770s
+ok  	example.edu/6cc545/cw1/internal/state	8.168s
+ok  	example.edu/6cc545/cw1/internal/storage	8.926s
+ok  	example.edu/6cc545/cw1/internal/strictjson	7.705s
+[exit 0]

@@ -1,0 +1,23 @@
+2026/11/18 21:36:54 node=node-a storage ready: root=data/node-a
+2026/11/18 21:36:54 node=node-a state ready: 1 files from seed, 0 peers
+2026/11/18 21:36:54 node=node-a http=127.0.0.1:8081 ready (loopback teaching service; no authentication)
+2026/11/18 21:36:54 node=node-a udp=127.0.0.1:7101 ready (max 4096 bytes per message)
+2026/11/18 21:36:54 node=node-a tcp=127.0.0.1:7001 ready (max 4096 bytes per message)
+2026/11/18 21:37:31 node=node-a event published kind=file.added id=1795034214755055000-1 name="week7.txt" delivered=3 dropped=0
+2026/11/18 21:37:31 req=70d576a745dfa70b PUT /v1/files/week7.txt -> 201 (677µs)
+2026/11/18 21:37:31 node=node-a event consumer=logger kind=file.added id=1795034214755055000-1 origin=node-a name="week7.txt"
+2026/11/18 21:37:31 node=node-a event forwarded id=1795034214755055000-1 tries=1
+2026/11/18 21:37:33 req=2c5153d87a3db42c GET /v1/files/week7.txt -> 200 (210µs)
+2026/11/18 21:37:38 storage put failed name="CON.txt": invalid portable file name: "CON" is a reserved basename
+2026/11/18 21:37:38 req=6c97eef56e47f1f2 PUT /v1/files/CON.txt -> 400 (105µs)
+2026/11/18 21:37:40 storage put failed name="wrong.txt": size or SHA-256 mismatch: the arriving bytes do not match the claimed digest
+2026/11/18 21:37:40 req=6d7630e1ec1e955d PUT /v1/files/wrong.txt -> 409 (335µs)
+2026/11/18 21:37:42 storage put failed name="big.txt": file exceeds configured limit
+2026/11/18 21:37:42 req=8ddf493e709e8152 PUT /v1/files/big.txt -> 413 (64µs)
+2026/11/18 21:37:44 req=fc924c39d77630e5 GET /v1/events/stats -> 200 (64µs)
+2026/11/18 21:37:44 req=724e341c59b1a141 GET /v1/files -> 200 (79µs)
+2026/11/18 21:37:59 node=node-a shutdown requested
+2026/11/18 21:37:59 node=node-a udp socket closed
+2026/11/18 21:37:59 node=node-a stopped, http listener closed
+2026/11/18 21:37:59 node=node-a tcp listener closed
+2026/11/18 21:37:59 node=node-a event bus closed: published=1 delivered=3 dropped=0

@@ -157,6 +157,7 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 | `evidence/week01/` … `week05/` | CW1 checkpoint evidence per week |
 | `evidence/final-integration/` | End-to-end run from the `final-cw1` commit |
 | `evidence/week06/` | CW2 Week 6: baseline, scaffold import, fault injection, tests, live two-node run |
+| `evidence/week07/` | CW2 Week 7: baseline, scaffold import, fault injection, the Task 7.7 command list, live upload run, node log |
 
 ## Known limitations
 

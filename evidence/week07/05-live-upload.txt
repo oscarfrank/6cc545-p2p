@@ -1,0 +1,55 @@
+# Week 7 live run: real uploads against node A (Task 7.8)
+# Node started with: sh scripts/run-node-a.sh   (own terminal, foreground)
+Wed Nov 18 21:37:31 WAT 2026
+HEAD: 8063c18de91ed953c4c48688f252cb41a447f01b
+
+$ shasum -a 256 testdata/week7-content.txt
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  testdata/week7-content.txt
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files/week7.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header "X-File-Size: 17" -header "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"name":"week7.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795034251}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files/week7.txt -expect 200   # read it back
+HTTP 200
+Content-Type: application/octet-stream
+temperature=18.5
+[exit 0]
+
+$ ls data/node-a   # the committed file, nothing else
+week7.txt
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files/CON.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header "X-File-Size: 17" -header "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" -expect 400   # rejected name
+HTTP 400
+Content-Type: application/json; charset=utf-8
+{"error":"invalid_name"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files/wrong.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header "X-File-Size: 17" -header "X-File-SHA256: 0000000000000000000000000000000000000000000000000000000000000000" -expect 409   # integrity failure: right size, wrong digest
+HTTP 409
+Content-Type: application/json; charset=utf-8
+{"error":"integrity_mismatch"}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files/big.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header "X-File-Size: 1048577" -header "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" -expect 413   # oversize claim
+HTTP 413
+Content-Type: application/json; charset=utf-8
+{"error":"file_too_large"}
+[exit 0]
+
+$ ls data/node-a   # still exactly one committed file: failures wrote nothing
+week7.txt
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/events/stats   # the event was published only for the commit
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"published":1,"delivered":3,"dropped":0,"publish_errors":0,"counter_received":1,"forward_sent":0,"forward_failed":0,"forward_dropped":0,"inbound_accepted":0,"inbound_duplicates":0}
+[exit 0]
+
+$ go run ./cmd/request -url http://127.0.0.1:8081/v1/files   # the catalogue lists the committed file
+HTTP 200
+Content-Type: application/json; charset=utf-8
+[{"name":"alpha.txt","size":18,"sha256":"de48a92e8b78dfa9288813be0bf4873d721e3bf816e90ab8d5dad1153498c36d","modified_unix":1700000000},{"name":"week7.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795034251}]
+[exit 0]
