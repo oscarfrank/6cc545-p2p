@@ -1,10 +1,10 @@
-# 6CC545 CW1: Distributed Node Prototype
+# 6CC545: Distributed P2P Node (CW1 + CW2)
 
-Student number: 100862089 · Final tag: `final-cw1`
+Student number: 100862089 · Branch: `cw2` · CW1 tag: `final-cw1` · CW2 checkpoint: `week06`
 
-A Go node for the 6CC545 peer-to-peer file-sharing project, built on the module's Week 1-5 scaffolds. Each node is a separate process with its own ID, loopback addresses and state. Two nodes expose a JSON REST interface, exchange bounded TCP and UDP messages, and fetch each other's file metadata over gRPC. This README is the entry point: everything below runs from the `final-cw1` commit.
+A Go node for the 6CC545 peer-to-peer file-sharing project. CW1 (Weeks 1-5) built the foundation: each node is a separate process with its own ID, loopback addresses and state; two nodes expose a JSON REST interface, exchange bounded TCP and UDP messages, and fetch each other's file metadata over gRPC. CW2 (Weeks 6-10) extends it: Week 6 adds a publish/subscribe event bus with node-to-node forwarding; the coming weeks add file storage, containerised three-node deployment, TLS/JWT security, peer discovery, secure transfer and synchronisation. This README is the entry point: everything below runs from the `week06` tag on the `cw2` branch.
 
-**Note on the history.** I did not commit while I worked; I created this history near the end and set each commit's date to when I believe that week's work was done. The weekly tags are therefore not real-time checkpoints. The module leader has been told. Details are in `implementation-log.md`.
+**Note on the history.** For CW1 (`final-cw1` and earlier) I did not commit while I worked; I created that history near the end and set each commit's date to when I believe that week's work was done, so the CW1 weekly tags are not real-time checkpoints. The module leader has been told. From Week 6 (CW2) onward I commit as I work, on the `cw2` branch, and tag each checkpoint (`week06`, …) when its evidence is complete. Details are in `implementation-log.md`.
 
 ## Prerequisites
 
@@ -21,11 +21,12 @@ From `source/`:
 go build ./...
 go test ./... -count=1 -timeout 60s
 go vet ./...
-go test -race ./... -count=1 -timeout 120s
+go test -tags acceptance ./... -count=1 -timeout 60s
+go test -race -tags acceptance ./... -count=1 -timeout 120s
 go mod verify
 ```
 
-`sh scripts/test-results.sh` runs all five and writes the output, with the Go version and commit, to `docs/test-results.txt`. The supplied acceptance tests are the `TestWeek0N_*` and `TestSmoke_*` tests; every other test is an addition.
+`sh scripts/test-results.sh` runs all six and writes the output, with the Go version and commit, to `docs/test-results.txt`. The supplied acceptance tests are the `TestWeek0N_*` and `TestSmoke_*` tests and, from Week 6, the supplied event-bus acceptance tests in `internal/events`; the event-bus set is build-tagged `acceptance`, so it runs only with `-tags acceptance`. Every other test is an addition.
 
 ## Run two nodes
 
@@ -136,18 +137,19 @@ Press Ctrl+C in each node terminal. The node logs `shutdown requested`, `tcp lis
 
 ## Submission contents
 
+CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-commentary.pdf`; those two files are not in this repository. The CW2 final submission will be built from the `final-cw2` tag and will contain everything below. CW2 work happens on the `cw2` branch, one commit per task, tagged at each weekly checkpoint.
+
 | Path | Contents |
 |---|---|
 | `README.md` | This file |
-| `repository.txt` | Private repository URL, `final-cw1` commit and week tags |
-| `cw1-commentary.pdf` | Technical commentary (about 1,000 words) |
 | `implementation-log.md` | Dated decisions, test runs, failures, fixes and AI use |
 | `source/` | Go module (`example.edu/6cc545/cw1`) with `go.mod`, `go.sum` and tests |
 | `docs/architecture.png`, `docs/ipc-sequence.png` | Architecture and socket sequence diagrams |
-| `docs/api-and-protocols.md` | REST, socket and gRPC contracts, limits, design choices |
-| `docs/test-results.txt` | Build, vet, `go mod verify`, full test list and race run |
-| `evidence/week01/` … `week05/` | Checkpoint evidence per week |
+| `docs/api-and-protocols.md` | REST, socket, gRPC and event contracts, limits, design choices |
+| `docs/test-results.txt` | Build, vet, `go mod verify`, full test list, acceptance and race runs |
+| `evidence/week01/` … `week05/` | CW1 checkpoint evidence per week |
 | `evidence/final-integration/` | End-to-end run from the `final-cw1` commit |
+| `evidence/week06/` | CW2 Week 6: baseline, scaffold import, fault injection, tests, live two-node run |
 
 ## Known limitations
 

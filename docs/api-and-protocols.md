@@ -1,6 +1,6 @@
 # API and protocol contracts
 
-Scope: CW1 nodes on loopback. Plain HTTP, no TLS, no authentication. Every value below is local to one node process; nodes share types, never state.
+Scope: CW1 nodes on loopback, extended in CW2 Week 6 by node-to-node event delivery (section 11). Plain HTTP, no TLS, no authentication. Every value below is local to one node process; nodes share types, never state.
 
 The code follows the supplied Week 1-6 scaffolds: their function signatures, wiring (`internal/app/stage.go`), fixtures and response shapes are kept, and the TODO functions are student work. Where this node does more than the scaffold asks, the section says so.
 

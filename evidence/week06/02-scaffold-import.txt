@@ -8,7 +8,7 @@ darwin
 arm64
 1
 cc
-/Users/oscarfrank/Downloads/iui/repo-submit/source/go.mod
+<repo>/source/go.mod
 ok  	example.edu/6cc545/cw1/internal/events	0.301s
 [exit 0]
 
@@ -18,7 +18,7 @@ darwin
 arm64
 1
 cc
-/Users/oscarfrank/Downloads/iui/repo-submit/source/go.mod
+<repo>/source/go.mod
 --- FAIL: TestTwoSubscribersAndTopics (0.00s)
     contract_test.go:32: TODO W06: event bus not implemented
 --- FAIL: TestSlowSubscriberDropsNewest (0.00s)

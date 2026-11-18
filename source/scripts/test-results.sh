@@ -1,6 +1,7 @@
 #!/bin/sh
 # Write docs/test-results.txt: toolchain, commit, build, vet, module
-# verification, the verbose test run and the race run. Every step runs even
+# verification, the verbose test and acceptance runs, and the race run
+# (the last two include the acceptance build tag). Every step runs even
 # if an earlier one fails; the summary at the end lists each exit code.
 set -u
 cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
@@ -27,7 +28,8 @@ summary=""
 	step vet go vet ./...
 	step verify go mod verify
 	step test go test ./... -v -count=1 -timeout 60s
-	step race go test -race ./... -count=1 -timeout 60s
+	step acceptance go test -tags acceptance ./... -v -count=1 -timeout 60s
+	step race go test -race -tags acceptance ./... -count=1 -timeout 120s
 	echo "Summary: $summary"
 } >"$out"
 tail -n 1 "$out"
