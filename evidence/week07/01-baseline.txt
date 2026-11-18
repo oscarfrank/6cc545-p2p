@@ -1,0 +1,60 @@
+# Week 7 baseline: Week 6 regression before any Week 7 change
+Wed Nov 18 12:07:47 WAT 2026
+branch: cw2
+HEAD: 7fb31676acddc71dcef8741853196e116506383a
+week06: 7fb31676acddc71dcef8741853196e116506383a
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+cc
+
+$ go build ./...
+[exit 0]
+
+$ go vet ./...
+[exit 0]
+
+$ go test ./... -count=1 -timeout 120s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.086s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.817s
+ok  	example.edu/6cc545/cw1/internal/config	3.099s
+ok  	example.edu/6cc545/cw1/internal/events	4.696s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.981s
+ok  	example.edu/6cc545/cw1/internal/ipc	8.932s
+ok  	example.edu/6cc545/cw1/internal/model	5.177s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	6.073s
+ok  	example.edu/6cc545/cw1/internal/state	6.595s
+ok  	example.edu/6cc545/cw1/internal/strictjson	2.431s
+[exit 0]
+
+$ go test -tags acceptance ./internal/events -count=1 -timeout 30s
+ok  	example.edu/6cc545/cw1/internal/events	0.830s
+[exit 0]
+
+$ go test -race ./... -count=1 -timeout 300s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.765s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	4.199s
+ok  	example.edu/6cc545/cw1/internal/config	2.282s
+ok  	example.edu/6cc545/cw1/internal/events	3.981s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.802s
+ok  	example.edu/6cc545/cw1/internal/ipc	9.990s
+ok  	example.edu/6cc545/cw1/internal/model	7.589s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.678s
+ok  	example.edu/6cc545/cw1/internal/state	6.256s
+ok  	example.edu/6cc545/cw1/internal/strictjson	7.010s
+[exit 0]

@@ -1,0 +1,65 @@
+# Week 7 scaffold imported unchanged: smoke passes, acceptance fails at the TODOs (expected before implementation)
+Wed Nov 18 12:08:34 WAT 2026
+HEAD: 7fb31676acddc71dcef8741853196e116506383a
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+cc
+<repo>/source/go.mod
+
+$ sh scripts/check-cw2.sh smoke
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+cc
+<repo>/source/go.mod
+ok  	example.edu/6cc545/cw1/internal/events	1.281s
+ok  	example.edu/6cc545/cw1/internal/storage	0.663s
+[exit 0]
+
+$ sh scripts/check-cw2.sh acceptance
+go version go1.27.1 darwin/arm64
+darwin
+arm64
+1
+cc
+<repo>/source/go.mod
+ok  	example.edu/6cc545/cw1/internal/events	0.558s
+--- FAIL: TestPortableNames (0.00s)
+    contract_test.go:22: valid "notes.txt": TODO W07: storage not implemented
+    contract_test.go:22: valid "A_1-b.csv": TODO W07: storage not implemented
+--- FAIL: TestCommitRoundTripAndIsolation (0.00s)
+    contract_test.go:36: TODO W07: storage not implemented
+--- FAIL: TestRejectedWritePreservesCommittedFile (0.00s)
+    contract_test.go:63: TODO W07: storage not implemented
+--- FAIL: TestCancellationAndAbsentFile (0.00s)
+    contract_test.go:93: want cancellation, got TODO W07: storage not implemented
+--- FAIL: TestConcurrentSameNameConsistentSnapshot (0.00s)
+    contract_test.go:103: TODO W07: storage not implemented
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/storage	1.035s
+FAIL
+[exit 1]
+
+$ go test ./... -count=1 -timeout 120s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.459s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.092s
+ok  	example.edu/6cc545/cw1/internal/config	2.212s
+ok  	example.edu/6cc545/cw1/internal/events	1.944s
+ok  	example.edu/6cc545/cw1/internal/httpapi	0.648s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.154s
+ok  	example.edu/6cc545/cw1/internal/model	1.458s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	3.278s
+ok  	example.edu/6cc545/cw1/internal/state	3.932s
+ok  	example.edu/6cc545/cw1/internal/storage	2.678s
+ok  	example.edu/6cc545/cw1/internal/strictjson	4.275s
+[exit 0]
