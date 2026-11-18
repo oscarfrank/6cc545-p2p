@@ -1,4 +1,4 @@
-# Week 7 fault injection: three concurrency faults, each caught by the test
+# Week 7 fault injection: four concurrency faults, each caught by the test
 $ date
 Wed Nov 18 19:08:53 WAT 2026
 
@@ -130,6 +130,53 @@ $ grep -B2 -m1 -- '^--- FAIL: TestConcurrentReadersAndWriters' faultC-run.txt
     store_test.go:485: reader 1 open: size or SHA-256 mismatch: "shared.txt" holds at least 2734 bytes, its metadata says 2697
 --- FAIL: TestConcurrentReadersAndWriters (0.05s)
 
+## Fault D: the commit hook is called after the write lock is released
+
+$ date
+Wed Nov 18 21:47:03 WAT 2026
+
+$ git rev-parse HEAD
+a0a78b191e13f451f632eb8e5b1c10b6996ceb62
+
+(This fault was measured after the week07 tag, while correcting the evidence
+record: the number "20 of 20 runs" quoted there is this run. Everything
+below was captured the same way as faults A-C, on a scratch copy.)
+
+$ diff -u <repo>/source/internal/storage/store.go <scratch>/faultD/internal/storage/store.go
+--- <repo>/source/internal/storage/store.go	2026-11-18 21:27:44
++++ <scratch>/internal/storage/store.go	2026-11-18 21:47:01
+@@ -292,10 +292,10 @@
+ 	// section, where no other commit of the same name can interleave.
+ 	_, existed := s.files[name]
+ 	s.files[name] = m
++	s.mu.Unlock()
+ 	if s.onCommit != nil {
+ 		s.onCommit(m)
+ 	}
+-	s.mu.Unlock()
+ 	committed = true
+ 	return m, !existed, nil
+ }
+
+$ cd <scratch>/faultD && go test -run TestCommitHookRunsUnderTheLock -count=20 -v ./internal/storage > faultD-run.txt; echo "exit $?"
+exit 1
+
+$ grep -c -- '--- FAIL: TestCommitHookRunsUnderTheLock' faultD-run.txt
+20
+
+$ grep -c -- '--- PASS: TestCommitHookRunsUnderTheLock' faultD-run.txt
+0
+
+$ grep -B2 -m1 -- '^--- FAIL: TestCommitHookRunsUnderTheLock' faultD-run.txt
+=== RUN   TestCommitHookRunsUnderTheLock
+    store_test.go:619: Snapshot returned (1 entries) while the hook was still inside the commit
+--- FAIL: TestCommitHookRunsUnderTheLock (0.00s)
+
+The other faults catch a torn version on read; this one catches a catalogue
+update that has escaped the commit critical section. With the hook outside
+the lock, a reader sees the committed entry while the hook is still running,
+so the deterministic lock test fails immediately on every run.
+
 ## The real, unbroken code
 
 $ cd <repo>/source && go test -run TestConcurrentReadersAndWriters -count=1 ./internal/storage
@@ -141,7 +188,8 @@ ok  	example.edu/6cc545/cw1/internal/storage	36.767s
 [exit 0]
 
 Reading the rates: a fault-free run passes, plain and under -race; with any
-of the three faults in place, all 100 trials failed. Fault C is why Put
+of faults A-C in place, all 100 trials failed, and fault D fails the
+lock test on every one of its 20 trials. Fault C is why Put
 stages into a temporary file and renames only after the bytes are verified:
 written straight to the visible path, a replacement is a partial file to every
 reader that opens it mid-write. Fault A is the hardest of the locking faults

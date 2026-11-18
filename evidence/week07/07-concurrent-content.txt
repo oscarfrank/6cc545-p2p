@@ -1,0 +1,33 @@
+# Week 7 concurrent-content check, explicit (correction after tagging)
+# The workbook asks for one concurrent-content check in the evidence; in
+# 04-tests.txt it shows only as a package-level ok, so here are the
+# concurrency tests themselves, verbose, under -race with the acceptance
+# tag so the supplied test runs too.
+Wed Nov 18 21:48:15 WAT 2026
+HEAD: a0a78b191e13f451f632eb8e5b1c10b6996ceb62
+
+$ go test -race -tags acceptance -run 'TestConcurrentReadersAndWriters|TestConcurrentSameNameConsistentSnapshot|TestCommitHookRunsUnderTheLock|TestConcurrentUploadsKeepCatalogueAgreeingWithStore' -v ./internal/storage ./internal/httpapi
+
+=== RUN   TestConcurrentSameNameConsistentSnapshot
+--- PASS: TestConcurrentSameNameConsistentSnapshot (0.01s)
+=== RUN   TestConcurrentReadersAndWriters
+--- PASS: TestConcurrentReadersAndWriters (1.22s)
+=== RUN   TestCommitHookRunsUnderTheLock
+--- PASS: TestCommitHookRunsUnderTheLock (0.20s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/storage	3.245s
+=== RUN   TestConcurrentUploadsKeepCatalogueAgreeingWithStore
+--- PASS: TestConcurrentUploadsKeepCatalogueAgreeingWithStore (0.08s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.176s
+
+[exit 0]
+
+TestConcurrentSameNameConsistentSnapshot is the supplied acceptance test
+(hence the acceptance tag); the others are mine. TestConcurrentReadersAndWriters
+runs 16 writers each replacing one shared name 32 times against 64 looping
+readers, checking every read at the content level;
+TestConcurrentUploadsKeepCatalogueAgreeingWithStore checks the catalogue
+only ever advertises committed versions; TestCommitHookRunsUnderTheLock
+proves the hook runs inside the commit critical section (fault D in
+03-fault-injection.txt shows it failing when it does not).
