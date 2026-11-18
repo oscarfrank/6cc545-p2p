@@ -82,3 +82,17 @@
 ## AI-use statement
 
 An AI assistant (Claude Code) was used to research workbook concepts, review code and documentation, and suggest test cases and the fault-injection experiments. Its review found the catalogue inversion, the 500 on a disconnected client, and the 201/200 status-code question, all fixed by changes I made myself; it also measured the single-read version of the concurrency test whose detection rate is cited as an AI review in `03-fault-injection.txt`. Affected parts: `internal/storage` and its tests, `internal/httpapi`, `internal/app`, `internal/state`, `internal/config`, `cmd/request`, `implementation-log.md` and the Week 7 evidence. All code, tests and documentation are my own work; the AI made no edits. The detection rates recorded in the evidence are from my own runs, and I verified every change by running the tests and check scripts. The full statement for the week is in `implementation-log.md`.
+
+## Corrections after tagging
+
+The week07 tag was left in place; these corrections are documentation-only
+commit(s) after it (commit 212a500 and the one that adds this note).
+Corrected: the provenance of each evidence file (01-03 were captured before
+the Task 7.6 commit); the test-list time (21:36, not 21:26); "two specific
+faults" to four; fault D added to 03-fault-injection.txt with its own
+transcript, so the quoted 20-of-20 number has output behind it; the
+concurrent-content check made explicit in 07-concurrent-content.txt; the
+AI-use statements name the AI review as the source of the catalogue
+inversion, disconnected-client and 201/200 findings, and list the
+affected parts in full; and a noted Week 8 limit for the event-forwarded
+log line with no peers registered.
