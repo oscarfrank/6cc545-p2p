@@ -117,7 +117,9 @@ func ValidateName(name string) error {
 	return nil
 }
 
-// digestOf returns the lowercase hex SHA-256 of b.
+// digestOf returns the lowercase hex SHA-256 of b. Open uses it on its
+// in-memory copy after the read lock is released; Put cannot use it,
+// because its digest is accumulated while the bytes stream past.
 func digestOf(b []byte) string {
 	x := sha256.Sum256(b)
 	return hex.EncodeToString(x[:])
@@ -221,8 +223,6 @@ func (s *Store) Put(ctx context.Context, name string, r io.Reader, size int64, s
 	if hex.EncodeToString(hasher.Sum(nil)) != sha {
 		return Metadata{}, fmt.Errorf("%w: the arriving bytes do not match the claimed digest", ErrIntegrity)
 	}
-	// (Open verifies its returned copy with digestOf; Put streams, so the
-	// digest is accumulated as the bytes arrive.)
 	// Close before rename. os.File has no in-memory buffer: every Write has
 	// already reached the operating system. The close error is still checked,
 	// because some filesystems only report a failed write at Close. Close does
@@ -285,13 +285,18 @@ func (s *Store) Open(name string) (io.ReadCloser, Metadata, error) {
 	f, e := os.Open(filepath.Join(s.root, name))
 	if e != nil {
 		s.mu.RUnlock()
-		return nil, Metadata{}, fmt.Errorf("%w: committed file %q is missing from the storage root", ErrIntegrity, name)
+		// "Missing" only when it really is missing; anything else (permissions,
+		// a directory in its place) is a committed file that cannot be opened.
+		if errors.Is(e, os.ErrNotExist) {
+			return nil, Metadata{}, fmt.Errorf("%w: committed file %q is missing from the storage root", ErrIntegrity, name)
+		}
+		return nil, Metadata{}, fmt.Errorf("%w: committed file %q cannot be opened", ErrIntegrity, name)
 	}
 	b, e := io.ReadAll(io.LimitReader(f, s.maxBytes+1))
 	f.Close()
 	s.mu.RUnlock()
 	if e != nil {
-		return nil, Metadata{}, e
+		return nil, Metadata{}, fmt.Errorf("%w: committed file %q cannot be read", ErrIntegrity, name)
 	}
 	// Both checks are deliberate. The size is a cheap sanity check; the
 	// digest makes "the metadata describes the bytes returned" hold even if
@@ -299,7 +304,7 @@ func (s *Store) Open(name string) (io.ReadCloser, Metadata, error) {
 	// exclusively, so this is detection, not defence — but a committed file
 	// that no longer matches its metadata is reported, never served.
 	if int64(len(b)) != m.Size {
-		return nil, Metadata{}, fmt.Errorf("%w: %q holds %d bytes, its metadata says %d", ErrIntegrity, name, len(b), m.Size)
+		return nil, Metadata{}, fmt.Errorf("%w: %q holds at least %d bytes, its metadata says %d", ErrIntegrity, name, len(b), m.Size)
 	}
 	if digestOf(b) != m.SHA256 {
 		return nil, Metadata{}, fmt.Errorf("%w: %q no longer matches its committed digest", ErrIntegrity, name)
