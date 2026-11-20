@@ -86,13 +86,18 @@ An AI assistant (Claude Code) was used to research workbook concepts, review cod
 ## Corrections after tagging
 
 The week07 tag was left in place; these corrections are documentation-only
-commit(s) after it (commit 212a500 and the one that adds this note).
-Corrected: the provenance of each evidence file (01-03 were captured before
-the Task 7.6 commit); the test-list time (21:36, not 21:26); "two specific
-faults" to four; fault D added to 03-fault-injection.txt with its own
-transcript, so the quoted 20-of-20 number has output behind it; the
-concurrent-content check made explicit in 07-concurrent-content.txt; the
-AI-use statements name the AI review as the source of the catalogue
-inversion, disconnected-client and 201/200 findings, and list the
-affected parts in full; and a noted Week 8 limit for the event-forwarded
-log line with no peers registered.
+commits after it: 212a500 (the corrections themselves), 6616171 (this
+note), a5c8adc (naming the AI review in the log's problems column), and one
+further follow-up that updated this note. Corrected: the provenance of each
+evidence file (01-03 were captured before the Task 7.6 commit); the
+test-list time (21:36, not 21:26); "two specific faults" to four; fault D
+added to 03-fault-injection.txt with its own transcript, so the quoted
+20-of-20 number has output behind it; the two fault-D command lines in
+03-fault-injection.txt now show the scratch path as <scratch>, matching the
+captured diff output (the command echoes had named a directory the run did
+not use — the output lines were never touched); the concurrent-content
+check made explicit in 07-concurrent-content.txt; the AI-use statements
+name the AI review as the source of the catalogue inversion,
+disconnected-client and 201/200 findings, and list the affected parts in
+full; and a noted Week 8 limit for the event-forwarded log line with no
+peers registered.

@@ -140,9 +140,12 @@ a0a78b191e13f451f632eb8e5b1c10b6996ceb62
 
 (This fault was measured after the week07 tag, while correcting the evidence
 record: the number "20 of 20 runs" quoted there is this run. Everything
-below was captured the same way as faults A-C, on a scratch copy.)
+below was captured the same way as faults A-C, on a scratch copy. Unlike
+faults A-C, which each lived in their own subfolder of one scratch parent,
+fault D used its own separate scratch copy: in the commands below,
+<scratch> is that copy's root, not the faults A-C parent.)
 
-$ diff -u <repo>/source/internal/storage/store.go <scratch>/faultD/internal/storage/store.go
+$ diff -u <repo>/source/internal/storage/store.go <scratch>/internal/storage/store.go
 --- <repo>/source/internal/storage/store.go	2026-11-18 21:27:44
 +++ <scratch>/internal/storage/store.go	2026-11-18 21:47:01
 @@ -292,10 +292,10 @@
@@ -158,7 +161,7 @@ $ diff -u <repo>/source/internal/storage/store.go <scratch>/faultD/internal/stor
  	return m, !existed, nil
  }
 
-$ cd <scratch>/faultD && go test -run TestCommitHookRunsUnderTheLock -count=20 -v ./internal/storage > faultD-run.txt; echo "exit $?"
+$ cd <scratch> && go test -run TestCommitHookRunsUnderTheLock -count=20 -v ./internal/storage > faultD-run.txt; echo "exit $?"
 exit 1
 
 $ grep -c -- '--- FAIL: TestCommitHookRunsUnderTheLock' faultD-run.txt
