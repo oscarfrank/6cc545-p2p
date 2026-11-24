@@ -159,10 +159,73 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 | `evidence/final-integration/` | End-to-end run from the `final-cw1` commit |
 | `evidence/week06/` | CW2 Week 6: baseline, scaffold import, fault injection, tests, live two-node run |
 | `evidence/week07/` | CW2 Week 7: baseline, scaffold import, fault injection, the Task 7.7 command list, live upload run, node log |
+| `evidence/week08/` | CW2 Week 8: baseline, scaffold import, Docker setup with both build targets, real-node deployment, cross-container call, persistence and isolation, stop and restart |
+
+## Week 8 deployment runbook
+
+Three nodes run from one image with Docker Compose. Compose commands run
+from the submission root (where `compose.yaml` lives); Go commands run
+from `source/`.
+
+```
+cp .env.example .env
+# then set the application target in .env:
+#   APP_PACKAGE=./cmd/deploycheck   supplied plumbing probe (setup evidence only)
+#   APP_PACKAGE=./cmd/node           the assessed node (the normal choice)
+
+docker compose config --quiet     # validate the resolved configuration
+docker compose build              # build and tag cw2-node:week08
+docker compose up -d              # start node-a, node-b, node-c
+docker compose ps                 # all three Up (healthy)
+```
+
+From `source/`, probe each node (host ports are loopback-only):
+
+```
+go run ./cmd/probe -url http://127.0.0.1:8081/healthz   # liveness
+go run ./cmd/probe -url http://127.0.0.1:8081/readyz    # readiness (ports 8082, 8083 for b, c)
+```
+
+Peers must be re-registered after any restart or recreation (the registry
+is in memory) before `/v1/remote-files` can call them:
+
+```
+curl -s -X POST http://127.0.0.1:8081/v1/peers -H 'Content-Type: application/json' \
+  -d '{"id":"node-b","http_address":"node-b:8080","grpc_address":"node-b:9090","status":"unknown"}'
+```
+
+Then node-a can ask node-b for its files over the Compose network:
+
+```
+cd source && go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b' -expect 200
+```
+
+Logs, per service, uncoloured:
+
+```
+docker compose logs --no-color node-a
+```
+
+Stopping:
+
+```
+docker compose stop node-b       # SIGTERM; the node drains and exits well inside the 10 s grace period
+docker compose ps -a            # -a also shows stopped containers
+docker compose start node-b     # it recovers its files from the volume
+docker compose down              # removes containers, KEEPS the named volumes
+```
+
+`docker compose down -v` also deletes the named volumes and every stored
+file with them; it is the deliberate reset, not part of the normal
+sequence. The regression and acceptance suites can run inside Docker from
+the root: `docker build --target test .` and `docker build --target
+acceptance .` — with `--no-cache --progress=plain`, because a cached repeat
+shows every step as CACHED and proves nothing (see
+`evidence/week08/03-docker-setup.txt`).
 
 ## Known limitations
 
-- Loopback only, plain HTTP and plain-text gRPC, no authentication. Do not expose these ports.
+- Plain HTTP and plain-text gRPC, no authentication until Week 9. Locally the nodes bind loopback only; in the Compose deployment each node listens on all interfaces inside the private Compose network, and only the published host ports are bound to host loopback. Do not expose these ports beyond the teaching network.
 - `/healthz` reports that the process is up; `/readyz` adds that wiring, including storage recovery, has finished. Neither says anything about peers.
 - All state is in memory: status resets to `healthy`, and peer registrations are lost on restart and must be posted again.
 - Peer records are claims a client posted. Nothing checks that a peer is reachable, and records never expire.
@@ -170,10 +233,10 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 - Every socket message opens a new TCP connection; under load this exhausts ephemeral ports (see the Week 4 benchmark evidence).
 - The supplied inbox keeps only the last 20 messages and does not record their transport or arrival time.
 - Events are in memory only: a stopped node loses queued events, and a notification that cannot reach a peer after 3 tries is dropped. Peers repair by comparing catalogues (`/v1/remote-files`).
-- Storage gives atomic visibility, not crash durability: nothing fsyncs a file or its directory, so a power loss can lose a committed write or its rename. Recovery after a restart is Week 8 (`Recover`).
-- Seeded files are metadata only until Week 8: `GET /v1/files/{name}` serves content for files uploaded through the store, and a seeded name answers 404 until it is uploaded.
+- Storage gives atomic visibility, not crash durability: nothing fsyncs a file or its directory, so a power loss can lose a committed write or its rename. After a restart, `Recover` rebuilds the index from the bytes on disk (Week 8).
+- Seeded files are metadata only: `GET /v1/files/{name}` serves content for files uploaded through the store, and a seeded name answers 404 until it is uploaded. Files committed through the store persist in the node's volume and are recovered on restart (Week 8).
 - The JSON metadata `POST /v1/files` is retired in Week 7: a local file can only enter the catalogue through a verified storage commit (`PUT /v1/files/{name}`).
-- Created-vs-replaced resets on restart: the store's in-memory index starts empty until Week 8's `Recover`, so uploading over a file already on disk after a restart answers 201 rather than 200.
+- Peer registrations are in memory, so after any restart or container recreation a peer must be re-registered (`POST /v1/peers`) before `/v1/remote-files` can call it. Recovered files keep their created-vs-replaced fact: re-uploading a recovered name answers 200.
 
 ## Acknowledgements
 
