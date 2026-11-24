@@ -1,0 +1,77 @@
+# Week 8 baseline: the week07 checkpoint, before any Week 8 change
+Fri Nov 20 07:48:52 WAT 2026
+HEAD: cf0a9d8ece7a8e557ea42d6c41b5155f1eaec1fb
+week07 tag: a0a78b191e13f451f632eb8e5b1c10b6996ceb62
+(HEAD is documentation-only commits after the tag; Go source is identical to the tag)
+
+$ go version
+go version go1.27.1 darwin/arm64
+
+$ cd source && go build ./...
+[exit 0]
+
+$ go vet ./...
+[exit 0]
+
+$ go test ./... -count=1
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.518s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	5.843s
+ok  	example.edu/6cc545/cw1/internal/config	3.089s
+ok  	example.edu/6cc545/cw1/internal/events	2.064s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.721s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.226s
+ok  	example.edu/6cc545/cw1/internal/model	4.152s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	6.754s
+ok  	example.edu/6cc545/cw1/internal/state	5.394s
+ok  	example.edu/6cc545/cw1/internal/storage	6.896s
+ok  	example.edu/6cc545/cw1/internal/strictjson	5.859s
+[exit 0]
+
+$ go test -tags acceptance ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.581s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	2.109s
+ok  	example.edu/6cc545/cw1/internal/config	3.332s
+ok  	example.edu/6cc545/cw1/internal/events	1.736s
+ok  	example.edu/6cc545/cw1/internal/httpapi	2.971s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.503s
+ok  	example.edu/6cc545/cw1/internal/model	2.135s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.591s
+ok  	example.edu/6cc545/cw1/internal/state	5.011s
+ok  	example.edu/6cc545/cw1/internal/storage	6.559s
+ok  	example.edu/6cc545/cw1/internal/strictjson	5.724s
+[exit 0]
+
+$ go test -race -tags acceptance ./... -count=1 -timeout 120s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.729s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	3.329s
+ok  	example.edu/6cc545/cw1/internal/config	2.750s
+ok  	example.edu/6cc545/cw1/internal/events	3.431s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.107s
+ok  	example.edu/6cc545/cw1/internal/ipc	6.040s
+ok  	example.edu/6cc545/cw1/internal/model	5.013s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	6.440s
+ok  	example.edu/6cc545/cw1/internal/state	6.908s
+ok  	example.edu/6cc545/cw1/internal/storage	7.463s
+ok  	example.edu/6cc545/cw1/internal/strictjson	5.900s
+[exit 0]

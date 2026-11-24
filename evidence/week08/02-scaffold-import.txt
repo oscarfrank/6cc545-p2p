@@ -1,0 +1,66 @@
+# Week 8 scaffold import: new cmds, recovery contract, deployment files (uncommitted)
+Fri Nov 20 07:52:21 WAT 2026
+HEAD: cf0a9d8ece7a8e557ea42d6c41b5155f1eaec1fb
+
+# Imported from ../student_wireframes/week08 (directory above the repo):
+#   project/cmd/deploycheck, project/cmd/probe,
+#   project/internal/storage/recovery_contract_test.go (new),
+#   deployment/{Dockerfile,compose.yaml,.dockerignore,.env.example} to the repo root,
+#   deployment/GITIGNORE_APPEND.txt appended to the root .gitignore.
+# The wireframe check-cw2 scripts are identical to ours; events and storage
+# sources differ from the starters only where our Weeks 6-7 work replaced TODOs.
+
+$ cd source && go test ./internal/events ./internal/storage -count=1
+ok  	example.edu/6cc545/cw1/internal/events	1.172s
+ok  	example.edu/6cc545/cw1/internal/storage	1.710s
+[exit 0]
+
+$ go test ./... -count=1
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.332s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	3.495s
+ok  	example.edu/6cc545/cw1/internal/config	1.414s
+ok  	example.edu/6cc545/cw1/internal/events	0.513s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.048s
+ok  	example.edu/6cc545/cw1/internal/ipc	2.686s
+ok  	example.edu/6cc545/cw1/internal/model	3.502s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	0.859s
+ok  	example.edu/6cc545/cw1/internal/state	2.088s
+ok  	example.edu/6cc545/cw1/internal/storage	4.100s
+ok  	example.edu/6cc545/cw1/internal/strictjson	1.704s
+[exit 0]
+
+$ go test -tags acceptance ./... -count=1 -timeout 60s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+?   	example.edu/6cc545/cw1/cmd/node	[no test files]
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.293s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	3.186s
+ok  	example.edu/6cc545/cw1/internal/config	0.391s
+ok  	example.edu/6cc545/cw1/internal/events	0.807s
+ok  	example.edu/6cc545/cw1/internal/httpapi	1.181s
+ok  	example.edu/6cc545/cw1/internal/ipc	2.901s
+ok  	example.edu/6cc545/cw1/internal/model	1.589s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	2.822s
+ok  	example.edu/6cc545/cw1/internal/state	2.343s
+--- FAIL: TestRecoverCommittedData (0.00s)
+    recovery_contract_test.go:23: TODO W07: storage not implemented
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/storage	4.972s
+ok  	example.edu/6cc545/cw1/internal/strictjson	4.184s
+FAIL
+[exit 1]
