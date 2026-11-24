@@ -29,7 +29,9 @@ func WithRequestID(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w, code: http.StatusOK}
 		start := time.Now()
 		next.ServeHTTP(rec, r)
-		log.Printf("req=%s %s %s -> %d (%s)", id, r.Method, r.URL.Path, rec.code, time.Since(start).Round(time.Microsecond))
+		// EscapedPath: a decoded %0A in the request path must not become a
+		// real newline in the log, where it could forge a line.
+		log.Printf("req=%s %s %s -> %d (%s)", id, r.Method, r.URL.EscapedPath(), rec.code, time.Since(start).Round(time.Microsecond))
 	})
 }
 

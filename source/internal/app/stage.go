@@ -22,6 +22,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 )
@@ -150,11 +151,11 @@ func methodRole(method string) string {
 // 401 for everything except health. Health stays open — liveness is the
 // deliberate narrow exception in the threat model. The gate sits inside the
 // readiness gate, so a starting node answers 503 before it checks tokens.
-func tokenGate(v security.TokenValidator, next http.Handler) http.Handler {
+func tokenGate(node string, v security.TokenValidator, next http.Handler) http.Handler {
 	// Built once here, so an unsupported role would panic at startup —
 	// during wiring — rather than on the first request.
-	reader := security.Require(v, "reader", next)
-	writer := security.Require(v, "writer", next)
+	reader := authRejectLog(node, security.Require(v, "reader", next))
+	writer := authRejectLog(node, security.Require(v, "writer", next))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
 			next.ServeHTTP(w, r)
@@ -165,6 +166,53 @@ func tokenGate(v security.TokenValidator, next http.Handler) http.Handler {
 			return
 		}
 		writer.ServeHTTP(w, r)
+	})
+}
+
+// statusRecorder remembers the status the wrapped handler wrote.
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+// authRejectLog logs a rejected request with the workbook's fields — node,
+// operation and a reason category — and nothing else: never the bearer
+// token, the library's error text or the request body. The categories are
+// missing (no Authorization header), malformed (more than one header, or
+// not one well-formed Bearer header), invalid (present and well-formed but
+// not accepted) and forbidden (valid credential, insufficient role). Any
+// 401/403 the wrapped chain writes is logged, including one produced by a
+// protected handler itself (the only case today is /v1/peer/events
+// answering 403 when a key is set without SECURITY_MODE); that is still an
+// authentication-shaped rejection, so the line is honest.
+func authRejectLog(node string, h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rec := &statusRecorder{ResponseWriter: w}
+		h.ServeHTTP(rec, r)
+		if rec.status != http.StatusUnauthorized && rec.status != http.StatusForbidden {
+			return
+		}
+		reason := "invalid"
+		switch {
+		case rec.status == http.StatusForbidden:
+			reason = "forbidden"
+		case len(r.Header.Values("Authorization")) == 0:
+			reason = "missing"
+		default:
+			h0 := r.Header.Get("Authorization")
+			const prefix = "Bearer "
+			if len(r.Header.Values("Authorization")) > 1 || !strings.HasPrefix(h0, prefix) || len(h0) == len(prefix) {
+				reason = "malformed"
+			}
+		}
+		// EscapedPath: a decoded %0A in the request path must not become a
+		// real newline in the log, where it could forge a line.
+		log.Printf("node=%s auth reject op=%s %s reason=%s", node, r.Method, r.URL.EscapedPath(), reason)
 	})
 }
 

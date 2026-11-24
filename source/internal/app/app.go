@@ -78,7 +78,7 @@ func Run(ctx context.Context, c config.Config) error {
 		if err != nil {
 			return err
 		}
-		handler = gate(tokenGate(v, mux))
+		handler = gate(tokenGate(c.ID, v, mux))
 		log.Printf("node=%s token authentication on (issuer=%s audience=%s)", c.ID, c.JWTIssuer, c.JWTAudience)
 	}
 	// Secure mode requires the token gate: SECURITY_MODE=required with no
