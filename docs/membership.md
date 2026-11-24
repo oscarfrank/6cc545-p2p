@@ -26,9 +26,12 @@ value, and it never travels on the wire.
   below passes.
 - **Address** is the peer HTTPS origin, scheme included:
   `https://node-a:9444`. It matches `PEER_HTTP_ADVERTISE` and the secure
-  form of `PEER_SEEDS`. A gRPC `9443` address is never a valid
-  announcement address (it is not an HTTP endpoint), and plain `http://`
-  is rejected: the peer listener is mTLS-only, so an announcement that
+  form of `PEER_SEEDS`. What the code enforces is the shared origin rule
+  (`config.ValidPeerOrigin`, the same one advertise URLs use): scheme
+  `https`, host and port present, a routable host — never the
+  unspecified address — and no path, query, fragment or userinfo. A bare
+  `host:port` (the gRPC form) is not an origin, and plain `http://` is
+  rejected: the peer listener is mTLS-only, so an announcement that
   advertises plaintext describes an endpoint this design does not run.
 - **Incarnation** is a durable, monotonically increasing restart counter.
   A restarting node loads its persisted incarnation, increments it, and
@@ -107,7 +110,10 @@ checks; step 2 belongs to the adapter that calls it:
 
 1. **Shape and bounds**: ID is a valid node ID (`config.ValidID`:
    1-32 characters of letters, digits, `-` or `_`), Address is a valid
-   peer HTTPS origin, Incarnation and Sequence are nonzero. The
+   peer HTTPS origin (`config.ValidPeerOrigin`), Incarnation and Sequence
+   are nonzero; a shape failure is `ErrInvalidAnnouncement`, so the
+   adapter can tell a malformed announcement from identity or replay
+   failures. The
    announcement body is bounded to 64 KiB, and a gossip response carries
    at most 32 candidate addresses — an excessive message is rejected
    before parsing mutates anything.
@@ -139,10 +145,12 @@ checks; step 2 belongs to the adapter that calls it:
    persists the detached watermark snapshot (`Watermarks()`) durably and
    `Restore()`s validated bounded watermarks before accepting network
    traffic — validated meaning at most `max` entries, IDs that pass
-   `config.ValidID`, and nonzero incarnation and sequence; anything else
-   is rejected without accepting any of the snapshot. Restored watermarks
-   never make a peer live — after a restart every peer must be observed
-   again.
+   `config.ValidID`, and nonzero incarnation and sequence, and the table
+   must still be empty: Restore runs once at startup, so merging into a
+   table that already holds watermarks could move one backwards and
+   reopen the replay hole, or push past capacity; anything else rejects
+   the whole snapshot. Restored watermarks never make a peer live —
+   after a restart every peer must be observed again.
 
 ## 6. What survives a restart
 

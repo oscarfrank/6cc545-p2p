@@ -245,6 +245,24 @@ func validAdvertiseURL(s string) bool {
 	if e != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return false
 	}
+	return validOrigin(u)
+}
+
+// ValidPeerOrigin reports whether s is a peer HTTPS origin: scheme https,
+// host and port present (the port is required), the host a routable IP or
+// DNS name — never the unspecified address — and no path, query, fragment
+// or userinfo. This is the rule membership announcements (Week 10) and
+// peer origins share; announcement addresses are https only because the
+// peer listener is mTLS-only.
+func ValidPeerOrigin(s string) bool {
+	u, e := url.Parse(s)
+	if e != nil || u.Scheme != "https" {
+		return false
+	}
+	return validOrigin(u)
+}
+
+func validOrigin(u *url.URL) bool {
 	h, port := u.Hostname(), u.Port()
 	if h == "" || port == "" {
 		return false
