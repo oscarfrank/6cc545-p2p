@@ -1,0 +1,110 @@
+# Week 8 remote call: one container calls another by Compose service name
+# (node-a /v1/remote-files?peer_id=node-b, with node-b registered at its
+#  Compose gRPC address node-b:9090, resolved by Docker DNS)
+# Captured by a script: each command runs from the repo root in its own
+# subshell, so the "cd source &&" shown before each go run starts from the
+# repo root every time.
+Tue Nov 24 06:25:44 WAT 2026
+HEAD: 8b020c6eaf8d0ad7c5a63dedc85eb2dcee7b909e
+
+$ docker compose up -d
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Created 
+ Network cw2-lab_peers Created 
+ Container cw2-lab-node-c-1 Creating 
+ Container cw2-lab-node-b-1 Creating 
+ Container cw2-lab-node-a-1 Creating 
+ Container cw2-lab-node-c-1 Created 
+ Container cw2-lab-node-a-1 Created 
+ Container cw2-lab-node-b-1 Created 
+ Container cw2-lab-node-a-1 Starting 
+ Container cw2-lab-node-c-1 Starting 
+ Container cw2-lab-node-b-1 Starting 
+ Container cw2-lab-node-c-1 Started 
+ Container cw2-lab-node-a-1 Started 
+ Container cw2-lab-node-b-1 Started 
+[exit 0]
+
+$ docker compose ps
+NAME               IMAGE             COMMAND       SERVICE   CREATED          STATUS                    PORTS
+cw2-lab-node-a-1   cw2-node:week08   "/app/node"   node-a    10 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8081->8080/tcp
+cw2-lab-node-b-1   cw2-node:week08   "/app/node"   node-b    10 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8082->8080/tcp
+cw2-lab-node-c-1   cw2-node:week08   "/app/node"   node-c    10 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8083->8080/tcp
+
+$ docker inspect -f '{{.Image}}' cw2-lab-node-a-1 cw2-lab-node-b-1 cw2-lab-node-c-1
+sha256:a86caf09305630b1825eabec4064360903441c5ef39c1aaf87301466632e95dd
+sha256:a86caf09305630b1825eabec4064360903441c5ef39c1aaf87301466632e95dd
+sha256:a86caf09305630b1825eabec4064360903441c5ef39c1aaf87301466632e95dd
+
+# Upload the Week 7 fixture to node-b. The data-b volume persists from the
+# earlier sitting, so the same name answers 200 (replaced) rather than
+# 201: node-b recovered from-b.txt at startup, and this PUT replaces it.
+# That is volume persistence showing up before Task 8.6 sets out to prove it.
+$ cd source && go run ./cmd/request -url http://127.0.0.1:8082/v1/files/from-b.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header 'X-File-Size: 17' -header 'X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06' -expect 200
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"name":"from-b.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795497955}
+[exit 0]
+
+# Register node-b on node-a with its Compose service gRPC address
+$ curl -s -X POST http://127.0.0.1:8081/v1/peers -H 'Content-Type: application/json' -d '{"id":"node-b","http_address":"node-b:8080","grpc_address":"node-b:9090","status":"unknown"}' -w ' HTTP %{http_code}'
+{"id":"node-b","http_address":"node-b:8080","grpc_address":"node-b:9090","status":"unknown","recorded_unix":1795497955}
+ HTTP 201 [exit 0]
+
+# node-a asks for the file list of node-b: the call goes node-a -> node-b:9090
+# over the Compose network. cmd/request shows the status code and body.
+$ cd source && go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b' -expect 200
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","files":[{"name":"from-b.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795497955}]}
+[exit 0]
+
+# The same call for an unregistered peer, for contrast (404 expected)
+$ cd source && go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-c' -expect 404
+HTTP 404
+Content-Type: application/json; charset=utf-8
+{"error":"peer_not_found"}
+[exit 0]
+
+# node-b own log of the call: the gRPC interceptor line proves the request
+# reached the node-b container over the Compose network.
+$ docker compose logs --no-color node-a node-b
+node-b-1  | 2026/11/24 05:25:44 node=node-b peer seeds: [node-c:9090]
+node-b-1  | 2026/11/24 05:25:44 node=node-b storage ready: root=/data recovered=1 files
+node-b-1  | 2026/11/24 05:25:44 node=node-b state ready: 1 files in catalogue, 0 peers
+node-b-1  | 2026/11/24 05:25:44 node=node-b http=[::]:8080 ready (no authentication)
+node-b-1  | 2026/11/24 05:25:49 req=96441a782f496fc3 GET /healthz -> 200 (86µs)
+node-b-1  | 2026/11/24 05:25:54 req=6887f9495e24d972 GET /healthz -> 200 (42µs)
+node-b-1  | 2026/11/24 05:25:55 node=node-b event published kind=file.added id=1795497944677635006-1 name="from-b.txt" delivered=3 dropped=0
+node-b-1  | 2026/11/24 05:25:55 req=a6b0ceed23b41547 PUT /v1/files/from-b.txt -> 200 (656µs)
+node-b-1  | 2026/11/24 05:25:55 node=node-b event local only id=1795497944677635006-1: no peers registered
+node-b-1  | 2026/11/24 05:25:55 node=node-b event consumer=logger kind=file.added id=1795497944677635006-1 origin=node-b name="from-b.txt"
+node-b-1  | 2026/11/24 05:25:55 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.99s -> OK (5µs)
+node-a-1  | 2026/11/24 05:25:44 node=node-a peer seeds: [node-b:9090]
+node-a-1  | 2026/11/24 05:25:44 node=node-a storage ready: root=/data recovered=0 files
+node-a-1  | 2026/11/24 05:25:44 node=node-a state ready: 0 files in catalogue, 0 peers
+node-a-1  | 2026/11/24 05:25:44 node=node-a http=[::]:8080 ready (no authentication)
+node-a-1  | 2026/11/24 05:25:49 req=0194933f398b1c75 GET /healthz -> 200 (42µs)
+node-a-1  | 2026/11/24 05:25:54 req=5e21ba09df2d26de GET /healthz -> 200 (8µs)
+node-a-1  | 2026/11/24 05:25:55 req=f3000a7bf9d266fa POST /v1/peers -> 201 (240µs)
+node-a-1  | 2026/11/24 05:25:55 req=8238c7c0b3518453 GET /v1/remote-files -> 200 (10.437ms)
+node-a-1  | 2026/11/24 05:25:55 req=b238e0ef8e254a95 GET /v1/remote-files -> 404 (93µs)
+
+$ docker compose down
+ Container cw2-lab-node-a-1 Stopping 
+ Container cw2-lab-node-b-1 Stopping 
+ Container cw2-lab-node-c-1 Stopping 
+ Container cw2-lab-node-c-1 Stopped 
+ Container cw2-lab-node-c-1 Removing 
+ Container cw2-lab-node-c-1 Removed 
+ Container cw2-lab-node-b-1 Stopped 
+ Container cw2-lab-node-b-1 Removing 
+ Container cw2-lab-node-b-1 Removed 
+ Container cw2-lab-node-a-1 Stopped 
+ Container cw2-lab-node-a-1 Removing 
+ Container cw2-lab-node-a-1 Removed 
+ Network cw2-lab_peers Removing 
+ Network cw2-lab_peers Removed 
+[exit 0]
+Tue Nov 24 06:25:55 WAT 2026
