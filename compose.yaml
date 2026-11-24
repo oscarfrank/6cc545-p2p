@@ -8,6 +8,11 @@ x-node: &node
     args:
       GO_IMAGE: ${GO_IMAGE:-golang:1.27.3-bookworm}
       APP_PACKAGE: ${APP_PACKAGE:-./cmd/deploycheck}
+  # One named image for all three services: without this, Compose builds a
+  # separate image per service (three IDs from byte-identical layers). The
+  # checklist asks for three nodes from the same documented image, so the
+  # tag makes that literal; the digest is recorded once.
+  image: cw2-node:week08
   init: true
   read_only: true
   tmpfs: [/tmp]

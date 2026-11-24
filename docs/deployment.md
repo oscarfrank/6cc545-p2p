@@ -72,6 +72,22 @@ the outer bound: Docker sends SIGKILL if the drain overruns it. A second
 signal during shutdown is caught but does not force-kill — the grace
 period is the real deadline.
 
+One image, three nodes: the services share `image: cw2-node:week08` in
+the `x-node` block. Without a shared tag, Compose builds one image per
+service — three IDs from byte-identical layers. The tag makes "three real
+application nodes run from the same documented image" literal, and the
+digest is recorded once in the evidence.
+
+The Compose healthcheck calls `/healthz`, deliberately: it proves the
+process is serving HTTP, which holds for both build targets — the supplied
+deploycheck serves only `/healthz` — and `restart: 'no'` means an
+unhealthy mark is an observation, not a kill. With the real node it does
+not prove readiness: a node still recovering storage is alive but not yet
+useful. Readiness is the stronger, separate condition, shown by probing
+`/readyz` directly in the evidence; conflating the two in the healthcheck
+would make the deploycheck scaffold unrepeatable. Neither check says
+anything about peers.
+
 ## 2 External configuration contract
 
 Precedence everywhere: an explicit CLI flag beats the environment, the
