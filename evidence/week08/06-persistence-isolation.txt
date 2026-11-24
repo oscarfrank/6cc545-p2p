@@ -1,0 +1,206 @@
+# Week 8 persistence and isolation: a file committed on node-a survives
+# restart and container recreation in its own volume, and node-b never
+# sees it without a network transfer.
+# Captured by a script: each command runs from the repo root in its own
+# subshell, so the cd source shown before each go run starts from the
+# repo root every time.
+Tue Nov 24 06:46:26 WAT 2026
+HEAD: b58bbbcae203b89764385623bf62b9a4e70ddb5d
+
+$ docker compose up -d
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Created 
+ Network cw2-lab_peers Created 
+ Container cw2-lab-node-c-1 Creating 
+ Container cw2-lab-node-b-1 Creating 
+ Container cw2-lab-node-a-1 Creating 
+ Container cw2-lab-node-a-1 Created 
+ Container cw2-lab-node-c-1 Created 
+ Container cw2-lab-node-b-1 Created 
+ Container cw2-lab-node-b-1 Starting 
+ Container cw2-lab-node-c-1 Starting 
+ Container cw2-lab-node-a-1 Starting 
+ Container cw2-lab-node-a-1 Started 
+ Container cw2-lab-node-c-1 Started 
+ Container cw2-lab-node-b-1 Started 
+[exit 0]
+
+$ docker compose ps
+NAME               IMAGE             COMMAND       SERVICE   CREATED          STATUS                    PORTS
+cw2-lab-node-a-1   cw2-node:week08   "/app/node"   node-a    10 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8081->8080/tcp
+cw2-lab-node-b-1   cw2-node:week08   "/app/node"   node-b    10 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8082->8080/tcp
+cw2-lab-node-c-1   cw2-node:week08   "/app/node"   node-c    10 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8083->8080/tcp
+
+# What is in node-a /data before anything is uploaded: recovered counts
+# must match this, not an assumption.
+$ docker compose exec node-a ls -la /data
+total 8
+drwxr-xr-x 2 65532 65532 4096 Nov 24 04:45 .
+drwxr-xr-x 1 root  root  4096 Nov 24 05:46 ..
+[exit 0]
+
+# Upload the Week 7 fixture to node-a (fresh name in an empty volume: 201)
+$ cd source && go run ./cmd/request -url http://127.0.0.1:8081/v1/files/keep-a.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header 'X-File-Size: 17' -header 'X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06' -expect 201
+HTTP 201
+Content-Type: application/json; charset=utf-8
+{"name":"keep-a.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795499197}
+[exit 0]
+
+# Read it back on node-a: the body is the uploaded fixture bytes; the digest
+# claim lives in X-File-SHA256, which cmd/request does not print (it prints
+# status, type and body)
+$ cd source && go run ./cmd/request -url http://127.0.0.1:8081/v1/files/keep-a.txt -expect 200
+HTTP 200
+Content-Type: application/octet-stream
+temperature=18.5
+[exit 0]
+
+# Isolation, API side: the same name on node-b is 404, and the node-b
+# catalogue does not list it.
+$ cd source && go run ./cmd/request -url http://127.0.0.1:8082/v1/files/keep-a.txt -expect 404
+HTTP 404
+Content-Type: application/json; charset=utf-8
+{"error":"file_not_found"}
+[exit 0]
+$ curl -s http://127.0.0.1:8082/v1/files
+[{"name":"from-b.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795499186}]
+
+
+# Isolation, disk side: node-b /data holds only its own earlier file
+$ docker compose exec node-b ls -la /data
+total 12
+drwxr-xr-x 2 65532 65532 4096 Nov 24 05:25 .
+drwxr-xr-x 1 root  root  4096 Nov 24 05:46 ..
+-rw------- 1 65532 65532   17 Nov 24 05:25 from-b.txt
+[exit 0]
+
+# The three volumes are separate mounts:
+$ docker inspect -f '{{json .Mounts}}' cw2-lab-node-a-1 cw2-lab-node-b-1 cw2-lab-node-c-1
+[{"Type":"volume","Name":"cw2-lab_data-a","Source":"/var/lib/docker/volumes/cw2-lab_data-a/_data","Destination":"/data","Driver":"local","Mode":"rw","RW":true,"Propagation":""}]
+[{"Type":"volume","Name":"cw2-lab_data-b","Source":"/var/lib/docker/volumes/cw2-lab_data-b/_data","Destination":"/data","Driver":"local","Mode":"rw","RW":true,"Propagation":""}]
+[{"Type":"volume","Name":"cw2-lab_data-c","Source":"/var/lib/docker/volumes/cw2-lab_data-c/_data","Destination":"/data","Driver":"local","Mode":"rw","RW":true,"Propagation":""}]
+
+# Restart node-a: compose sends SIGTERM, so the clean-stop lines come
+# first, then startup with recovery.
+$ docker compose restart node-a
+ Container cw2-lab-node-a-1 Restarting 
+ Container cw2-lab-node-a-1 Started 
+[exit 0]
+
+$ docker compose logs --no-color node-a
+node-a-1  | 2026/11/24 05:46:26 node=node-a peer seeds: [node-b:9090]
+node-a-1  | 2026/11/24 05:46:26 node=node-a storage ready: root=/data recovered=0 files
+node-a-1  | 2026/11/24 05:46:26 node=node-a state ready: 0 files in catalogue, 0 peers
+node-a-1  | 2026/11/24 05:46:26 node=node-a http=[::]:8080 ready (no authentication)
+node-a-1  | 2026/11/24 05:46:31 req=4d8a59fa263aa718 GET /healthz -> 200 (129µs)
+node-a-1  | 2026/11/24 05:46:36 req=1bf5f259134b47e0 GET /healthz -> 200 (67µs)
+node-a-1  | 2026/11/24 05:46:37 node=node-a event published kind=file.added id=1795499186700627845-1 name="keep-a.txt" delivered=3 dropped=0
+node-a-1  | 2026/11/24 05:46:37 node=node-a event consumer=logger kind=file.added id=1795499186700627845-1 origin=node-a name="keep-a.txt"
+node-a-1  | 2026/11/24 05:46:37 req=0ee18e47da91f638 PUT /v1/files/keep-a.txt -> 201 (584µs)
+node-a-1  | 2026/11/24 05:46:37 node=node-a event local only id=1795499186700627845-1: no peers registered
+node-a-1  | 2026/11/24 05:46:37 req=5bf7a754f5541ba4 GET /v1/files/keep-a.txt -> 200 (172µs)
+node-a-1  | 2026/11/24 05:46:37 node=node-a shutdown requested
+node-a-1  | 2026/11/24 05:46:37 node=node-a stopped, http listener closed
+node-a-1  | 2026/11/24 05:46:37 node=node-a event bus closed: published=1 delivered=3 dropped=0
+node-a-1  | 2026/11/24 05:46:38 node=node-a peer seeds: [node-b:9090]
+node-a-1  | 2026/11/24 05:46:38 node=node-a storage ready: root=/data recovered=1 files
+node-a-1  | 2026/11/24 05:46:38 node=node-a state ready: 1 files in catalogue, 0 peers
+node-a-1  | 2026/11/24 05:46:38 node=node-a http=[::]:8080 ready (no authentication)
+node-a-1  | 2026/11/24 05:46:43 req=e3f6d8ce9bd0dad1 GET /healthz -> 200 (111µs)
+
+# After the restart: the body is the same fixture bytes, the catalogue
+# entry still carries SHA-256 62f1356c… from the upload, and re-uploading
+# the same name answers 200 (replaced).
+$ cd source && go run ./cmd/request -url http://127.0.0.1:8081/v1/files/keep-a.txt -expect 200
+HTTP 200
+Content-Type: application/octet-stream
+temperature=18.5
+[exit 0]
+$ curl -s http://127.0.0.1:8081/v1/files
+[{"name":"keep-a.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795499198}]
+
+$ cd source && go run ./cmd/request -url http://127.0.0.1:8081/v1/files/keep-a.txt -method PUT -file testdata/week7-content.txt -type application/octet-stream -header 'X-File-Size: 17' -header 'X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06' -expect 200
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"name":"keep-a.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795499206}
+[exit 0]
+
+# Container recreation: down removes the containers but keeps the named
+# volumes; up -d creates fresh containers, and the file is still there.
+# (down -v would delete the named volumes too; that is the deliberate,
+# separately documented reset, not part of this sequence.)
+$ docker compose down
+ Container cw2-lab-node-b-1 Stopping 
+ Container cw2-lab-node-a-1 Stopping 
+ Container cw2-lab-node-c-1 Stopping 
+ Container cw2-lab-node-b-1 Stopped 
+ Container cw2-lab-node-b-1 Removing 
+ Container cw2-lab-node-b-1 Removed 
+ Container cw2-lab-node-c-1 Stopped 
+ Container cw2-lab-node-c-1 Removing 
+ Container cw2-lab-node-c-1 Removed 
+ Container cw2-lab-node-a-1 Stopped 
+ Container cw2-lab-node-a-1 Removing 
+ Container cw2-lab-node-a-1 Removed 
+ Network cw2-lab_peers Removing 
+ Network cw2-lab_peers Removed 
+[exit 0]
+$ docker compose up -d
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Created 
+ Network cw2-lab_peers Created 
+ Container cw2-lab-node-c-1 Creating 
+ Container cw2-lab-node-b-1 Creating 
+ Container cw2-lab-node-a-1 Creating 
+ Container cw2-lab-node-c-1 Created 
+ Container cw2-lab-node-b-1 Created 
+ Container cw2-lab-node-a-1 Created 
+ Container cw2-lab-node-c-1 Starting 
+ Container cw2-lab-node-a-1 Starting 
+ Container cw2-lab-node-b-1 Starting 
+ Container cw2-lab-node-c-1 Started 
+ Container cw2-lab-node-a-1 Started 
+ Container cw2-lab-node-b-1 Started 
+[exit 0]
+
+$ docker compose logs --no-color node-a
+node-a-1  | 2026/11/24 05:46:47 node=node-a peer seeds: [node-b:9090]
+node-a-1  | 2026/11/24 05:46:47 node=node-a storage ready: root=/data recovered=1 files
+node-a-1  | 2026/11/24 05:46:47 node=node-a state ready: 1 files in catalogue, 0 peers
+node-a-1  | 2026/11/24 05:46:47 node=node-a http=[::]:8080 ready (no authentication)
+node-a-1  | 2026/11/24 05:46:52 req=b4309c2926d47bbd GET /healthz -> 200 (33µs)
+node-a-1  | 2026/11/24 05:46:57 req=f523463c96116b6a GET /healthz -> 200 (110µs)
+
+$ cd source && go run ./cmd/request -url http://127.0.0.1:8081/v1/files/keep-a.txt -expect 200
+HTTP 200
+Content-Type: application/octet-stream
+temperature=18.5
+[exit 0]
+
+# /data permissions: the node runs as the non-root user 65532 and owns its root
+$ docker compose exec node-a ls -la /data
+total 12
+drwxr-xr-x 2 65532 65532 4096 Nov 24 05:46 .
+drwxr-xr-x 1 root  root  4096 Nov 24 05:46 ..
+-rw------- 1 65532 65532   17 Nov 24 05:46 keep-a.txt
+[exit 0]
+
+$ docker compose down
+ Container cw2-lab-node-b-1 Stopping 
+ Container cw2-lab-node-c-1 Stopping 
+ Container cw2-lab-node-a-1 Stopping 
+ Container cw2-lab-node-a-1 Stopped 
+ Container cw2-lab-node-a-1 Removing 
+ Container cw2-lab-node-a-1 Removed 
+ Container cw2-lab-node-c-1 Stopped 
+ Container cw2-lab-node-c-1 Removing 
+ Container cw2-lab-node-c-1 Removed 
+ Container cw2-lab-node-b-1 Stopped 
+ Container cw2-lab-node-b-1 Removing 
+ Container cw2-lab-node-b-1 Removed 
+ Network cw2-lab_peers Removing 
+ Network cw2-lab_peers Removed 
+[exit 0]
+Tue Nov 24 06:46:58 WAT 2026
