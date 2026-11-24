@@ -1,0 +1,492 @@
+# Week 8 Docker setup: versions, config validation, deploycheck build and three nodes
+# (setup evidence: APP_PACKAGE is still the supplied ./cmd/deploycheck target)
+Tue Nov 24 05:44:19 WAT 2026
+
+$ docker version
+Client:
+ Version:           29.7.2
+ API version:       1.55
+ Go version:        go1.26.5
+ Git commit:        a7dcaa6
+ Built:             Wed Aug  5 18:27:50 2026
+ OS/Arch:           darwin/arm64
+ Context:           desktop-linux
+
+Server: Docker Desktop 4.88.1 (237512)
+ Engine:
+  Version:          29.7.2
+  API version:      1.55 (minimum version 1.40)
+  Go version:       go1.26.5
+  Git commit:       6a43e3d
+  Built:            Wed Aug  5 18:28:35 2026
+  OS/Arch:          linux/arm64
+  Experimental:     false
+ containerd:
+  Version:          v2.3.3
+  GitCommit:        aad11006b869517fcd3009450b6f82da282e1a9b
+ runc:
+  Version:          1.4.3
+  GitCommit:        v1.4.3-0-gbb14dabe
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+
+$ docker compose version
+Docker Compose version v5.4.0
+
+# Toolchain note: the supplied Dockerfile pins GO_IMAGE=golang:1.27.3-bookworm,
+# and that pinned image is the recorded, tested Go version for this checkpoint.
+# The host suite (01-baseline, 02-scaffold-import) ran on go1.27.1. The
+# docker test and acceptance targets below run the whole suite on the image's
+# Go 1.27.3 as well, so the checkpoint result does not depend on the host
+# toolchain.
+
+$ docker compose config --quiet
+[exit 0]
+
+$ docker compose build
+ Image cw2-lab-node-a Building 
+ Image cw2-lab-node-b Building 
+ Image cw2-lab-node-c Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.78kB done
+#1 DONE 0.0s
+
+#2 [node-c internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.17kB 0.0s done
+#2 DONE 0.0s
+
+#3 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#3 ...
+
+#4 [node-a internal] load metadata for docker.io/library/debian:bookworm-slim
+#4 DONE 39.3s
+
+#3 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#3 DONE 39.9s
+
+#5 [node-c internal] load .dockerignore
+#5 transferring context: 114B 0.0s done
+#5 DONE 0.1s
+
+#6 [node-a build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 resolve docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 done
+#6 sha256:bc8d7053145982971b2c25138ba67b259d9a2df739a7a715d45ca6368c25c1e0 2.32kB / 2.32kB done
+#6 sha256:c12c6113d115cb6ef9bc6311b38c0ec08fd289fe9a7534956246b50860e61f9f 3.08kB / 3.08kB done
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 0B / 48.41MB 0.1s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 0B / 64.53MB 0.1s
+#6 sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 6.53kB / 6.53kB done
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 0B / 23.44MB 0.1s
+#6 ...
+
+#7 [node-a internal] load build context
+#7 transferring context: 355.18kB 0.1s done
+#7 DONE 0.1s
+
+#6 [node-a build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 2.10MB / 23.44MB 1.8s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 4.19MB / 23.44MB 4.7s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 3.15MB / 48.41MB 4.9s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 2.10MB / 64.53MB 5.1s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 6.29MB / 23.44MB 7.3s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 6.29MB / 48.41MB 8.7s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 6.29MB / 64.53MB 9.2s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 8.39MB / 23.44MB 9.8s
+#6 ...
+
+#8 [node-a runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+#8 resolve docker.io/library/debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc 0.0s done
+#8 sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc 5.65kB / 5.65kB done
+#8 sha256:ec8534cda2cb30f29f44f23e135297af7a1496f2990fd8e4e84aa36b081a757a 1.04kB / 1.04kB done
+#8 sha256:5b6c2c6cbc90b6085e3f9b3086110b1eccedb643374137bfdcd1d2f5c78f6cd1 468B / 468B done
+#8 ...
+
+#6 [node-a build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 10.49MB / 23.44MB 12.3s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 9.44MB / 48.41MB 12.7s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 10.49MB / 64.53MB 13.9s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 12.58MB / 23.44MB 14.3s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 12.58MB / 48.41MB 15.3s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 14.68MB / 23.44MB 15.8s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 14.68MB / 64.53MB 16.9s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 16.78MB / 23.44MB 17.2s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 15.73MB / 48.41MB 17.3s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 18.87MB / 23.44MB 18.3s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 18.87MB / 48.41MB 19.3s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 18.87MB / 64.53MB 19.4s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 20.97MB / 23.44MB 19.6s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 22.02MB / 48.41MB 20.7s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 23.44MB / 23.44MB 20.9s done
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 0B / 86.70MB 21.0s
+#6 sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 23.44MB / 23.44MB 20.9s done
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 23.07MB / 64.53MB 21.6s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 25.17MB / 48.41MB 22.1s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 28.31MB / 48.41MB 23.3s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 27.26MB / 64.53MB 24.0s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 31.46MB / 48.41MB 25.1s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 5.24MB / 86.70MB 25.3s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 31.46MB / 64.53MB 26.7s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 34.60MB / 48.41MB 26.9s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 10.49MB / 86.70MB 27.5s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 37.75MB / 48.41MB 28.5s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 35.65MB / 64.53MB 28.9s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 15.73MB / 86.70MB 29.4s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 40.89MB / 48.41MB 29.9s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 39.85MB / 64.53MB 30.5s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 44.04MB / 48.41MB 31.6s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 20.97MB / 86.70MB 31.9s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 47.19MB / 48.41MB 33.1s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 44.04MB / 64.53MB 33.1s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 26.21MB / 86.70MB 33.8s
+#6 sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 48.41MB / 48.41MB 33.7s done
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 0B / 67.72MB 33.9s
+#6 extracting sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 48.23MB / 64.53MB 35.6s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 31.46MB / 86.70MB 35.7s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 4.19MB / 67.72MB 36.3s
+#6 extracting sha256:f59e747f549eda321051637e213896378a19033924e1bfa7ae23a6572729c23c 2.4s done
+#6 extracting sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a
+#6 extracting sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 0.9s done
+#6 extracting sha256:92caadca69c9f4ea298e05129560a9ab38de70d82c9bf5ee3038f358be50d32a 0.9s done
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 36.70MB / 86.70MB 37.6s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 52.43MB / 64.53MB 37.8s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 8.39MB / 67.72MB 38.9s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 56.62MB / 64.53MB 39.1s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 41.94MB / 86.70MB 39.3s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 60.82MB / 64.53MB 41.2s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 47.19MB / 86.70MB 41.5s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 12.58MB / 67.72MB 41.5s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 64.53MB / 64.53MB 42.8s
+#6 sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 64.53MB / 64.53MB 42.8s done
+#6 extracting sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 0.1s
+#6 sha256:58d1bcf1fc2ce1b432b81e5a2712a118b5b523c7ce36e739767823f5daa788fa 0B / 126B 42.9s
+#6 sha256:58d1bcf1fc2ce1b432b81e5a2712a118b5b523c7ce36e739767823f5daa788fa 126B / 126B 43.1s done
+#6 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 0B / 32B 43.2s
+#6 sha256:58d1bcf1fc2ce1b432b81e5a2712a118b5b523c7ce36e739767823f5daa788fa 126B / 126B 43.1s done
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 52.43MB / 86.70MB 43.5s
+#6 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 32B / 32B 43.4s done
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 16.78MB / 67.72MB 44.1s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 57.67MB / 86.70MB 45.1s
+#6 extracting sha256:df8af2c9772ed715b222362477c9f5e5d8622bc2dddb9bd26cc8a32da4345de7 3.1s done
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 62.91MB / 86.70MB 46.4s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 20.97MB / 67.72MB 46.9s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 68.16MB / 86.70MB 48.4s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 25.17MB / 67.72MB 49.9s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 73.40MB / 86.70MB 50.2s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 78.64MB / 86.70MB 51.6s
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 83.89MB / 86.70MB 52.6s
+#6 ...
+
+#8 [node-c runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+#8 sha256:2d66c782e4847b8495b17a4b86be1159aa13d140fe4fd17cb1d536953d5114c6 28.14MB / 28.14MB 51.3s done
+#8 extracting sha256:2d66c782e4847b8495b17a4b86be1159aa13d140fe4fd17cb1d536953d5114c6 1.3s done
+#8 DONE 52.8s
+
+#6 [node-a build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 ...
+
+#9 [node-a runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#9 DONE 0.6s
+
+#6 [node-a build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 86.70MB / 86.70MB 53.0s done
+#6 extracting sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 0.3s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 29.36MB / 67.72MB 53.5s
+#6 extracting sha256:b7c4afc85e092aa176eb37f4123baf0e3706eb3f05d1d3a8e59297c217942609 2.3s done
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 33.55MB / 67.72MB 56.9s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 37.75MB / 67.72MB 58.5s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 41.94MB / 67.72MB 59.8s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 46.14MB / 67.72MB 60.8s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 50.33MB / 67.72MB 61.5s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 54.53MB / 67.72MB 62.6s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 58.72MB / 67.72MB 63.6s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 62.91MB / 67.72MB 64.6s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 67.11MB / 67.72MB 65.7s
+#6 sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 67.72MB / 67.72MB 65.9s done
+#6 extracting sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 0.1s
+#6 extracting sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 5.2s
+#6 extracting sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 6.7s done
+#6 extracting sha256:e2e7dba5c30798b9d70d746d9fb1606b744e5c3baa8015b51dad60cea99c045b 6.7s done
+#6 extracting sha256:58d1bcf1fc2ce1b432b81e5a2712a118b5b523c7ce36e739767823f5daa788fa
+#6 extracting sha256:58d1bcf1fc2ce1b432b81e5a2712a118b5b523c7ce36e739767823f5daa788fa done
+#6 extracting sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 done
+#6 DONE 73.1s
+
+#10 [node-c build 2/7] WORKDIR /src
+#10 DONE 0.4s
+
+#11 [node-a build 3/7] COPY source/go.mod source/go.sum ./
+#11 DONE 0.0s
+
+#12 [node-c build 4/7] RUN go mod download
+#12 DONE 9.0s
+
+#13 [node-a build 5/7] COPY source/ ./
+#13 DONE 0.0s
+
+#14 [node-a build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/deploycheck
+#14 DONE 5.0s
+
+#15 [node-c build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#15 DONE 0.5s
+
+#16 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#16 DONE 0.0s
+
+#17 [node-a runtime 4/5] COPY --from=build /out/probe /app/probe
+#17 DONE 0.0s
+
+#18 [node-b runtime 5/5] WORKDIR /app
+#18 DONE 0.0s
+
+#19 [node-b] exporting to image
+#19 exporting layers 0.0s done
+#19 writing image sha256:f1cb16dddf6189f20c6ce1e9df23d91f364eff910ac9caf1207a28a24d49756e done
+#19 naming to docker.io/library/cw2-lab-node-b done
+#19 DONE 0.1s
+
+#20 [node-a] exporting to image
+#20 exporting layers 0.0s done
+#20 writing image sha256:ef66b4337136f05dfa2d89138bb2d1d2a537f1d2c456ee7dc6c1981f23b0b0db done
+#20 naming to docker.io/library/cw2-lab-node-a 0.0s done
+#20 DONE 0.1s
+
+#21 [node-c] exporting to image
+#21 exporting layers 0.0s done
+#21 writing image sha256:b19f6304f8212a4d90569c47af31038ccded0f3216920c37c21dbb6390a40c2a done
+#21 naming to docker.io/library/cw2-lab-node-c 0.0s done
+#21 DONE 0.1s
+
+#22 [node-b] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-a] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-c] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-lab-node-c Built 
+ Image cw2-lab-node-a Built 
+ Image cw2-lab-node-b Built 
+[exit 0]
+
+$ docker compose up -d
+ Volume cw2-lab_data-b Creating 
+ Volume cw2-lab_data-c Creating 
+ Network cw2-lab_peers Creating 
+ Volume cw2-lab_data-a Creating 
+ Volume cw2-lab_data-b Creating 
+ Network cw2-lab_peers Creating 
+ Volume cw2-lab_data-a Creating 
+ Volume cw2-lab_data-c Creating 
+ Volume cw2-lab_data-b Created 
+ Volume cw2-lab_data-b Created 
+ Volume cw2-lab_data-c Created 
+ Volume cw2-lab_data-c Created 
+ Volume cw2-lab_data-a Created 
+ Volume cw2-lab_data-a Created 
+ Network cw2-lab_peers Created 
+ Network cw2-lab_peers Created 
+ Container cw2-lab-node-c-1 Creating 
+ Container cw2-lab-node-b-1 Creating 
+ Container cw2-lab-node-a-1 Creating 
+ Container cw2-lab-node-b-1 Created 
+ Container cw2-lab-node-a-1 Created 
+ Container cw2-lab-node-c-1 Created 
+ Container cw2-lab-node-a-1 Starting 
+ Container cw2-lab-node-b-1 Starting 
+ Container cw2-lab-node-c-1 Starting 
+ Container cw2-lab-node-c-1 Started 
+ Container cw2-lab-node-a-1 Started 
+ Container cw2-lab-node-b-1 Started 
+[exit 0]
+
+$ docker compose ps
+NAME               IMAGE            COMMAND       SERVICE   CREATED          STATUS                    PORTS
+cw2-lab-node-a-1   cw2-lab-node-a   "/app/node"   node-a    21 seconds ago   Up 20 seconds (healthy)   127.0.0.1:8081->8080/tcp
+cw2-lab-node-b-1   cw2-lab-node-b   "/app/node"   node-b    21 seconds ago   Up 20 seconds (healthy)   127.0.0.1:8082->8080/tcp
+cw2-lab-node-c-1   cw2-lab-node-c   "/app/node"   node-c    21 seconds ago   Up 20 seconds (healthy)   127.0.0.1:8083->8080/tcp
+
+$ curl -s http://127.0.0.1:8081/healthz
+{"assessment_ready":false,"mode":"deployment-scaffold-only","node_id":"node-a","status":"ok"}
+
+$ curl -s http://127.0.0.1:8082/healthz
+{"assessment_ready":false,"mode":"deployment-scaffold-only","node_id":"node-b","status":"ok"}
+
+$ curl -s http://127.0.0.1:8083/healthz
+{"assessment_ready":false,"mode":"deployment-scaffold-only","node_id":"node-c","status":"ok"}
+
+
+$ docker compose logs --no-color 2>&1 | tail -20
+node-a-1  | 2026/11/24 04:46:30 node=node-a mode=deployment-scaffold-only address=0.0.0.0:8080
+node-b-1  | 2026/11/24 04:46:30 node=node-b mode=deployment-scaffold-only address=0.0.0.0:8080
+node-c-1  | 2026/11/24 04:46:30 node=node-c mode=deployment-scaffold-only address=0.0.0.0:8080
+
+$ docker compose down
+ Container cw2-lab-node-a-1 Stopping 
+ Container cw2-lab-node-c-1 Stopping 
+ Container cw2-lab-node-b-1 Stopping 
+ Container cw2-lab-node-a-1 Stopped 
+ Container cw2-lab-node-a-1 Removing 
+ Container cw2-lab-node-a-1 Removed 
+ Container cw2-lab-node-b-1 Stopped 
+ Container cw2-lab-node-b-1 Removing 
+ Container cw2-lab-node-b-1 Removed 
+ Container cw2-lab-node-c-1 Stopped 
+ Container cw2-lab-node-c-1 Removing 
+ Container cw2-lab-node-c-1 Removed 
+ Network cw2-lab_peers Removing 
+ Network cw2-lab_peers Removed 
+[exit 0]
+Tue Nov 24 05:46:51 WAT 2026
+
+## Docker test and acceptance targets (Task 8.3), a later sitting
+Tue Nov 24 06:06:49 WAT 2026
+# Both targets re-run with --no-cache --progress=plain so the test
+# runs themselves appear: a cached repeat shows every step as CACHED and
+# proves nothing. The test target runs the ordinary regression/smoke
+# suite under the race detector on the image's Go; the acceptance
+# target additionally enables the assessed feature tests.
+
+$ docker build --no-cache --progress=plain --target test .
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.17kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#2 DONE 1.7s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 114B 0.0s done
+#3 DONE 0.0s
+
+#4 [build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#4 DONE 0.0s
+
+#5 [build 2/7] WORKDIR /src
+#5 CACHED
+
+#6 [internal] load build context
+#6 transferring context: 12.63kB 0.0s done
+#6 DONE 0.0s
+
+#7 [build 3/7] COPY source/go.mod source/go.sum ./
+#7 DONE 0.0s
+
+#8 [build 4/7] RUN go mod download
+#8 DONE 7.8s
+
+#9 [build 5/7] COPY source/ ./
+#9 DONE 0.0s
+
+#10 [build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/deploycheck
+#10 DONE 5.3s
+
+#11 [build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#11 DONE 0.5s
+
+#12 [test 1/1] RUN CGO_ENABLED=1 go test -race ./... -count=1 -timeout 60s
+#12 11.69 ?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+#12 11.69 ?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+#12 11.69 ?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+#12 11.69 ?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+#12 20.37 ok  	example.edu/6cc545/cw1/cmd/node	8.086s
+#12 20.37 ?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+#12 20.37 ?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+#12 20.37 ?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+#12 20.37 ok  	example.edu/6cc545/cw1/examples/firstfunction	1.017s
+#12 20.37 ?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/app	6.256s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/config	1.012s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/events	1.146s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/httpapi	1.210s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/ipc	2.647s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/model	1.011s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/rpcfiles	1.140s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/state	1.022s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/storage	5.821s
+#12 20.37 ok  	example.edu/6cc545/cw1/internal/strictjson	1.015s
+#12 DONE 20.6s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 1.4s done
+#13 writing image sha256:e4f8f8a79e24fe7de7f33a6312d6ffdf0c5991f1ce628fda1e51caf746e27c93 done
+#13 DONE 1.4s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/krqjlsqhbq5wgqzmjqlsvd2h3
+[exit 0]
+
+$ docker build --no-cache --progress=plain --target acceptance .
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.17kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#2 DONE 0.9s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 114B 0.0s done
+#3 DONE 0.0s
+
+#4 [build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#4 DONE 0.0s
+
+#5 [build 2/7] WORKDIR /src
+#5 CACHED
+
+#6 [internal] load build context
+#6 transferring context: 8.84kB 0.0s done
+#6 DONE 0.0s
+
+#7 [build 3/7] COPY source/go.mod source/go.sum ./
+#7 DONE 0.0s
+
+#8 [build 4/7] RUN go mod download
+#8 DONE 8.1s
+
+#9 [build 5/7] COPY source/ ./
+#9 DONE 0.0s
+
+#10 [build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/deploycheck
+#10 DONE 4.6s
+
+#11 [build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#11 DONE 0.4s
+
+#12 [acceptance 1/1] RUN CGO_ENABLED=1 go test -race -tags acceptance ./... -count=1 -timeout 120s
+#12 11.11 ?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+#12 11.11 ?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+#12 11.11 ?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+#12 11.11 ?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+#12 19.96 ok  	example.edu/6cc545/cw1/cmd/node	8.229s
+#12 19.96 ?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+#12 19.96 ?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+#12 19.96 ?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+#12 19.96 ok  	example.edu/6cc545/cw1/examples/firstfunction	1.013s
+#12 19.96 ?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/app	6.135s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/config	1.032s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/events	1.162s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/httpapi	1.205s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/ipc	2.646s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/model	1.030s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/rpcfiles	1.158s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/state	1.041s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/storage	5.822s
+#12 19.96 ok  	example.edu/6cc545/cw1/internal/strictjson	1.027s
+#12 DONE 20.1s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 1.8s done
+#13 writing image sha256:0ec1004e2063d92a464d6da23f6fed7c2e94ede23ed480d1896117410206c4df done
+#13 DONE 1.8s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/hkgq8jqsthnyt7hpd6mnwdaur
+[exit 0]
+Tue Nov 24 06:08:03 WAT 2026
