@@ -1,0 +1,208 @@
+# Week 8 real-node deployment: APP_PACKAGE switched to ./cmd/node
+# (one complete session, unedited; every command keeps its full output)
+Tue Nov 24 06:08:32 WAT 2026
+
+$ cat .env
+GO_IMAGE=golang:1.27.3-bookworm
+APP_PACKAGE=./cmd/node
+# (.env is gitignored: this transcript is the record of the active target)
+
+$ docker compose config --quiet
+[exit 0]
+
+$ docker compose build
+ Image cw2-node:week08 Building 
+ Image cw2-node:week08 Building 
+ Image cw2-node:week08 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.76kB done
+#1 DONE 0.0s
+
+#2 [node-a internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.17kB done
+#2 DONE 0.0s
+
+#3 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#3 DONE 0.8s
+
+#4 [node-a internal] load metadata for docker.io/library/debian:bookworm-slim
+#4 DONE 1.5s
+
+#5 [node-b internal] load .dockerignore
+#5 transferring context: 114B done
+#5 DONE 0.0s
+
+#6 [node-a runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+#6 DONE 0.0s
+
+#7 [node-a build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#7 DONE 0.0s
+
+#8 [node-b internal] load build context
+#8 transferring context: 8.84kB 0.0s done
+#8 DONE 0.0s
+
+#9 [node-a build 2/7] WORKDIR /src
+#9 CACHED
+
+#10 [node-a build 3/7] COPY source/go.mod source/go.sum ./
+#10 CACHED
+
+#11 [node-a build 4/7] RUN go mod download
+#11 CACHED
+
+#12 [node-a build 5/7] COPY source/ ./
+#12 CACHED
+
+#13 [node-a build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#13 DONE 7.4s
+
+#14 [node-b build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#14 DONE 0.4s
+
+#15 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#15 CACHED
+
+#16 [node-a runtime 3/5] COPY --from=build /out/node /app/node
+#16 DONE 0.0s
+
+#17 [node-b runtime 4/5] COPY --from=build /out/probe /app/probe
+#17 DONE 0.0s
+
+#18 [node-c runtime 5/5] WORKDIR /app
+#18 DONE 0.0s
+
+#19 [node-a] exporting to image
+#19 exporting layers 0.0s done
+#19 writing image sha256:a86caf09305630b1825eabec4064360903441c5ef39c1aaf87301466632e95dd done
+#19 naming to docker.io/library/cw2-node:week08 done
+#19 DONE 0.1s
+
+#20 [node-c] exporting to image
+#20 exporting layers 0.0s done
+#20 writing image sha256:527c682f26625e12077760601405f02e8df3edb7fd456fe3d87320ee6480f9e9 done
+#20 naming to docker.io/library/cw2-node:week08 done
+#20 DONE 0.1s
+
+#21 [node-b] exporting to image
+#21 exporting layers 0.0s done
+#21 writing image sha256:d8e7272ba603917f4e41a22e4740e11b5d9ee1bd725960e9916836ab25e76560 done
+#21 naming to docker.io/library/cw2-node:week08 done
+#21 DONE 0.1s
+
+#22 [node-b] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-a] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-c] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-node:week08 Built 
+ Image cw2-node:week08 Built 
+ Image cw2-node:week08 Built 
+[exit 0]
+
+$ docker inspect -f "{{.Id}}" cw2-node:week08   # the image ID (local build, not pushed)
+sha256:a86caf09305630b1825eabec4064360903441c5ef39c1aaf87301466632e95dd
+
+$ docker compose up -d
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Created 
+ Network cw2-lab_peers Created 
+ Container cw2-lab-node-a-1 Creating 
+ Container cw2-lab-node-c-1 Creating 
+ Container cw2-lab-node-b-1 Creating 
+ Container cw2-lab-node-a-1 Created 
+ Container cw2-lab-node-b-1 Created 
+ Container cw2-lab-node-c-1 Created 
+ Container cw2-lab-node-a-1 Starting 
+ Container cw2-lab-node-b-1 Starting 
+ Container cw2-lab-node-c-1 Starting 
+ Container cw2-lab-node-b-1 Started 
+ Container cw2-lab-node-c-1 Started 
+ Container cw2-lab-node-a-1 Started 
+[exit 0]
+
+$ docker compose ps
+NAME               IMAGE             COMMAND       SERVICE   CREATED          STATUS                    PORTS
+cw2-lab-node-a-1   cw2-node:week08   "/app/node"   node-a    16 seconds ago   Up 15 seconds (healthy)   127.0.0.1:8081->8080/tcp
+cw2-lab-node-b-1   cw2-node:week08   "/app/node"   node-b    16 seconds ago   Up 15 seconds (healthy)   127.0.0.1:8082->8080/tcp
+cw2-lab-node-c-1   cw2-node:week08   "/app/node"   node-c    16 seconds ago   Up 15 seconds (healthy)   127.0.0.1:8083->8080/tcp
+
+# cmd/probe against every node, health then readiness (run from source/)
+$ go run ./cmd/probe -url http://127.0.0.1:8081/healthz
+[exit 0]
+$ go run ./cmd/probe -url http://127.0.0.1:8081/readyz
+[exit 0]
+$ go run ./cmd/probe -url http://127.0.0.1:8082/healthz
+[exit 0]
+$ go run ./cmd/probe -url http://127.0.0.1:8082/readyz
+[exit 0]
+$ go run ./cmd/probe -url http://127.0.0.1:8083/healthz
+[exit 0]
+$ go run ./cmd/probe -url http://127.0.0.1:8083/readyz
+[exit 0]
+
+$ curl -s http://127.0.0.1:8081/healthz
+{"node_id":"node-a","status":"ok"}
+
+$ curl -s http://127.0.0.1:8082/healthz
+{"node_id":"node-b","status":"ok"}
+
+$ curl -s http://127.0.0.1:8083/healthz
+{"node_id":"node-c","status":"ok"}
+
+
+$ docker compose logs --no-color node-a
+node-a-1  | 2026/11/24 05:08:43 node=node-a peer seeds: [node-b:9090]
+node-a-1  | 2026/11/24 05:08:43 node=node-a storage ready: root=/data recovered=0 files
+node-a-1  | 2026/11/24 05:08:43 node=node-a state ready: 0 files in catalogue, 0 peers
+node-a-1  | 2026/11/24 05:08:43 node=node-a http=[::]:8080 ready (no authentication)
+node-a-1  | 2026/11/24 05:08:48 req=8049824a6e1bcbd1 GET /healthz -> 200 (75µs)
+node-a-1  | 2026/11/24 05:08:53 req=4166dc6c85bb27de GET /healthz -> 200 (24µs)
+node-a-1  | 2026/11/24 05:08:58 req=1d08a7e53c4a03a9 GET /healthz -> 200 (8µs)
+node-a-1  | 2026/11/24 05:08:58 req=c395053c87051648 GET /healthz -> 200 (60µs)
+node-a-1  | 2026/11/24 05:08:58 req=8472b7b11abc7daa GET /readyz -> 200 (28µs)
+node-a-1  | 2026/11/24 05:08:59 req=7bd9a5d7e2e6f64f GET /healthz -> 200 (21µs)
+$ docker compose logs --no-color node-b
+node-b-1  | 2026/11/24 05:08:43 node=node-b peer seeds: [node-c:9090]
+node-b-1  | 2026/11/24 05:08:43 node=node-b storage ready: root=/data recovered=0 files
+node-b-1  | 2026/11/24 05:08:43 node=node-b state ready: 0 files in catalogue, 0 peers
+node-b-1  | 2026/11/24 05:08:43 node=node-b http=[::]:8080 ready (no authentication)
+node-b-1  | 2026/11/24 05:08:48 req=e83831c4fde2bbe5 GET /healthz -> 200 (85µs)
+node-b-1  | 2026/11/24 05:08:53 req=bde8561138b10660 GET /healthz -> 200 (76µs)
+node-b-1  | 2026/11/24 05:08:58 req=62f0ea24d9eff5d9 GET /healthz -> 200 (39µs)
+node-b-1  | 2026/11/24 05:08:58 req=e75773779d7360ca GET /healthz -> 200 (61µs)
+node-b-1  | 2026/11/24 05:08:59 req=a7c54fd2a8c8e7a7 GET /readyz -> 200 (22µs)
+node-b-1  | 2026/11/24 05:08:59 req=f543f1d3d537cc70 GET /healthz -> 200 (12µs)
+$ docker compose logs --no-color node-c
+node-c-1  | 2026/11/24 05:08:43 node=node-c peer seeds: [node-a:9090]
+node-c-1  | 2026/11/24 05:08:43 node=node-c storage ready: root=/data recovered=0 files
+node-c-1  | 2026/11/24 05:08:43 node=node-c state ready: 0 files in catalogue, 0 peers
+node-c-1  | 2026/11/24 05:08:43 node=node-c http=[::]:8080 ready (no authentication)
+node-c-1  | 2026/11/24 05:08:48 req=5625df79ea5cc346 GET /healthz -> 200 (57µs)
+node-c-1  | 2026/11/24 05:08:53 req=5c27b034b423bfc4 GET /healthz -> 200 (56µs)
+node-c-1  | 2026/11/24 05:08:58 req=39609c1c987441f8 GET /healthz -> 200 (55µs)
+node-c-1  | 2026/11/24 05:08:59 req=fd69a5f04900d122 GET /healthz -> 200 (49µs)
+node-c-1  | 2026/11/24 05:08:59 req=58237bf62231996b GET /readyz -> 200 (25µs)
+node-c-1  | 2026/11/24 05:08:59 req=9e897114bbb0320c GET /healthz -> 200 (7µs)
+
+$ docker compose down
+ Container cw2-lab-node-a-1 Stopping 
+ Container cw2-lab-node-b-1 Stopping 
+ Container cw2-lab-node-c-1 Stopping 
+ Container cw2-lab-node-c-1 Stopped 
+ Container cw2-lab-node-c-1 Removing 
+ Container cw2-lab-node-c-1 Removed 
+ Container cw2-lab-node-b-1 Stopped 
+ Container cw2-lab-node-b-1 Removing 
+ Container cw2-lab-node-b-1 Removed 
+ Container cw2-lab-node-a-1 Stopped 
+ Container cw2-lab-node-a-1 Removing 
+ Container cw2-lab-node-a-1 Removed 
+ Network cw2-lab_peers Removing 
+ Network cw2-lab_peers Removed 
+[exit 0]
+Tue Nov 24 06:08:59 WAT 2026
