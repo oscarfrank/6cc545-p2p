@@ -1,0 +1,58 @@
+# Week 9 baseline: the week08 checkpoint, before any Week 9 change
+Tue Nov 24 10:21:17 WAT 2026
+HEAD: 75ad0688b9fc49beaefd78dbd7a2301d9844ced6
+week08 tag: 75ad0688b9fc49beaefd78dbd7a2301d9844ced6
+
+$ go version
+go version go1.27.1 darwin/arm64
+
+$ cd source && go build ./...
+[exit 0]
+
+$ go vet ./...
+[exit 0]
+
+$ go test ./... -count=1
+ok  	example.edu/6cc545/cw1/cmd/node	8.669s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	3.938s
+ok  	example.edu/6cc545/cw1/internal/app	12.523s
+ok  	example.edu/6cc545/cw1/internal/config	8.118s
+ok  	example.edu/6cc545/cw1/internal/events	7.475s
+ok  	example.edu/6cc545/cw1/internal/httpapi	7.712s
+ok  	example.edu/6cc545/cw1/internal/ipc	9.255s
+ok  	example.edu/6cc545/cw1/internal/model	7.967s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	8.475s
+ok  	example.edu/6cc545/cw1/internal/state	7.829s
+ok  	example.edu/6cc545/cw1/internal/storage	5.726s
+ok  	example.edu/6cc545/cw1/internal/strictjson	1.655s
+[exit 0]
+
+$ go test -tags acceptance ./... -count=1 -timeout 60s
+ok  	example.edu/6cc545/cw1/cmd/node	8.017s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.552s
+ok  	example.edu/6cc545/cw1/internal/app	10.994s
+ok  	example.edu/6cc545/cw1/internal/config	1.633s
+ok  	example.edu/6cc545/cw1/internal/events	1.221s
+ok  	example.edu/6cc545/cw1/internal/httpapi	6.667s
+ok  	example.edu/6cc545/cw1/internal/ipc	4.260s
+ok  	example.edu/6cc545/cw1/internal/model	4.817s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	3.994s
+ok  	example.edu/6cc545/cw1/internal/state	5.279s
+ok  	example.edu/6cc545/cw1/internal/storage	7.361s
+ok  	example.edu/6cc545/cw1/internal/strictjson	6.135s
+[exit 0]
+
+$ go test -race -tags acceptance ./... -count=1 -timeout 120s
+ok  	example.edu/6cc545/cw1/cmd/node	9.295s
+ok  	example.edu/6cc545/cw1/examples/firstfunction	2.961s
+ok  	example.edu/6cc545/cw1/internal/app	10.403s
+ok  	example.edu/6cc545/cw1/internal/config	5.666s
+ok  	example.edu/6cc545/cw1/internal/events	4.925s
+ok  	example.edu/6cc545/cw1/internal/httpapi	6.347s
+ok  	example.edu/6cc545/cw1/internal/ipc	8.642s
+ok  	example.edu/6cc545/cw1/internal/model	3.391s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	2.069s
+ok  	example.edu/6cc545/cw1/internal/state	6.676s
+ok  	example.edu/6cc545/cw1/internal/storage	8.029s
+ok  	example.edu/6cc545/cw1/internal/strictjson	5.674s
+[exit 0]

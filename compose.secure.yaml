@@ -1,0 +1,100 @@
+# Standalone secure configuration; do NOT combine with the cleartext Compose file.
+# Run: docker compose -f compose.secure.yaml up --build -d
+# Student cmd/node must consume these variables, use TLS, and enforce JWT/mTLS.
+name: cw2-secure
+x-node: &node
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      GO_IMAGE: ${GO_IMAGE:-golang:1.27.3-bookworm}
+      APP_PACKAGE: ./cmd/node
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  networks: [peers]
+  healthcheck:
+    test: [CMD, /app/probe, -url, 'https://localhost:8443/healthz', -ca, /run/secrets/ca.crt]
+    interval: 5s
+    timeout: 3s
+    retries: 6
+    start_period: 5s
+  stop_grace_period: 10s
+  restart: 'no'
+x-env: &env
+  HTTP_ADDR: 0.0.0.0:8443
+  GRPC_ADDR: 0.0.0.0:9443
+  PEER_HTTP_ADDR: 0.0.0.0:9444
+  DATA_DIR: /data
+  TLS_CERT_FILE: /run/secrets/server.crt
+  TLS_KEY_FILE: /run/secrets/server.key
+  CA_FILE: /run/secrets/ca.crt
+  JWT_KEY_FILE: /run/secrets/jwt.key
+  JWT_ISSUER: cw2-lab
+  JWT_AUDIENCE: cw2-api
+  SECURITY_MODE: required
+services:
+  node-a:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: node-a
+      HTTP_ADVERTISE: https://node-a:8443
+      GRPC_ADVERTISE: node-a:9443
+      PEER_HTTP_ADVERTISE: https://node-a:9444
+      PEER_SEEDS: https://node-b:9444
+    ports: ['127.0.0.1:8441:8443']
+    volumes: [data-a:/data]
+    secrets:
+      - {source: ca, target: ca.crt}
+      - {source: jwt, target: jwt.key}
+      - {source: a-cert, target: server.crt}
+      - {source: a-key, target: server.key}
+  node-b:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: node-b
+      HTTP_ADVERTISE: https://node-b:8443
+      GRPC_ADVERTISE: node-b:9443
+      PEER_HTTP_ADVERTISE: https://node-b:9444
+      PEER_SEEDS: https://node-c:9444
+    ports: ['127.0.0.1:8442:8443']
+    volumes: [data-b:/data]
+    secrets:
+      - {source: ca, target: ca.crt}
+      - {source: jwt, target: jwt.key}
+      - {source: b-cert, target: server.crt}
+      - {source: b-key, target: server.key}
+  node-c:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: node-c
+      HTTP_ADVERTISE: https://node-c:8443
+      GRPC_ADVERTISE: node-c:9443
+      PEER_HTTP_ADVERTISE: https://node-c:9444
+      PEER_SEEDS: https://node-a:9444
+    ports: ['127.0.0.1:8443:8443']
+    volumes: [data-c:/data]
+    secrets:
+      - {source: ca, target: ca.crt}
+      - {source: jwt, target: jwt.key}
+      - {source: c-cert, target: server.crt}
+      - {source: c-key, target: server.key}
+networks:
+  peers:
+    driver: bridge
+volumes:
+  data-a:
+  data-b:
+  data-c:
+secrets:
+  ca: {file: ./secrets/ca.crt}
+  jwt: {file: ./secrets/jwt.key}
+  a-cert: {file: ./secrets/node-a/server.crt}
+  a-key: {file: ./secrets/node-a/server.key}
+  b-cert: {file: ./secrets/node-b/server.crt}
+  b-key: {file: ./secrets/node-b/server.key}
+  c-cert: {file: ./secrets/node-c/server.crt}
+  c-key: {file: ./secrets/node-c/server.key}

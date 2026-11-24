@@ -1,0 +1,61 @@
+# Week 9 scaffold import: security package, generators, secure compose, jwt/v5
+# Captured by a script: each command runs from the repo root in its own subshell.
+Tue Nov 24 10:47:30 WAT 2026
+HEAD: 75ad0688b9fc49beaefd78dbd7a2301d9844ced6
+
+# Imported: internal/security/{tls,jwt,context,smoke_test,jwt_contract_test,tls_contract_test}.go,
+#   cmd/devcert (+test), cmd/devtoken, DEPENDENCIES_CW2.md, the check-cw2 scripts
+#   (add ./internal/security), compose.secure.yaml at the root.
+
+# Dependency per DEPENDENCIES_CW2.md:
+$ cd source && go get github.com/golang-jwt/jwt/v5@v5.3.1 && go mod tidy && go mod verify
+go: added github.com/golang-jwt/jwt/v5 v5.3.1
+all modules verified
+
+$ cd source && go test ./internal/events ./internal/storage ./internal/security -count=1
+ok  	example.edu/6cc545/cw1/internal/events	0.907s
+ok  	example.edu/6cc545/cw1/internal/storage	3.158s
+ok  	example.edu/6cc545/cw1/internal/security	2.421s
+[exit 0]
+
+$ cd source && go test ./... -count=1
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	0.471s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/node	6.308s
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.144s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	8.047s
+ok  	example.edu/6cc545/cw1/internal/config	2.103s
+ok  	example.edu/6cc545/cw1/internal/events	1.743s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.493s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.381s
+ok  	example.edu/6cc545/cw1/internal/model	4.270s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.916s
+ok  	example.edu/6cc545/cw1/internal/security	5.191s
+ok  	example.edu/6cc545/cw1/internal/state	4.578s
+ok  	example.edu/6cc545/cw1/internal/storage	7.416s
+ok  	example.edu/6cc545/cw1/internal/strictjson	6.532s
+[exit 0]
+
+$ cd source && go test -tags acceptance ./internal/security -count=1 -timeout 30s
+--- FAIL: TestValidRoles (0.00s)
+    jwt_contract_test.go:37: valid role reader: TODO W09: security control not implemented
+--- FAIL: TestJWTRejections (0.00s)
+    jwt_contract_test.go:64: reader write permission: TODO W09: security control not implemented
+--- FAIL: TestMiddleware (0.00s)
+    jwt_contract_test.go:80: reader got 401 called=false
+--- FAIL: TestVerifiedClaimsReachHandler (0.00s)
+    jwt_contract_test.go:110: valid request 401
+--- FAIL: TestMutualTLSIdentityAndNegativePaths (0.00s)
+    tls_contract_test.go:64: TODO W09: security control not implemented
+FAIL
+FAIL	example.edu/6cc545/cw1/internal/security	0.632s
+FAIL
+[exit 1]
