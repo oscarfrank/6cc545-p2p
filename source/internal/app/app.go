@@ -55,7 +55,20 @@ func Run(ctx context.Context, c config.Config) error {
 	}
 	// WithRequestID wraps the gate, not the other way round, so the 503s
 	// during startup are logged with request IDs like any other response.
-	srv := &http.Server{Handler: httpapi.WithRequestID(gate(mux)), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
+	// Week 9: token authentication for every route except health. The key
+	// file's presence is the deliberate switch: local teaching mode runs
+	// without it, the secure deployment sets JWT_KEY_FILE. Material is
+	// read here, so a missing or short key stops startup.
+	var handler http.Handler = gate(mux)
+	if c.JWTKeyFile != "" {
+		v, err := buildValidator(c)
+		if err != nil {
+			return err
+		}
+		handler = gate(tokenGate(v, mux))
+		log.Printf("node=%s token authentication on (issuer=%s audience=%s)", c.ID, c.JWTIssuer, c.JWTAudience)
+	}
+	srv := &http.Server{Handler: httpapi.WithRequestID(handler), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()
 	stop, err := Wire(ctx, c, mux)

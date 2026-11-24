@@ -82,6 +82,39 @@ func TestSeedsAndAdvertiseDoNotWidenListenPolicy(t *testing.T) {
 	}
 }
 
+func TestJWTConfiguration(t *testing.T) {
+	t.Setenv("JWT_KEY_FILE", "/tmp/jwt.key")
+	c, err := Parse([]string{}, os.Stderr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.JWTKeyFile != "/tmp/jwt.key" {
+		t.Fatalf("JWT_KEY_FILE not applied: %q", c.JWTKeyFile)
+	}
+	// Teaching defaults, matching devtoken.
+	if c.JWTIssuer != "cw2-lab" || c.JWTAudience != "cw2-api" {
+		t.Fatalf("issuer/audience defaults: %q %q", c.JWTIssuer, c.JWTAudience)
+	}
+	// Explicit values win over the defaults.
+	c2, err := Parse([]string{"-jwt-issuer", "other", "-jwt-audience", "else"}, os.Stderr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c2.JWTIssuer != "other" || c2.JWTAudience != "else" {
+		t.Fatalf("flags did not win: %q %q", c2.JWTIssuer, c2.JWTAudience)
+	}
+	// Environment beats the default too.
+	t.Setenv("JWT_ISSUER", "env-iss")
+	t.Setenv("JWT_AUDIENCE", "env-aud")
+	c3, err := Parse([]string{}, os.Stderr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c3.JWTIssuer != "env-iss" || c3.JWTAudience != "env-aud" {
+		t.Fatalf("environment did not win: %q %q", c3.JWTIssuer, c3.JWTAudience)
+	}
+}
+
 func TestPeerSeedsParsing(t *testing.T) {
 	t.Setenv("PEER_SEEDS", "node-b:9090, node-c:9090,,")
 	c, err := Parse([]string{}, os.Stderr)

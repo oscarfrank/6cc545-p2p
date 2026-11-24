@@ -37,6 +37,14 @@ type Config struct {
 	// mode may bind non-loopback listeners (HTTP_ADDR=0.0.0.0:8080 is
 	// normal there) but never widens the advertise rules.
 	Container bool
+
+	// Week 9: token authentication. A non-empty JWTKeyFile turns the
+	// token gate on for every route except health; the key file's bytes
+	// are used exactly as read, never trimmed. Issuer and audience have
+	// the teaching defaults from devtoken.
+	JWTKeyFile  string
+	JWTIssuer   string
+	JWTAudience string
 }
 
 // Parse is provided infrastructure; students implement Validate.
@@ -59,6 +67,9 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	f.StringVar(&c.HTTPAdvertise, "http-advertise", "", "Week 8: advertised HTTP origin peers dial, e.g. http://node-a:8080")
 	f.StringVar(&c.GRPCAdvertise, "grpc-advertise", "", "Week 8: advertised gRPC address peers dial, e.g. node-a:9090")
 	f.StringVar(&seeds, "peer-seeds", "", "Week 8: comma-separated bootstrap peer gRPC addresses")
+	f.StringVar(&c.JWTKeyFile, "jwt-key-file", "", "Week 9: JWT signing key file; empty disables token authentication")
+	f.StringVar(&c.JWTIssuer, "jwt-issuer", "", "Week 9: expected token issuer (default cw2-lab)")
+	f.StringVar(&c.JWTAudience, "jwt-audience", "", "Week 9: expected token audience (default cw2-api)")
 	if err := f.Parse(args); err != nil {
 		return c, err
 	}
@@ -99,12 +110,29 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	if seeds == "" && !explicit["peer-seeds"] {
 		seeds = os.Getenv("PEER_SEEDS")
 	}
+	applyOpt := func(dst *string, flagName, envName string) {
+		if *dst == "" && !explicit[flagName] {
+			*dst = os.Getenv(envName)
+		}
+	}
+	applyOpt(&c.JWTKeyFile, "jwt-key-file", "JWT_KEY_FILE")
+	applyOpt(&c.JWTIssuer, "jwt-issuer", "JWT_ISSUER")
+	applyOpt(&c.JWTAudience, "jwt-audience", "JWT_AUDIENCE")
 	for _, s := range strings.Split(seeds, ",") {
 		if s = strings.TrimSpace(s); s != "" {
 			c.PeerSeeds = append(c.PeerSeeds, s)
 		}
 	}
 
+	// Teaching defaults for issuer and audience, matching devtoken; the
+	// key file has no default — an unset key file means authentication is
+	// off, which must be a deliberate choice.
+	if c.JWTIssuer == "" {
+		c.JWTIssuer = "cw2-lab"
+	}
+	if c.JWTAudience == "" {
+		c.JWTAudience = "cw2-api"
+	}
 	// Documented local defaults, used only where neither flag nor
 	// environment supplied a value. Container mode has no default
 	// identity: without NODE_ID every node would answer as node-a.
@@ -285,6 +313,13 @@ func (c Config) Validate() error {
 		if !ValidPeerAddress(s) {
 			return fmt.Errorf("invalid peer seed %q: use well-formed host:port entries, e.g. node-b:9090", s)
 		}
+	}
+	// Token material shape: the key file itself is read at startup, where a
+	// missing or short key stops the node; here only the pairing is
+	// checked. Parse fills the teaching defaults first, so this guards
+	// configs built directly rather than through Parse.
+	if c.JWTKeyFile != "" && (c.JWTIssuer == "" || c.JWTAudience == "") {
+		return fmt.Errorf("invalid token configuration: JWT_ISSUER and JWT_AUDIENCE are required when JWT_KEY_FILE is set")
 	}
 	// HTTP, TCP and gRPC all bind TCP ports; they must differ. UDP is separate.
 	seen := map[string]string{c.HTTP: "http"}

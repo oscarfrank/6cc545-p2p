@@ -10,8 +10,10 @@ import (
 	"example.edu/6cc545/cw1/internal/ipc"
 	"example.edu/6cc545/cw1/internal/model"
 	"example.edu/6cc545/cw1/internal/rpcfiles"
+	"example.edu/6cc545/cw1/internal/security"
 	"example.edu/6cc545/cw1/internal/state"
 	"example.edu/6cc545/cw1/internal/storage"
+	"fmt"
 	"google.golang.org/grpc"
 	"io"
 	"log"
@@ -112,6 +114,56 @@ func base(ctx context.Context, c config.Config, mux *http.ServeMux, added func(m
 	mux.HandleFunc("/v1/files/{name}", httpapi.FileContent(cat, store, added))
 	log.Printf("node=%s state ready: %d files in catalogue, 0 peers", c.ID, len(cat.Snapshot()))
 	return reg, cat, nil
+}
+
+// buildValidator reads the JWT signing key for the token gate. The file's
+// bytes are used exactly as os.ReadFile returns them — never trimmed —
+// because devcert writes 32 raw random bytes and a random byte can be a
+// whitespace value; trimming could silently shorten the key so it no longer
+// matches devtoken's signatures. Missing or short material stops startup.
+func buildValidator(c config.Config) (security.TokenValidator, error) {
+	b, err := os.ReadFile(c.JWTKeyFile)
+	if err != nil {
+		return security.TokenValidator{}, fmt.Errorf("jwt key file: %w", err)
+	}
+	if len(b) < 32 {
+		return security.TokenValidator{}, fmt.Errorf("jwt key file: at least 32 key bytes required, got %d", len(b))
+	}
+	return security.TokenValidator{Key: b, Issuer: c.JWTIssuer, Audience: c.JWTAudience}, nil
+}
+
+// methodRole maps the request's method to the role the threat-model table
+// requires: every read in the table is a GET, every write a POST or PUT.
+// Any other method needs writer, the stronger permission, so nothing is
+// granted by default.
+func methodRole(method string) string {
+	if method == http.MethodGet || method == http.MethodHead {
+		return "reader"
+	}
+	return "writer"
+}
+
+// tokenGate wraps the whole mux, including the catch-all 404 handler, so
+// an unauthenticated client cannot even discover which routes exist: it gets
+// 401 for everything except health. Health stays open — liveness is the
+// deliberate narrow exception in the threat model. The gate sits inside the
+// readiness gate, so a starting node answers 503 before it checks tokens.
+func tokenGate(v security.TokenValidator, next http.Handler) http.Handler {
+	// Built once here, so an unsupported role would panic at startup —
+	// during wiring — rather than on the first request.
+	reader := security.Require(v, "reader", next)
+	writer := security.Require(v, "writer", next)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if methodRole(r.Method) == "reader" {
+			reader.ServeHTTP(w, r)
+			return
+		}
+		writer.ServeHTTP(w, r)
+	})
 }
 
 // Socket setup/ownership is supplied; core protocol functions are student work.
