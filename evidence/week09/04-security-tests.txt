@@ -1,0 +1,123 @@
+# Week 9 security test commands (Task 9.7)
+# The supplied smoke and acceptance checks on internal/security, then the
+# named rejection cases with -v so each one is visible on the page,
+# then my own wiring tests by name. Captured by a script from source/.
+# An earlier capture of this file credited all TLS rejection cases to
+# tls_extra_test.go; the wrong server name and the untrusted issuer
+# are in the supplied tls_contract_test.go, which runs in the
+# acceptance commands below, so the attribution is corrected here.
+Tue Nov 24 19:24:49 WAT 2026
+HEAD: f91f8e248a1136c19ac7de9bdab34171585906af
+
+$ go test ./internal/security -count=1
+ok  	example.edu/6cc545/cw1/internal/security	0.920s
+[exit 0]
+
+$ go test -tags acceptance ./internal/security -count=1 -timeout 60s
+ok  	example.edu/6cc545/cw1/internal/security	1.398s
+[exit 0]
+
+$ go test -race -tags acceptance ./internal/security -count=1 -timeout 60s
+ok  	example.edu/6cc545/cw1/internal/security	1.752s
+[exit 0]
+
+$ go test -tags acceptance ./internal/security -count=1 -v -run 'TestJWTRejections|TestValidateRejectsBadCredentials|TestValidateRolePolicy|TestMutualTLSIdentityAndNegativePaths'
+=== RUN   TestJWTRejections
+--- PASS: TestJWTRejections (0.00s)
+=== RUN   TestValidateRejectsBadCredentials
+--- PASS: TestValidateRejectsBadCredentials (0.00s)
+=== RUN   TestValidateRolePolicy
+--- PASS: TestValidateRolePolicy (0.00s)
+=== RUN   TestMutualTLSIdentityAndNegativePaths
+2026/11/24 19:24:57 http: TLS handshake error from 127.0.0.1:49623: remote error: tls: bad certificate
+2026/11/24 19:24:57 http: TLS handshake error from 127.0.0.1:49624: remote error: tls: bad certificate
+2026/11/24 19:24:57 http: TLS handshake error from 127.0.0.1:49625: tls: client didn't provide a certificate
+--- PASS: TestMutualTLSIdentityAndNegativePaths (0.01s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/security	0.569s
+[exit 0]
+
+$ go test ./internal/app -run 'TestSecure' -count=1 -v
+=== RUN   TestSecureModeEndToEnd
+2026/11/24 19:24:58 node=node-a token authentication on (issuer=cw2-lab audience=cw2-api)
+2026/11/24 19:24:58 node=node-a storage ready: root=/var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T/TestSecureModeEndToEnd671307257/002 recovered=0 files
+2026/11/24 19:24:58 node=node-a state ready: 0 files in catalogue, 0 peers
+2026/11/24 19:24:58 node=node-a peer https=127.0.0.1:49628 mTLS required
+2026/11/24 19:24:58 node=node-a https=127.0.0.1:49626 ready (tokens required)
+2026/11/24 19:24:58 req=a49c1a620e75b8dc GET /readyz -> 200 (31µs)
+2026/11/24 19:24:58 http: TLS handshake error from 127.0.0.1:49630: client sent an HTTP request to an HTTPS server
+2026/11/24 19:24:58 req=8d5e6d5ed4c16a1c GET /healthz -> 200 (4µs)
+2026/11/24 19:24:58 req=d6d5cafebf298e9f GET /v1/files -> 401 (25µs)
+2026/11/24 19:24:58 req=b0d6d8da74e881a8 GET /v1/files -> 200 (204µs)
+2026/11/24 19:24:58 req=1a695414f2ef0273 POST /v1/peers -> 201 (52µs)
+2026/11/24 19:24:58 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-b" deadline_left=1.996s -> OK (25µs)
+2026/11/24 19:24:58 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-b" deadline_left=1.997s -> Unauthenticated (12µs)
+2026/11/24 19:24:58 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-c" deadline_left=1.997s -> PermissionDenied (28µs)
+2026/11/24 19:24:58 node=node-a event received from peer origin=node-b id=e1 name="f.txt"
+2026/11/24 19:24:58 node=node-a event consumer=peer-logger kind=peer.file.added id=e1 origin=node-b name="f.txt"
+2026/11/24 19:24:58 req=d49d28a9d1bfbe7f POST /v1/peers -> 201 (39µs)
+2026/11/24 19:24:59 http: TLS handshake error from 127.0.0.1:49635: tls: client didn't provide a certificate
+    secure_test.go:260: post error: Post "https://127.0.0.1:49628/v1/peer/events": remote error: tls: certificate required
+2026/11/24 19:24:59 req=f35305adaf99e610 POST /v1/peer/events -> 404 (22µs)
+2026/11/24 19:24:59 node=node-a shutdown requested
+2026/11/24 19:24:59 node=node-a stopped, http listener closed
+2026/11/24 19:24:59 node=node-a event bus closed: published=0 delivered=0 dropped=0
+--- PASS: TestSecureModeEndToEnd (0.28s)
+=== RUN   TestSecureTwoNodesRemoteFiles
+2026/11/24 19:24:59 node=node-a token authentication on (issuer=cw2-lab audience=cw2-api)
+2026/11/24 19:24:59 node=node-a storage ready: root=/var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T/TestSecureTwoNodesRemoteFiles537428277/002 recovered=0 files
+2026/11/24 19:24:59 node=node-a state ready: 0 files in catalogue, 0 peers
+2026/11/24 19:24:59 node=node-a peer https=127.0.0.1:49638 mTLS required
+2026/11/24 19:24:59 node=node-a https=127.0.0.1:49636 ready (tokens required)
+2026/11/24 19:24:59 req=27fb8e9efe9c984f GET /readyz -> 200 (10µs)
+2026/11/24 19:24:59 node=node-b token authentication on (issuer=cw2-lab audience=cw2-api)
+2026/11/24 19:24:59 node=node-b storage ready: root=/var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T/TestSecureTwoNodesRemoteFiles537428277/003 recovered=0 files
+2026/11/24 19:24:59 node=node-b state ready: 0 files in catalogue, 0 peers
+2026/11/24 19:24:59 node=node-b peer https=127.0.0.1:49641 mTLS required
+2026/11/24 19:24:59 node=node-b https=127.0.0.1:49639 ready (tokens required)
+2026/11/24 19:24:59 req=4eafe23a63792009 GET /readyz -> 200 (7µs)
+2026/11/24 19:24:59 node=node-a event published kind=file.added id=1795544699180777000-1 name="probe.txt" delivered=3 dropped=0
+2026/11/24 19:24:59 node=node-a event local only id=1795544699180777000-1: no peers registered
+2026/11/24 19:24:59 req=72e4d9d13f15a140 PUT /v1/files/probe.txt -> 201 (446µs)
+2026/11/24 19:24:59 node=node-a event consumer=logger kind=file.added id=1795544699180777000-1 origin=node-a name="probe.txt"
+2026/11/24 19:24:59 req=61414720c7854b26 POST /v1/peers -> 201 (49µs)
+2026/11/24 19:24:59 node=node-a grpc /cw1.files.v1.FileService/ListFiles requester="node-b" deadline_left=1.997s -> OK (18µs)
+2026/11/24 19:24:59 req=1d148e778fb17a25 GET /v1/remote-files -> 200 (3.729ms)
+2026/11/24 19:24:59 req=cce41fcc14a2b6bb POST /v1/peers -> 201 (29µs)
+2026/11/24 19:24:59 node=node-a event published kind=file.added id=1795544699180777000-2 name="forwarded.txt" delivered=3 dropped=0
+2026/11/24 19:24:59 req=815fb17abf666c16 PUT /v1/files/forwarded.txt -> 201 (344µs)
+2026/11/24 19:24:59 node=node-a event consumer=logger kind=file.added id=1795544699180777000-2 origin=node-a name="forwarded.txt"
+2026/11/24 19:24:59 req=c52f17a82615a91d GET /v1/events/stats -> 200 (28µs)
+2026/11/24 19:24:59 node=node-b event received from peer origin=node-a id=1795544699180777000-2 name="forwarded.txt"
+2026/11/24 19:24:59 node=node-b event consumer=peer-logger kind=peer.file.added id=1795544699180777000-2 origin=node-a name="forwarded.txt"
+2026/11/24 19:24:59 node=node-a event forwarded id=1795544699180777000-2 peers=1 tries=1
+2026/11/24 19:24:59 req=8e7fea78b0ac06df GET /v1/events/stats -> 200 (92µs)
+2026/11/24 19:24:59 node=node-b shutdown requested
+2026/11/24 19:24:59 node=node-b stopped, http listener closed
+2026/11/24 19:24:59 node=node-b event bus closed: published=0 delivered=0 dropped=0
+2026/11/24 19:24:59 node=node-a shutdown requested
+2026/11/24 19:24:59 node=node-a stopped, http listener closed
+2026/11/24 19:24:59 node=node-a event bus closed: published=2 delivered=6 dropped=0
+--- PASS: TestSecureTwoNodesRemoteFiles (0.24s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	1.149s
+[exit 0]
+
+$ go test ./internal/rpcfiles -run TestValidatorRefuses -count=1 -v
+=== RUN   TestValidatorRefusesCallWithoutCertificate
+--- PASS: TestValidatorRefusesCallWithoutCertificate (0.01s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	0.590s
+[exit 0]
+
+# Where the workbook's named cases run. Tokens: malformed, invalid
+# signature, missing expiry, expired, wrong issuer, wrong audience,
+# disallowed algorithm and insufficient role - TestJWTRejections is
+# the supplied contract, TestValidateRejectsBadCredentials and
+# TestValidateRolePolicy are mine - all four run above with -v.
+# TLS: a trusted
+# valid connection, the wrong server name and the untrusted issuer
+# are in the supplied tls_contract_test.go
+# (TestMutualTLSIdentityAndNegativePaths, acceptance run above); the
+# missing client certificate and a client certificate from an
+# unrelated CA are in my tls_extra_test.go (plain suite).

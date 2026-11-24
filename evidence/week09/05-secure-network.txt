@@ -1,0 +1,315 @@
+# Week 9 secure deployment over the network (Task 9.7)
+# The compose.secure.yaml profile: three nodes with TLS client APIs
+# on host ports 8441-8443, mTLS gRPC and the 9444 peer listener
+# internal. Every curl prints its HTTP status code. Tokens are kept
+# in shell variables and never printed. Captured by a script; two
+# earlier attempts were replaced - the first recorded the exit of a
+# trailing echo after curl, the second printed bodies without status
+# codes, and its healthcheck wait stopped at the first healthy
+# node. The previous take ended with down -v, so the store starts
+# empty and the upload below is a create.
+Tue Nov 24 19:25:00 WAT 2026
+HEAD: f91f8e248a1136c19ac7de9bdab34171585906af
+
+# --wait blocks until every container healthcheck passes and returns
+# a real exit code, so ps below shows all three healthy
+$ docker compose -f compose.secure.yaml up --build -d --wait
+ Image cw2-secure-node-b Building 
+ Image cw2-secure-node-c Building 
+ Image cw2-secure-node-a Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.78kB done
+#1 DONE 0.0s
+
+#2 [node-b internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.17kB 0.0s done
+#2 DONE 0.0s
+
+#3 [node-b internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#3 DONE 1.5s
+
+#4 [node-a internal] load metadata for docker.io/library/debian:bookworm-slim
+#4 DONE 1.5s
+
+#5 [node-a internal] load .dockerignore
+#5 transferring context: 114B done
+#5 DONE 0.0s
+
+#6 [node-b runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#6 DONE 0.0s
+
+#7 [node-b build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#7 DONE 0.0s
+
+#8 [node-a internal] load build context
+#8 transferring context: 9.86kB 0.1s done
+#8 DONE 0.1s
+
+#9 [node-c runtime 4/5] COPY --from=build /out/probe /app/probe
+#9 CACHED
+
+#10 [node-c build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#10 CACHED
+
+#11 [node-c build 2/7] WORKDIR /src
+#11 CACHED
+
+#12 [node-c runtime 3/5] COPY --from=build /out/node /app/node
+#12 CACHED
+
+#13 [node-c build 3/7] COPY source/go.mod source/go.sum ./
+#13 CACHED
+
+#14 [node-c build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#14 CACHED
+
+#15 [node-c runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#15 CACHED
+
+#16 [node-c build 4/7] RUN go mod download
+#16 CACHED
+
+#17 [node-c build 5/7] COPY source/ ./
+#17 CACHED
+
+#18 [node-c runtime 5/5] WORKDIR /app
+#18 CACHED
+
+#11 [node-b build 2/7] WORKDIR /src
+#11 CACHED
+
+#9 [node-b runtime 4/5] COPY --from=build /out/probe /app/probe
+#9 CACHED
+
+#14 [node-b build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#14 CACHED
+
+#12 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#12 CACHED
+
+#13 [node-b build 3/7] COPY source/go.mod source/go.sum ./
+#13 CACHED
+
+#10 [node-b build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#10 CACHED
+
+#16 [node-b build 4/7] RUN go mod download
+#16 CACHED
+
+#15 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#15 CACHED
+
+#17 [node-b build 5/7] COPY source/ ./
+#17 CACHED
+
+#19 [node-b] exporting to image
+#19 exporting layers done
+#19 writing image sha256:7968e30a0864a65531c42dcbd5aa50c7cf245f8cc0d786d77a84ea9e741d2386 done
+#19 naming to docker.io/library/cw2-secure-node-b done
+#19 DONE 0.0s
+
+#20 [node-a] exporting to image
+#20 exporting layers done
+#20 writing image sha256:5243d93733454e1b50c535a49b677e5f9226ea0ccde93731cd8e8c191b336034 done
+#20 naming to docker.io/library/cw2-secure-node-a done
+#20 DONE 0.0s
+
+#21 [node-c] exporting to image
+#21 exporting layers done
+#21 writing image sha256:74db24583852f5d274a67f78cefe86ef2a9a5ba2e0afab2d530bc9accd296e7e done
+#21 naming to docker.io/library/cw2-secure-node-c done
+#21 DONE 0.0s
+
+#22 [node-b] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-c] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-a] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-secure-node-a Built 
+ Image cw2-secure-node-b Built 
+ Image cw2-secure-node-c Built 
+ Volume cw2-secure_data-c Creating 
+ Volume cw2-secure_data-a Creating 
+ Network cw2-secure_peers Creating 
+ Volume cw2-secure_data-b Creating 
+ Volume cw2-secure_data-c Creating 
+ Volume cw2-secure_data-a Creating 
+ Network cw2-secure_peers Creating 
+ Volume cw2-secure_data-b Creating 
+ Volume cw2-secure_data-c Created 
+ Volume cw2-secure_data-c Created 
+ Volume cw2-secure_data-b Created 
+ Volume cw2-secure_data-b Created 
+ Volume cw2-secure_data-a Created 
+ Volume cw2-secure_data-a Created 
+ Network cw2-secure_peers Created 
+ Network cw2-secure_peers Created 
+ Container cw2-secure-node-c-1 Creating 
+ Container cw2-secure-node-b-1 Creating 
+ Container cw2-secure-node-a-1 Creating 
+ Container cw2-secure-node-a-1 Created 
+ Container cw2-secure-node-b-1 Created 
+ Container cw2-secure-node-c-1 Created 
+ Container cw2-secure-node-c-1 Starting 
+ Container cw2-secure-node-b-1 Starting 
+ Container cw2-secure-node-a-1 Starting 
+ Container cw2-secure-node-a-1 Started 
+ Container cw2-secure-node-b-1 Started 
+ Container cw2-secure-node-c-1 Started 
+ Container cw2-secure-node-c-1 Waiting 
+ Container cw2-secure-node-a-1 Waiting 
+ Container cw2-secure-node-b-1 Waiting 
+ Container cw2-secure-node-a-1 Healthy 
+ Container cw2-secure-node-c-1 Healthy 
+ Container cw2-secure-node-b-1 Healthy 
+[exit 0]
+
+$ docker compose -f compose.secure.yaml ps
+NAME                  IMAGE               COMMAND       SERVICE   CREATED         STATUS                   PORTS
+cw2-secure-node-a-1   cw2-secure-node-a   "/app/node"   node-a    7 seconds ago   Up 6 seconds (healthy)   127.0.0.1:8441->8443/tcp
+cw2-secure-node-b-1   cw2-secure-node-b   "/app/node"   node-b    7 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8442->8443/tcp
+cw2-secure-node-c-1   cw2-secure-node-c   "/app/node"   node-c    7 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8443->8443/tcp
+[exit 0]
+
+# liveness over TLS with the teaching CA
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' https://localhost:8441/healthz
+{"node_id":"node-a","status":"ok"}
+HTTP 200
+
+[exit 0]
+
+# writer and reader tokens; never echoed, only used
+$ W=$(go run -C source ./cmd/devtoken -role writer -ttl 10m)
+[exit 0]
+$ R=$(go run -C source ./cmd/devtoken -role reader -ttl 10m)
+[exit 0]
+
+# the authorised case: a writer uploads the week 7 fixture (17 bytes,
+# its known digest) to node-a
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $W" -H "X-File-Size: 17" -H "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" --data-binary @source/testdata/week7-content.txt https://localhost:8441/v1/files/week9.txt
+{"name":"week9.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795544710}
+HTTP 201
+
+[exit 0]
+
+# a reader reads it back
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -H "Authorization: Bearer $R" https://localhost:8441/v1/files
+[{"name":"week9.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795544710}]
+HTTP 200
+
+[exit 0]
+
+# the comparable unauthorised case: the same reader PUTs a different
+# name - 403, and the store must be unchanged
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $R" -H "X-File-Size: 17" -H "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" --data-binary @source/testdata/week7-content.txt https://localhost:8441/v1/files/week9b.txt
+{"error":"forbidden"}
+HTTP 403
+
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -H "Authorization: Bearer $R" https://localhost:8441/v1/files
+[{"name":"week9.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795544710}]
+HTTP 200
+
+[exit 0]
+
+$ docker compose -f compose.secure.yaml exec node-a ls /data
+week9.txt
+[exit 0]
+
+# no token at all: 401 before the handler
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -X PUT -H "X-File-Size: 17" -H "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" --data-binary @source/testdata/week7-content.txt https://localhost:8441/v1/files/week9c.txt
+{"error":"unauthenticated"}
+HTTP 401
+
+[exit 0]
+
+# certificate identity between containers: node-a is registered on
+# node-b with its Compose DNS names, and a reader on node-b asks for
+# node-a's files - node-b's mTLS gRPC call to node-a:9443 uses the
+# node DNS SAN and the verified identity must match the requester
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -X POST -H "Authorization: Bearer $W" -H 'Content-Type: application/json' -d '{"id":"node-a","http_address":"node-a:9444","grpc_address":"node-a:9443","status":"online"}' https://localhost:8442/v1/peers
+{"id":"node-a","http_address":"node-a:9444","grpc_address":"node-a:9443","status":"online","recorded_unix":1795544710}
+HTTP 201
+
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -H "Authorization: Bearer $R" 'https://localhost:8442/v1/remote-files?peer_id=node-a'
+{"node_id":"node-a","files":[{"name":"week9.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795544710}]}
+HTTP 200
+
+[exit 0]
+
+# forwarding over 9444: node-b registered on node-a the same way, a
+# writer uploads a second file to node-a, and node-b must accept the
+# event inbound (its counter reaches 1)
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -X POST -H "Authorization: Bearer $W" -H 'Content-Type: application/json' -d '{"id":"node-b","http_address":"node-b:9444","grpc_address":"node-b:9443","status":"online"}' https://localhost:8441/v1/peers
+{"id":"node-b","http_address":"node-b:9444","grpc_address":"node-b:9443","status":"online","recorded_unix":1795544710}
+HTTP 201
+
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $W" -H "X-File-Size: 17" -H "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" --data-binary @source/testdata/week7-content.txt https://localhost:8441/v1/files/week9d.txt
+{"name":"week9d.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795544710}
+HTTP 201
+
+[exit 0]
+
+$ for i in {1..20}; do S=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8442/v1/events/stats); echo "$S" | grep -q '"inbound_accepted":1' && { echo "$S"; break; }; sleep 1; done
+{"published":0,"delivered":0,"dropped":0,"publish_errors":0,"counter_received":0,"forward_sent":0,"forward_failed":0,"forward_dropped":0,"inbound_accepted":1,"inbound_duplicates":0}
+[exit 0]
+
+# rejections by the node: plaintext HTTP to the TLS port - the
+# server answers Go's dedicated 400
+$ curl -sS -w 'HTTP %{http_code}\n' http://localhost:8441/healthz
+Client sent an HTTP request to an HTTPS server.
+HTTP 400
+
+[exit 0]
+
+# and from inside the Compose network: node-a's probe calls node-b's
+# 9444 peer listener with the CA but no client certificate - the
+# handshake is refused
+$ docker compose -f compose.secure.yaml exec node-a /app/probe -url https://node-b:9444/v1/peer/events -ca /run/secrets/ca.crt
+Get "https://node-b:9444/v1/peer/events": remote error: tls: certificate required
+[exit 1]
+
+# client-side mirror: without the CA it is curl that rejects the
+# server's certificate (exit 60) - no connection is established
+$ curl -sS -w 'HTTP %{http_code}\n' https://localhost:8441/healthz
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+HTTP 000
+
+[exit 60]
+
+$ docker compose -f compose.secure.yaml down -v
+ Container cw2-secure-node-b-1 Stopping 
+ Container cw2-secure-node-a-1 Stopping 
+ Container cw2-secure-node-c-1 Stopping 
+ Container cw2-secure-node-a-1 Stopped 
+ Container cw2-secure-node-a-1 Removing 
+ Container cw2-secure-node-b-1 Stopped 
+ Container cw2-secure-node-b-1 Removing 
+ Container cw2-secure-node-a-1 Removed 
+ Container cw2-secure-node-b-1 Removed 
+ Container cw2-secure-node-c-1 Stopped 
+ Container cw2-secure-node-c-1 Removing 
+ Container cw2-secure-node-c-1 Removed 
+ Volume cw2-secure_data-b Removing 
+ Network cw2-secure_peers Removing 
+ Volume cw2-secure_data-c Removing 
+ Volume cw2-secure_data-a Removing 
+ Volume cw2-secure_data-b Removed 
+ Volume cw2-secure_data-c Removed 
+ Volume cw2-secure_data-a Removed 
+ Network cw2-secure_peers Removed 
+[exit 0]
+
