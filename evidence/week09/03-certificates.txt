@@ -1,0 +1,236 @@
+# Week 9 certificate generation and inspection (Task 9.2)
+# Private keys are never printed: only directory listings and public
+# certificate fields. Captured by a script; commands run from source/
+# (devcert) and the repo root (openssl) in their own subshells.
+# macOS openssl (LibreSSL) has no -ext flag, so the node certificate
+# fields are selected from -noout -text with grep -A1.
+Tue Nov 24 11:25:44 WAT 2026
+HEAD: 80a21d2c9f63aabeaae2c9d99537152c26c002ab
+
+# An earlier sitting ran: cd source && go run ./cmd/devcert -out ../secrets
+# That first capture attempt inspected the certificates with openssl's -ext
+# flag, which macOS LibreSSL does not support. Rather than edit that
+# transcript, this one regenerates the credentials in a fresh directory and
+# inspects with -text instead. Removing the old directory was safe because
+# no node was running with those credentials — nothing depended on them —
+# and rotation into a fresh directory is the documented route (devcert
+# itself refuses to overwrite an existing one).
+$ rm -rf secrets && cd source && go run ./cmd/devcert -out ../secrets
+Created closed-lab certificates for node-a, node-b, node-c and JWT key. Keep the parent directory private; never commit it.
+[exit 0]
+
+$ ls -la secrets secrets/node-a secrets/node-b secrets/node-c   # modes only, no contents
+secrets:
+total 24
+drwx------@  8 oscarfrank  staff  256 Nov 24 11:25 .
+drwxr-xr-x@ 19 oscarfrank  staff  608 Nov 24 11:25 ..
+-rw-r--r--@  1 oscarfrank  staff  579 Nov 24 11:25 ca.crt
+-rw-------@  1 oscarfrank  staff  227 Nov 24 11:25 ca.key
+-rw-r--r--@  1 oscarfrank  staff   32 Nov 24 11:25 jwt.key
+drwxr-xr-x@  4 oscarfrank  staff  128 Nov 24 11:25 node-a
+drwxr-xr-x@  4 oscarfrank  staff  128 Nov 24 11:25 node-b
+drwxr-xr-x@  4 oscarfrank  staff  128 Nov 24 11:25 node-c
+
+secrets/node-a:
+total 16
+drwxr-xr-x@ 4 oscarfrank  staff  128 Nov 24 11:25 .
+drwx------@ 8 oscarfrank  staff  256 Nov 24 11:25 ..
+-rw-r--r--@ 1 oscarfrank  staff  623 Nov 24 11:25 server.crt
+-rw-r--r--@ 1 oscarfrank  staff  227 Nov 24 11:25 server.key
+
+secrets/node-b:
+total 16
+drwxr-xr-x@ 4 oscarfrank  staff  128 Nov 24 11:25 .
+drwx------@ 8 oscarfrank  staff  256 Nov 24 11:25 ..
+-rw-r--r--@ 1 oscarfrank  staff  623 Nov 24 11:25 server.crt
+-rw-r--r--@ 1 oscarfrank  staff  227 Nov 24 11:25 server.key
+
+secrets/node-c:
+total 16
+drwxr-xr-x@ 4 oscarfrank  staff  128 Nov 24 11:25 .
+drwx------@ 8 oscarfrank  staff  256 Nov 24 11:25 ..
+-rw-r--r--@ 1 oscarfrank  staff  623 Nov 24 11:25 server.crt
+-rw-r--r--@ 1 oscarfrank  staff  227 Nov 24 11:25 server.key
+
+$ openssl x509 -in secrets/ca.crt -noout -subject -issuer -dates -serial
+subject= /CN=CW2 local teaching CA
+issuer= /CN=CW2 local teaching CA
+notBefore=Nov 24 10:24:45 2026 GMT
+notAfter=Dec  1 10:25:45 2026 GMT
+serial=0B0FF32979B3BD836C36C9EE417A12F1
+[exit 0]
+# (notBefore is one minute before the generation time: devcert deliberately
+#  backdates it to allow for clock differences between issuer and verifiers,
+#  so the certificates were not made before this run.)
+
+$ openssl x509 -in secrets/node-a/server.crt -noout -text | grep -A2 -E 'Subject:|Issuer:|Not Before|Not After|Subject Alternative Name|Extended Key Usage|Serial Number'
+        Serial Number:
+            b5:6e:6f:7f:39:bb:48:61:57:17:59:46:f6:61:2e:d6
+    Signature Algorithm: ecdsa-with-SHA256
+        Issuer: CN=CW2 local teaching CA
+        Validity
+            Not Before: Nov 24 10:24:45 2026 GMT
+            Not After : Nov 26 10:25:45 2026 GMT
+        Subject: CN=node-a
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+--
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Alternative Name: 
+                DNS:node-a, DNS:localhost, IP Address:127.0.0.1, URI:spiffe://cw2.local/node-a
+    Signature Algorithm: ecdsa-with-SHA256
+[exit 0]
+
+$ openssl x509 -in secrets/node-b/server.crt -noout -text | grep -A2 -E 'Subject:|Issuer:|Not Before|Not After|Subject Alternative Name|Extended Key Usage|Serial Number'
+        Serial Number:
+            8c:4e:b3:fa:48:47:20:c0:8f:60:91:f9:27:ee:bb:50
+    Signature Algorithm: ecdsa-with-SHA256
+        Issuer: CN=CW2 local teaching CA
+        Validity
+            Not Before: Nov 24 10:24:45 2026 GMT
+            Not After : Nov 26 10:25:45 2026 GMT
+        Subject: CN=node-b
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+--
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Alternative Name: 
+                DNS:node-b, DNS:localhost, IP Address:127.0.0.1, URI:spiffe://cw2.local/node-b
+    Signature Algorithm: ecdsa-with-SHA256
+[exit 0]
+
+$ openssl x509 -in secrets/node-c/server.crt -noout -text | grep -A2 -E 'Subject:|Issuer:|Not Before|Not After|Subject Alternative Name|Extended Key Usage|Serial Number'
+        Serial Number:
+            62:c5:df:31:ed:52:a9:b7:35:a2:61:cc:f1:32:d8:38
+    Signature Algorithm: ecdsa-with-SHA256
+        Issuer: CN=CW2 local teaching CA
+        Validity
+            Not Before: Nov 24 10:24:45 2026 GMT
+            Not After : Nov 26 10:25:45 2026 GMT
+        Subject: CN=node-c
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+--
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Alternative Name: 
+                DNS:node-c, DNS:localhost, IP Address:127.0.0.1, URI:spiffe://cw2.local/node-c
+    Signature Algorithm: ecdsa-with-SHA256
+[exit 0]
+
+$ openssl verify -CAfile secrets/ca.crt secrets/node-a/server.crt secrets/node-b/server.crt secrets/node-c/server.crt
+secrets/node-a/server.crt: OK
+secrets/node-b/server.crt: OK
+secrets/node-c/server.crt: OK
+[exit 0]
+
+$ openssl verify -CAfile secrets/ca.crt -purpose sslserver secrets/node-b/server.crt
+secrets/node-b/server.crt: OK
+[exit 0]
+$ openssl verify -CAfile secrets/ca.crt -purpose sslclient secrets/node-a/server.crt
+secrets/node-a/server.crt: OK
+[exit 0]
+# (One server-purpose and one client-purpose check as samples; the EKU lines
+#  above show both usages on every node certificate, and the supplementary
+#  section below re-checks all three for both purposes.)
+Tue Nov 24 11:25:45 WAT 2026
+
+## Trust matrix (derived from the inspected certificates)
+
+Every node certificate carries DNS SANs {node-X, localhost}, IP SAN
+127.0.0.1, URI SAN spiffe://cw2.local/node-X, and both serverAuth and
+clientAuth extended key usages, chained to the teaching CA. The matrix uses
+the right name per route — container-side dials use the Compose service
+name, host-side dials use localhost — rather than forcing one name into
+every connection.
+
+Container-side (private bridge, mTLS both directions):
+
+| Connection | Client dials | Server name checked against SANs | Client certificate required and verified | Identity binding |
+|---|---|---|---|---|
+| node-a → node-b | node-b:9443 (gRPC), node-b:9444 (peer HTTPS) | node-b | node-a's cert, chained to the CA | URI spiffe://cw2.local/node-a must equal the claimed sender |
+| node-a → node-c | node-c:9443, node-c:9444 | node-c | node-a's cert, chained to the CA | spiffe://cw2.local/node-a == claimed |
+| node-b → node-a | node-a:9443, node-a:9444 | node-a | node-b's cert, chained to the CA | spiffe://cw2.local/node-b == claimed |
+| node-b → node-c | node-c:9443, node-c:9444 | node-c | node-b's cert, chained to the CA | spiffe://cw2.local/node-b == claimed |
+| node-c → node-a | node-a:9443, node-a:9444 | node-a | node-c's cert, chained to the CA | spiffe://cw2.local/node-c == claimed |
+| node-c → node-b | node-b:9443, node-b:9444 | node-b | node-c's cert, chained to the CA | spiffe://cw2.local/node-c == claimed |
+
+Host-side (published 8441-8443, loopback only, ordinary TLS — no client
+certificate on the client API; the token carries authorisation). The name
+checked is whichever one the client actually dials: a
+https://localhost:8441 URL is checked against the DNS SAN localhost, a
+https://127.0.0.1:8441 URL against the IP SAN 127.0.0.1:
+
+| Connection | Client dials | Name checked against SANs | Chain |
+|---|---|---|---|
+| host (curl) → node-a | https://localhost:8441 | localhost (DNS SAN) | teaching CA |
+| host (curl) → node-b | https://localhost:8442 | localhost (DNS SAN) | teaching CA |
+| host (curl) → node-c | https://localhost:8443 | localhost (DNS SAN) | teaching CA |
+
+In-container (the Compose healthcheck's /app/probe runs inside each
+container and dials the container's own port, with the CA mounted
+read-only at /run/secrets/ca.crt):
+
+| Connection | Client dials | Name checked against SANs | Chain |
+|---|---|---|---|
+| probe in node-a → node-a | https://localhost:8443 | localhost (DNS SAN) | teaching CA |
+| probe in node-b → node-b | https://localhost:8443 | localhost (DNS SAN) | teaching CA |
+| probe in node-c → node-c | https://localhost:8443 | localhost (DNS SAN) | teaching CA |
+
+A certificate trusted for node-a does not authenticate a connection dialled
+as node-b: the name checked is the dialled name, and only that name needs
+to be among the peer certificate's SANs. No private key appears anywhere
+in this transcript.
+
+## Supplementary inspection (same credentials, later in the sitting)
+
+Tue Nov 24 11:37:43 WAT 2026
+HEAD: 80a21d2c9f63aabeaae2c9d99537152c26c002ab
+
+# The CA is a CA, and the key usages on every node certificate:
+$ openssl x509 -in secrets/ca.crt -noout -text | grep -A1 -E "Basic Constraints|Key Usage"
+            X509v3 Key Usage: critical
+                Certificate Sign, CRL Sign
+            X509v3 Basic Constraints: critical
+                CA:TRUE
+[exit 0]
+
+$ for n in node-a node-b node-c; do openssl x509 -in secrets/$n/server.crt -noout -text | grep -A1 "Key Usage"; done
+            X509v3 Key Usage: critical
+                Digital Signature
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Key Usage: critical
+                Digital Signature
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Key Usage: critical
+                Digital Signature
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+[exit 0]
+
+# Purpose checks for all three nodes, both purposes:
+$ openssl verify -CAfile secrets/ca.crt -purpose sslserver secrets/node-a/server.crt secrets/node-b/server.crt secrets/node-c/server.crt
+secrets/node-a/server.crt: OK
+secrets/node-b/server.crt: OK
+secrets/node-c/server.crt: OK
+[exit 0]
+$ openssl verify -CAfile secrets/ca.crt -purpose sslclient secrets/node-a/server.crt secrets/node-b/server.crt secrets/node-c/server.crt
+secrets/node-a/server.crt: OK
+secrets/node-b/server.crt: OK
+secrets/node-c/server.crt: OK
+[exit 0]
+
+# Git and image exclusion of the secrets (TASKS.md asks this to be shown):
+$ git check-ignore -v secrets/ca.key secrets/node-a/server.key secrets/jwt.key
+.gitignore:7:/secrets/	secrets/ca.key
+.gitignore:7:/secrets/	secrets/node-a/server.key
+.gitignore:7:/secrets/	secrets/jwt.key
+[exit 0]
+
+$ grep -n secrets .dockerignore
+3:secrets
+[exit 0]
