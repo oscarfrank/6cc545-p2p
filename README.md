@@ -161,6 +161,7 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 | `evidence/week06/` | CW2 Week 6: baseline, scaffold import, fault injection, tests, live two-node run |
 | `evidence/week07/` | CW2 Week 7: baseline, scaffold import, fault injection, the Task 7.7 command list, live upload run, node log |
 | `evidence/week08/` | CW2 Week 8: baseline, scaffold import, Docker setup with both build targets, real-node deployment, cross-container call, persistence and isolation, stop and restart |
+| `evidence/week09/` | CW2 Week 9: baseline, scaffold import, teaching certificates and trust matrix, security test runs, secure network deployment, secrets and log hygiene |
 
 ## Week 8 deployment runbook
 
