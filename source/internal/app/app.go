@@ -74,7 +74,7 @@ func Run(ctx context.Context, c config.Config) error {
 	}
 	ready.Store(true)
 	defer stop()
-	log.Printf("node=%s http=%s ready (loopback teaching service; no authentication)", c.ID, ln.Addr())
+	log.Printf("node=%s http=%s ready (no authentication)", c.ID, ln.Addr())
 	select {
 	case err = <-done:
 		if errors.Is(err, http.ErrServerClosed) {
