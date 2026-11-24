@@ -44,19 +44,25 @@ func loadSeed(c *state.Catalog, path string) error {
 	}
 	return c.Replace(data)
 }
-func base(c config.Config, mux *http.ServeMux, added func(model.FileMetadata)) (*state.Registry, *state.Catalog, error) {
+func base(ctx context.Context, c config.Config, mux *http.ServeMux, added func(model.FileMetadata)) (*state.Registry, *state.Catalog, error) {
 	reg := state.NewRegistry()
 	reg.SetSelf(c.ID)
 	cat := state.NewCatalog()
 	if e := loadSeed(cat, c.Seed); e != nil {
 		return nil, nil, e
 	}
+	if len(c.PeerSeeds) > 0 {
+		// Week 8: bootstrap seeds are addresses to try later (membership
+		// gossip is Week 10); they are recorded at startup and validated
+		// by the config, never dialled from here.
+		log.Printf("node=%s peer seeds: %v", c.ID, c.PeerSeeds)
+	}
 	mux.HandleFunc("/v1/status", httpapi.StatusResource(state.NewStatus()))
 	mux.HandleFunc("/v1/peers", httpapi.Peers(reg))
 	mux.HandleFunc("/v1/peers/{id}", httpapi.PeerByID(reg))
 	mux.HandleFunc("/v1/files", httpapi.Files(cat))
 	// Week 7: one store per node, in its own directory, set from outside by
-	// the -data-dir flag (Week 8 moves it to DATA_DIR). Empty disables file
+	// the -data-dir flag or DATA_DIR (Week 8). Empty disables file
 	// content and the routes answer 503 rather than writing nowhere.
 	var store *storage.Store
 	if c.DataDir != "" {
@@ -71,13 +77,40 @@ func base(c config.Config, mux *http.ServeMux, added func(model.FileMetadata)) (
 		// can never leave the catalogue advertising one version while the
 		// store serves another.
 		s.SetCommitHook(httpapi.CatalogueHook(cat))
+		// Week 8: rebuild the index from disk before anything is served,
+		// so a restart serves the same files as before and a re-upload of
+		// a recovered name answers 200 (replaced) rather than 201. A
+		// failure here stops the node rather than serving from a root the
+		// store could not read.
+		if e := s.Recover(ctx); e != nil {
+			return nil, nil, e
+		}
+		// The catalogue starts empty again after a restart: recovered
+		// local files re-enter it here, through the same Set the commit
+		// hook uses, so a listed local file is always a stored one. Seed
+		// entries are untouched: they are remote metadata by design, kept
+		// from the Week 3 behaviour, and a seeded name still answers 404
+		// until real bytes are uploaded.
+		n := 0
+		ms, e := s.Snapshot()
+		if e != nil {
+			return nil, nil, e
+		}
+		for _, m := range ms {
+			f := model.FileMetadata{Name: m.Name, Size: m.Size, SHA256: m.SHA256, ModifiedUnix: time.Now().Unix()}
+			if e := cat.Set(f); e != nil {
+				log.Printf("node=%s catalogue skip after recovery name=%q: %v", c.ID, m.Name, e)
+				continue
+			}
+			n++
+		}
 		store = s
-		log.Printf("node=%s storage ready: root=%s", c.ID, c.DataDir)
+		log.Printf("node=%s storage ready: root=%s recovered=%d files", c.ID, c.DataDir, n)
 	} else {
 		log.Printf("node=%s storage disabled: no -data-dir", c.ID)
 	}
 	mux.HandleFunc("/v1/files/{name}", httpapi.FileContent(cat, store, added))
-	log.Printf("node=%s state ready: %d files from seed, 0 peers", c.ID, len(cat.Snapshot()))
+	log.Printf("node=%s state ready: %d files in catalogue, 0 peers", c.ID, len(cat.Snapshot()))
 	return reg, cat, nil
 }
 
@@ -145,7 +178,7 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 	if e != nil {
 		return nil, e
 	}
-	reg, cat, e := base(c, mux, fileAdded)
+	reg, cat, e := base(ctx, c, mux, fileAdded)
 	if e != nil {
 		stopEvents()
 		return nil, e

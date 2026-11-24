@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -16,7 +17,6 @@ import (
 	"sync"
 )
 
-var ErrNotImplemented = errors.New("TODO W07: storage not implemented")
 var ErrInvalidName = errors.New("invalid portable file name")
 var ErrIntegrity = errors.New("size or SHA-256 mismatch")
 var ErrTooLarge = errors.New("file exceeds configured limit")
@@ -365,9 +365,82 @@ func (s *Store) Snapshot() ([]Metadata, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
+
+// digestOfPath hashes a bounded on-disk file. Recover uses it only after
+// the size check, so the read is bounded by the store maximum.
+func digestOfPath(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return digestOf(b), nil
+}
+
+// Recover rebuilds the in-memory index from the storage root after a restart.
+// Metadata is measured from the bytes on disk — size and SHA-256 re-hashed,
+// never inferred from the name — so what Recover re-advertises is exactly what
+// Open will serve. There is no older record to disagree with after a restart:
+// the committed metadata map lived in memory, so the bytes on disk are the
+// truth and the digest is computed from them. Abandoned private temporaries
+// (the ".tmp-" prefix is reserved for them and can never be a stored name)
+// are removed. Anything that is not a regular file — a symlink, a
+// directory — is skipped, not followed, so a root changed behind the store
+// cannot make it serve outside itself; so are files over the store limit and
+// names Put would never have accepted. The caller serves readiness only
+// after Recover returns.
 func (s *Store) Recover(ctx context.Context) error {
-	// TODO 8.6: rebuild committed metadata on restart, ignore/remove abandoned
-	// temp files, revalidate names/sizes/hashes; do not follow symlinks. A clear
-	// private-temp naming convention is needed. Never infer validity from name.
-	return ErrNotImplemented
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(s.root)
+	if err != nil {
+		return fmt.Errorf("cannot read storage root: %w", err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	recovered := make(map[string]Metadata, len(entries))
+	for _, ent := range entries {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		name := ent.Name()
+		// An abandoned private temporary: safe to remove, because
+		// ValidateName can never accept a name like this, so it can
+		// never be a stored file. Checked first, because a temporary is
+		// a regular file and would otherwise fall through to the
+		// portable-name skip.
+		if strings.HasPrefix(name, ".tmp-") {
+			if err := os.Remove(filepath.Join(s.root, name)); err != nil {
+				log.Printf("storage recovery could not remove %s: %v", name, err)
+			}
+			continue
+		}
+		// ReadDir entries do not follow symlinks: ent.Info is lstat, so
+		// a symlink is seen as the link, never its target.
+		info, err := ent.Info()
+		if err != nil {
+			log.Printf("storage recovery skipped %s: %v", name, err)
+			continue
+		}
+		if !info.Mode().IsRegular() {
+			log.Printf("storage recovery skipped %s: not a regular file", name)
+			continue
+		}
+		if err := ValidateName(name); err != nil {
+			log.Printf("storage recovery skipped %s: not a portable name", name)
+			continue
+		}
+		if info.Size() > s.maxBytes {
+			log.Printf("storage recovery skipped %s: %d bytes exceeds the store limit", name, info.Size())
+			continue
+		}
+		d, err := digestOfPath(filepath.Join(s.root, name))
+		if err != nil {
+			log.Printf("storage recovery skipped %s: %v", name, err)
+			continue
+		}
+		recovered[name] = Metadata{Name: name, Size: info.Size(), SHA256: d}
+	}
+	s.files = recovered
+	return nil
 }
