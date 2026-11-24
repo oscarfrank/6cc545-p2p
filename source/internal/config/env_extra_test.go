@@ -224,3 +224,33 @@ func TestAdvertiseAndSeedValidation(t *testing.T) {
 		}
 	}
 }
+
+// PEER_HTTP_ADDR equal to HTTP_ADDR or GRPC_ADDR must fail in Validate,
+// not at bind time when the node is half-started.
+func TestPeerListenerClashCaughtInValidate(t *testing.T) {
+	base := Config{ID: "n1", Timeout: 2 * time.Second, DataDir: "/data",
+		Container: true, HTTP: "0.0.0.0:8080", GRPC: "0.0.0.0:9090", HTTPAdvertise: "http://node-a:8080",
+		GRPCAdvertise: "node-a:9090"}
+	for _, tc := range []struct {
+		name string
+		addr string
+	}{
+		{"same as HTTP", "0.0.0.0:8080"},
+		{"same as gRPC", "0.0.0.0:9090"},
+	} {
+		c := base
+		c.PeerHTTPAddr = tc.addr
+		if err := c.Validate(); err == nil {
+			t.Fatalf("%s: PEER_HTTP_ADDR clash was not caught", tc.name)
+		}
+	}
+	// Negative control: the base passes without a peer listener, and a
+	// different address passes with one — only the clash fails.
+	if err := base.Validate(); err != nil {
+		t.Fatalf("base config should pass: %v", err)
+	}
+	base.PeerHTTPAddr = "0.0.0.0:9444"
+	if err := base.Validate(); err != nil {
+		t.Fatalf("different peer address should pass: %v", err)
+	}
+}

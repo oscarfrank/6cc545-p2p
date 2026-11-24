@@ -93,7 +93,7 @@ func TestRemoteFilesMapping(t *testing.T) {
 				t.Fatal(err)
 			}
 			rr := httptest.NewRecorder()
-			RemoteFiles(reg, "node-a", 100*time.Millisecond).ServeHTTP(rr, httptest.NewRequest("GET", "/v1/remote-files?"+tc.query, nil))
+			RemoteFiles(reg, "node-a", 100*time.Millisecond, nil).ServeHTTP(rr, httptest.NewRequest("GET", "/v1/remote-files?"+tc.query, nil))
 			if rr.Code != tc.code {
 				t.Fatalf("code %d, want %d: %s", rr.Code, tc.code, rr.Body)
 			}
@@ -113,7 +113,7 @@ func TestRemoteFilesMapping(t *testing.T) {
 
 func TestRemoteFilesMethod(t *testing.T) {
 	rr := httptest.NewRecorder()
-	RemoteFiles(state.NewRegistry(), "node-a", time.Second).ServeHTTP(rr, httptest.NewRequest("POST", "/v1/remote-files", nil))
+	RemoteFiles(state.NewRegistry(), "node-a", time.Second, nil).ServeHTTP(rr, httptest.NewRequest("POST", "/v1/remote-files", nil))
 	if rr.Code != 405 || rr.Header().Get("Allow") != "GET" {
 		t.Fatalf("POST: %d Allow=%q", rr.Code, rr.Header().Get("Allow"))
 	}

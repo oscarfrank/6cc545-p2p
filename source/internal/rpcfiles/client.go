@@ -2,6 +2,7 @@ package rpcfiles
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	pb "example.edu/6cc545/cw1/api/files/v1"
 	"example.edu/6cc545/cw1/internal/config"
@@ -9,7 +10,9 @@ import (
 	"fmt"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"time"
 )
@@ -18,17 +21,30 @@ import (
 // earlier of ctx's deadline and timeout, and gRPC sends that deadline to the
 // server with the request. Every failure is an error with a gRPC status; a
 // nil error with no files means the peer answered and has none.
-func Fetch(ctx context.Context, address, requester string, timeout time.Duration) (*pb.ListFilesResponse, error) {
+//
+// Week 9: a non-nil tlsCfg replaces the CW1 plaintext credentials with TLS —
+// the config carries this node's client certificate, the trusted CA and the
+// dialled host as the server name — and a non-empty token is forwarded as
+// the per-call authorization metadata.
+func Fetch(ctx context.Context, address, requester string, timeout time.Duration, tlsCfg *tls.Config, token string) (*pb.ListFilesResponse, error) {
 	if !config.ValidPeerAddress(address) {
 		return nil, status.Errorf(codes.InvalidArgument, "gRPC address %q is not a well-formed host:port", address)
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	// The caller's own credential travels with the call; the serving node
+	// checks it and the certificate identity together.
+	if token != "" {
+		ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
+	}
+	var creds credentials.TransportCredentials = insecure.NewCredentials()
+	if tlsCfg != nil {
+		creds = credentials.NewTLS(tlsCfg)
+	}
 	// NewClient only builds the client; nothing is dialled until the call,
 	// so an absent server shows up as the RPC's error, not here.
 	conn, err := grpc.NewClient(address,
-		// Plain text on loopback for CW1 only; CW2 replaces this with TLS.
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(creds),
 		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(4096), grpc.MaxCallRecvMsgSize(65536)),
 	)
 	if err != nil {

@@ -28,14 +28,14 @@ func TestWeek05_RemoteList(t *testing.T) {
 	done := make(chan struct{})
 	go func() { defer close(done); _ = s.Serve(ln) }()
 	defer func() { s.Stop(); _ = ln.Close(); <-done }()
-	got, e := Fetch(context.Background(), ln.Addr().String(), "node-a", time.Second)
+	got, e := Fetch(context.Background(), ln.Addr().String(), "node-a", time.Second, nil, "")
 	if e != nil {
 		t.Fatal(e)
 	}
 	if got.GetNodeId() != "node-b" || len(got.GetFiles()) != 1 || got.Files[0].GetName() != "notes.txt" {
 		t.Fatalf("wrong remote result: %v", got)
 	}
-	_, e = Fetch(context.Background(), ln.Addr().String(), "", time.Second)
+	_, e = Fetch(context.Background(), ln.Addr().String(), "", time.Second, nil, "")
 	if status.Code(e) != codes.InvalidArgument {
 		t.Fatalf("empty requester: want InvalidArgument got %v", e)
 	}
@@ -48,7 +48,7 @@ func TestWeek05_Unavailable(t *testing.T) {
 	addr := ln.Addr().String()
 	_ = ln.Close()
 	start := time.Now()
-	_, e = Fetch(context.Background(), addr, "node-a", 250*time.Millisecond)
+	_, e = Fetch(context.Background(), addr, "node-a", 250*time.Millisecond, nil, "")
 	if e == nil {
 		t.Fatal("unavailable peer returned success")
 	}

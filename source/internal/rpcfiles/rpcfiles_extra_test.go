@@ -40,7 +40,7 @@ func serviceAt(t *testing.T, svc pb.FileServiceServer, opts ...grpc.ServerOption
 
 func TestEmptyCatalogueIsASuccess(t *testing.T) {
 	addr := serviceAt(t, &Service{NodeID: "node-b", Catalog: fixedCatalog{}})
-	resp, err := Fetch(context.Background(), addr, "node-a", time.Second)
+	resp, err := Fetch(context.Background(), addr, "node-a", time.Second, nil, "")
 	if err != nil || resp.GetNodeId() != "node-b" || len(resp.GetFiles()) != 0 {
 		t.Fatalf("resp=%v err=%v; an empty catalogue must be a successful answer", resp, err)
 	}
@@ -59,7 +59,7 @@ func TestDeadlinePropagatesToServer(t *testing.T) {
 		return h(ctx, req)
 	}
 	addr := serviceAt(t, &Service{NodeID: "node-b", Catalog: fixedCatalog{}}, grpc.UnaryInterceptor(probe))
-	if _, err := Fetch(context.Background(), addr, "node-a", 1500*time.Millisecond); err != nil {
+	if _, err := Fetch(context.Background(), addr, "node-a", 1500*time.Millisecond, nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	left := <-seen
@@ -79,7 +79,7 @@ func (s slowCatalog) Snapshot() []model.FileMetadata {
 func TestSlowServerHitsDeadline(t *testing.T) {
 	addr := serviceAt(t, &Service{NodeID: "node-b", Catalog: slowCatalog{300 * time.Millisecond}})
 	start := time.Now()
-	_, err := Fetch(context.Background(), addr, "node-a", 100*time.Millisecond)
+	_, err := Fetch(context.Background(), addr, "node-a", 100*time.Millisecond, nil, "")
 	if status.Code(err) != codes.DeadlineExceeded || time.Since(start) > 250*time.Millisecond {
 		t.Fatalf("err=%v after %s", err, time.Since(start))
 	}
@@ -89,7 +89,7 @@ func TestCancelledCallerFailsAtOnce(t *testing.T) {
 	addr := serviceAt(t, &Service{NodeID: "node-b", Catalog: fixedCatalog{}})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Fetch(ctx, addr, "node-a", time.Second); status.Code(err) != codes.Canceled {
+	if _, err := Fetch(ctx, addr, "node-a", time.Second, nil, ""); status.Code(err) != codes.Canceled {
 		t.Fatalf("client with cancelled context: %v", err)
 	}
 }
@@ -98,7 +98,7 @@ func TestCancelledCallerFailsAtOnce(t *testing.T) {
 // leaves the process.
 func TestOversizedRequestRejected(t *testing.T) {
 	addr := serviceAt(t, &Service{NodeID: "node-b", Catalog: fixedCatalog{}})
-	_, err := Fetch(context.Background(), addr, strings.Repeat("x", 5000), time.Second)
+	_, err := Fetch(context.Background(), addr, strings.Repeat("x", 5000), time.Second, nil, "")
 	if status.Code(err) != codes.ResourceExhausted {
 		t.Fatalf("got %v", err)
 	}
@@ -109,7 +109,7 @@ func TestFetchRefusesBadAddress(t *testing.T) {
 	// unspecified addresses are refused here; reaching the dial is the
 	// caller's choice.
 	for _, addr := range []string{"", "not-an-address", "0.0.0.0:9092", ":nope"} {
-		if _, err := Fetch(context.Background(), addr, "node-a", time.Second); status.Code(err) != codes.InvalidArgument {
+		if _, err := Fetch(context.Background(), addr, "node-a", time.Second, nil, ""); status.Code(err) != codes.InvalidArgument {
 			t.Errorf("%q: %v", addr, err)
 		}
 	}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	pb "example.edu/6cc545/cw1/api/files/v1"
@@ -15,6 +16,7 @@ import (
 	"example.edu/6cc545/cw1/internal/storage"
 	"fmt"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"io"
 	"log"
 	"net"
@@ -235,13 +237,51 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		stopEvents()
 		return nil, e
 	}
-	stopForward, e := wireForwarding(ctx, c, mux, bus, reg, counts)
+	// Week 9 secure mode: the mandatory-mTLS peer HTTPS listener (9444 in
+	// the deployment) exists before the routes are registered on it. Peer
+	// events move there, so no plaintext or token-only peer route remains
+	// on the client API.
+	secure := c.SecurityMode == "required"
+	var peerMux *http.ServeMux
+	var stopPeer func()
+	if secure {
+		peerSrvTLS, e := security.ServerTLS(c.TLSCertFile, c.TLSKeyFile, c.CAFile, true)
+		if e != nil {
+			stopEvents()
+			return nil, e
+		}
+		pln, e := net.Listen("tcp", c.PeerHTTPAddr)
+		if e != nil {
+			stopEvents()
+			return nil, e
+		}
+		// mTLS from the first byte: the listener itself is wrapped, the
+		// same way as the client API in Run — no plaintext path exists.
+		pln = tls.NewListener(pln, peerSrvTLS)
+		peerMux = http.NewServeMux()
+		psrv := &http.Server{Handler: peerMux, ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
+		pdone := make(chan error, 1)
+		go func() { pdone <- psrv.Serve(pln) }()
+		stopPeer = func() {
+			_ = psrv.Close()
+			<-pdone
+		}
+		log.Printf("node=%s peer https=%s mTLS required", c.ID, pln.Addr())
+	}
+	stopForward, e := wireForwarding(ctx, c, mux, peerMux, bus, reg, counts)
 	if e != nil {
+		if stopPeer != nil {
+			stopPeer()
+		}
 		stopEvents()
 		return nil, e
 	}
-	// Forwarding stops before the bus closes.
+	// Forwarding stops before the bus closes; the peer listener stops with
+	// it, so nothing accepts peer events once the forwarder is gone.
 	stopAll := func() {
+		if stopPeer != nil {
+			stopPeer()
+		}
 		stopForward()
 		stopEvents()
 	}
@@ -250,7 +290,15 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		stopAll()
 		return nil, e
 	}
-	mux.HandleFunc("/v1/remote-files", httpapi.RemoteFiles(reg, c.ID, c.Timeout))
+	// Secure mode: the remote-files handler gets the mTLS factory and
+	// forwards the caller's own token with every RPC.
+	var peerTLS httpapi.PeerTLSFactory
+	if secure {
+		peerTLS = func(host string) (*tls.Config, error) {
+			return security.ClientTLS(c.TLSCertFile, c.TLSKeyFile, c.CAFile, host)
+		}
+	}
+	mux.HandleFunc("/v1/remote-files", httpapi.RemoteFiles(reg, c.ID, c.Timeout, peerTLS))
 	if c.GRPC == "" {
 		return func() { stopIPC(); stopAll() }, nil
 	}
@@ -260,8 +308,31 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		stopAll()
 		return nil, e
 	}
-	s := grpc.NewServer(grpc.MaxRecvMsgSize(4096), grpc.MaxSendMsgSize(65536), grpc.UnaryInterceptor(rpcfiles.LogCalls(c.ID)))
-	pb.RegisterFileServiceServer(s, &rpcfiles.Service{NodeID: c.ID, Catalog: cat})
+	opts := []grpc.ServerOption{grpc.MaxRecvMsgSize(4096), grpc.MaxSendMsgSize(65536), grpc.UnaryInterceptor(rpcfiles.LogCalls(c.ID))}
+	if secure {
+		// The gRPC service is mTLS: verified peer certificates only.
+		mtls, e := security.ServerTLS(c.TLSCertFile, c.TLSKeyFile, c.CAFile, true)
+		if e != nil {
+			stopIPC()
+			stopAll()
+			return nil, e
+		}
+		opts = append(opts, grpc.Creds(credentials.NewTLS(mtls)))
+	}
+	// The token validator the service checks per call: built whenever the
+	// key file is present, secure mode or not.
+	var validator *security.TokenValidator
+	if c.JWTKeyFile != "" {
+		v, e := buildValidator(c)
+		if e != nil {
+			stopIPC()
+			stopAll()
+			return nil, e
+		}
+		validator = &v
+	}
+	s := grpc.NewServer(opts...)
+	pb.RegisterFileServiceServer(s, &rpcfiles.Service{NodeID: c.ID, Catalog: cat, Validator: validator})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"example.edu/6cc545/cw1/internal/config"
 	"example.edu/6cc545/cw1/internal/events"
 	"example.edu/6cc545/cw1/internal/httpapi"
+	"example.edu/6cc545/cw1/internal/security"
 	"example.edu/6cc545/cw1/internal/state"
 )
 
@@ -73,6 +75,19 @@ func peerEvents(c config.Config, bus *events.Bus, reg *state.Registry, counts *e
 			httpapi.ErrorJSON(w, http.StatusBadRequest, "event_from_self")
 			return
 		}
+		// Week 9: on the 9444 listener every request carries a verified
+		// client certificate, and the event's claimed origin must match
+		// it — a body string alone is never identity. The r.TLS guard can
+		// stay optional because only the 9444 mux serves this route in
+		// secure mode; on the local teaching mux there is no TLS, so
+		// there is nothing to bind.
+		if r.TLS != nil && len(r.TLS.PeerCertificates) > 0 {
+			id, ok := security.PeerIDFromCert(r.TLS.PeerCertificates[0])
+			if !ok || id != e.Origin {
+				httpapi.ErrorJSON(w, http.StatusForbidden, "origin_mismatch")
+				return
+			}
+		}
 		if _, err := reg.Get(e.Origin); err != nil {
 			httpapi.ErrorJSON(w, http.StatusForbidden, "unknown_origin")
 			return
@@ -94,8 +109,10 @@ func peerEvents(c config.Config, bus *events.Bus, reg *state.Registry, counts *e
 }
 
 // postEvent sends one event to one peer and succeeds only on 200 or 202.
-func postEvent(ctx context.Context, client *http.Client, addr string, body []byte) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+addr+peerEventsPath, bytes.NewReader(body))
+// base is the origin to dial, scheme included: http://… in local teaching
+// mode, https://… on the peer listener in secure mode.
+func postEvent(ctx context.Context, client *http.Client, base string, body []byte) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+peerEventsPath, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -119,9 +136,28 @@ func postEvent(ctx context.Context, client *http.Client, addr string, body []byt
 // goroutine, so the attempted count is safe to share through a pointer.
 func sendToPeers(c config.Config, reg *state.Registry, counts *eventCounts) (func(context.Context, events.Event) error, *int) {
 	attempted := 0
-	client := &http.Client{
+	secure := c.SecurityMode == "required"
+	plain := &http.Client{
 		// A peer must not redirect this node to another address.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	// peerClient builds the mTLS transport for one peer: the TLS config
+	// carries this node's certificate and pins the dialled host as the
+	// server name, so the registry address is also the verified identity.
+	peerClient := func(addr string) (*http.Client, error) {
+		host, _, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, fmt.Errorf("peer https address %q: %w", addr, err)
+		}
+		tlsCfg, err := security.ClientTLS(c.TLSCertFile, c.TLSKeyFile, c.CAFile, host)
+		if err != nil {
+			return nil, fmt.Errorf("peer %s TLS: %w", host, err)
+		}
+		// One event, one POST: no idle connections are kept to close.
+		return &http.Client{
+			CheckRedirect: plain.CheckRedirect,
+			Transport:     &http.Transport{TLSClientConfig: tlsCfg, DisableKeepAlives: true},
+		}, nil
 	}
 	return func(ctx context.Context, e events.Event) error {
 		if e.Origin != c.ID {
@@ -137,7 +173,16 @@ func sendToPeers(c config.Config, reg *state.Registry, counts *eventCounts) (fun
 		attempted = len(peers)
 		var errs []error
 		for _, p := range peers {
-			err := postEvent(ctx, client, p.HTTPAddress, body)
+			client, base := plain, "http://"+p.HTTPAddress
+			if secure {
+				client, err = peerClient(p.HTTPAddress)
+				if err == nil {
+					base = "https://" + p.HTTPAddress
+				}
+			}
+			if err == nil {
+				err = postEvent(ctx, client, base, body)
+			}
 			counts.recordForwardTry(err == nil)
 			if err != nil {
 				errs = append(errs, fmt.Errorf("peer %s: %w", p.ID, err))
@@ -151,8 +196,15 @@ func sendToPeers(c config.Config, reg *state.Registry, counts *eventCounts) (fun
 // The subscription is taken here, before Wire returns, so no file.added can be
 // published before the worker is listening. The returned stop cancels the
 // worker and waits for it.
-func wireForwarding(ctx context.Context, c config.Config, mux *http.ServeMux, bus *events.Bus, reg *state.Registry, counts *eventCounts) (func(), error) {
-	mux.HandleFunc(peerEventsPath, peerEvents(c, bus, reg, counts))
+func wireForwarding(ctx context.Context, c config.Config, mux *http.ServeMux, peerMux *http.ServeMux, bus *events.Bus, reg *state.Registry, counts *eventCounts) (func(), error) {
+	// Secure mode moves peer events behind the 9444 mTLS listener, so no
+	// plaintext or token-only peer route remains on the client API; the
+	// local teaching mode keeps the CW1/Week 6 mux.
+	inbound := mux
+	if peerMux != nil {
+		inbound = peerMux
+	}
+	inbound.HandleFunc(peerEventsPath, peerEvents(c, bus, reg, counts))
 	sub, err := bus.Subscribe(events.KindFileAdded)
 	if err != nil {
 		return nil, err

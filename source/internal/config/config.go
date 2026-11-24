@@ -45,6 +45,17 @@ type Config struct {
 	JWTKeyFile  string
 	JWTIssuer   string
 	JWTAudience string
+
+	// Week 9: secure operation. SECURITY_MODE=required turns the client
+	// API into HTTPS, the gRPC service into mTLS and starts the
+	// mandatory-mTLS peer HTTPS listener. All material must be present,
+	// or startup fails — a secure node never runs unprotected.
+	SecurityMode   string
+	TLSCertFile    string
+	TLSKeyFile     string
+	CAFile         string
+	PeerHTTPAddr   string // the 9444 peer listener, host:port
+	PeerHTTPAdvert string // e.g. https://node-a:9444
 }
 
 // Parse is provided infrastructure; students implement Validate.
@@ -70,6 +81,12 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	f.StringVar(&c.JWTKeyFile, "jwt-key-file", "", "Week 9: JWT signing key file; empty disables token authentication")
 	f.StringVar(&c.JWTIssuer, "jwt-issuer", "", "Week 9: expected token issuer (default cw2-lab)")
 	f.StringVar(&c.JWTAudience, "jwt-audience", "", "Week 9: expected token audience (default cw2-api)")
+	f.StringVar(&c.SecurityMode, "security-mode", "", "Week 9: empty, or required for TLS, mTLS and the peer listener")
+	f.StringVar(&c.TLSCertFile, "tls-cert-file", "", "Week 9: node certificate file (secure mode)")
+	f.StringVar(&c.TLSKeyFile, "tls-key-file", "", "Week 9: node key file (secure mode)")
+	f.StringVar(&c.CAFile, "ca-file", "", "Week 9: trusted CA file (secure mode)")
+	f.StringVar(&c.PeerHTTPAddr, "peer-http-addr", "", "Week 9: mandatory-mTLS peer HTTPS listener, e.g. 0.0.0.0:9444")
+	f.StringVar(&c.PeerHTTPAdvert, "peer-http-advertise", "", "Week 9: advertised peer HTTPS origin, e.g. https://node-a:9444")
 	if err := f.Parse(args); err != nil {
 		return c, err
 	}
@@ -118,6 +135,12 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	applyOpt(&c.JWTKeyFile, "jwt-key-file", "JWT_KEY_FILE")
 	applyOpt(&c.JWTIssuer, "jwt-issuer", "JWT_ISSUER")
 	applyOpt(&c.JWTAudience, "jwt-audience", "JWT_AUDIENCE")
+	applyOpt(&c.SecurityMode, "security-mode", "SECURITY_MODE")
+	applyOpt(&c.TLSCertFile, "tls-cert-file", "TLS_CERT_FILE")
+	applyOpt(&c.TLSKeyFile, "tls-key-file", "TLS_KEY_FILE")
+	applyOpt(&c.CAFile, "ca-file", "CA_FILE")
+	apply(&c.PeerHTTPAddr, "peer-http-addr", "PEER_HTTP_ADDR")
+	applyOpt(&c.PeerHTTPAdvert, "peer-http-advertise", "PEER_HTTP_ADVERTISE")
 	for _, s := range strings.Split(seeds, ",") {
 		if s = strings.TrimSpace(s); s != "" {
 			c.PeerSeeds = append(c.PeerSeeds, s)
@@ -280,7 +303,7 @@ func (c Config) Validate() error {
 		}
 		return nil
 	}
-	for _, o := range []struct{ flag, addr string }{{"http", c.HTTP}, {"tcp", c.TCP}, {"udp", c.UDP}, {"grpc", c.GRPC}} {
+	for _, o := range []struct{ flag, addr string }{{"http", c.HTTP}, {"tcp", c.TCP}, {"udp", c.UDP}, {"grpc", c.GRPC}, {"peer-http", c.PeerHTTPAddr}} {
 		if err := listen(o.flag, o.addr); err != nil {
 			return err
 		}
@@ -310,8 +333,37 @@ func (c Config) Validate() error {
 		return fmt.Errorf("invalid -grpc-advertise %q: use a well-formed host:port, e.g. node-a:9090, never 0.0.0.0", c.GRPCAdvertise)
 	}
 	for _, s := range c.PeerSeeds {
-		if !ValidPeerAddress(s) {
-			return fmt.Errorf("invalid peer seed %q: use well-formed host:port entries, e.g. node-b:9090", s)
+		// Week 8 seeds are gRPC host:port; Week 9 secure seeds are the
+		// peers' 9444 HTTPS origins. Both forms validate; the consumer
+		// tells them apart.
+		if !ValidPeerAddress(s) && !validAdvertiseURL(s) {
+			return fmt.Errorf("invalid peer seed %q: use host:port (gRPC) or an https origin (peer), e.g. node-b:9090 or https://node-b:9444", s)
+		}
+	}
+	// Secure mode: everything the deployment must supply, or nothing runs.
+	// An empty JWT_KEY_FILE under SECURITY_MODE=required is the fail-closed
+	// case: a secure node must not start unauthenticated.
+	if c.SecurityMode != "" && c.SecurityMode != "required" {
+		return fmt.Errorf("invalid SECURITY_MODE %q: leave empty or set required", c.SecurityMode)
+	}
+	if c.SecurityMode == "required" {
+		for _, missing := range []struct{ env, val string }{
+			{"JWT_KEY_FILE", c.JWTKeyFile},
+			{"TLS_CERT_FILE", c.TLSCertFile},
+			{"TLS_KEY_FILE", c.TLSKeyFile},
+			{"CA_FILE", c.CAFile},
+			{"PEER_HTTP_ADDR", c.PeerHTTPAddr},
+		} {
+			if missing.val == "" {
+				return fmt.Errorf("SECURITY_MODE=required needs %s: a secure node must not start unprotected", missing.env)
+			}
+		}
+	}
+	// The peer advertise origin is what other nodes dial: HTTPS only, a
+	// routable host, never the unspecified address.
+	if c.PeerHTTPAdvert != "" {
+		if u, e := url.Parse(c.PeerHTTPAdvert); e != nil || u.Scheme != "https" || !validAdvertiseURL(c.PeerHTTPAdvert) {
+			return fmt.Errorf("invalid -peer-http-advertise %q: use a plain https origin, e.g. https://node-a:9444", c.PeerHTTPAdvert)
 		}
 	}
 	// Token material shape: the key file itself is read at startup, where a
@@ -321,9 +373,10 @@ func (c Config) Validate() error {
 	if c.JWTKeyFile != "" && (c.JWTIssuer == "" || c.JWTAudience == "") {
 		return fmt.Errorf("invalid token configuration: JWT_ISSUER and JWT_AUDIENCE are required when JWT_KEY_FILE is set")
 	}
-	// HTTP, TCP and gRPC all bind TCP ports; they must differ. UDP is separate.
+	// HTTP, TCP, gRPC and the peer listener all bind TCP ports; they must
+	// differ, or the clash only shows up at bind time. UDP is separate.
 	seen := map[string]string{c.HTTP: "http"}
-	for _, o := range []struct{ flag, addr string }{{"tcp", c.TCP}, {"grpc", c.GRPC}} {
+	for _, o := range []struct{ flag, addr string }{{"tcp", c.TCP}, {"grpc", c.GRPC}, {"peer-http", c.PeerHTTPAddr}} {
 		if o.addr == "" {
 			continue
 		}

@@ -25,7 +25,9 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	start := time.Now()
-	resp, err := rpcfiles.Fetch(ctx, *target, *requester, *timeout)
+	// The CW1 teaching client stays plaintext with no token; the secure
+	// deployment reaches the same service through TLS and a credential.
+	resp, err := rpcfiles.Fetch(ctx, *target, *requester, *timeout, nil, "")
 	took := time.Since(start).Round(time.Microsecond)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "ListFiles %s failed after %s: code=%s: %v\n", *target, took, status.Code(err), err)

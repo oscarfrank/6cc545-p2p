@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"crypto/tls"
 	"errors"
 	"example.edu/6cc545/cw1/internal/config"
 	"example.edu/6cc545/cw1/internal/model"
@@ -9,7 +10,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"log"
+	"net"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -18,11 +21,17 @@ type remoteFiles struct {
 	Files  []model.FileMetadata `json:"files"`
 }
 
+// PeerTLSFactory builds the mTLS client config for one dialled peer host.
+// Nil in local teaching mode, where the CW1 plaintext transport is kept.
+type PeerTLSFactory func(host string) (*tls.Config, error)
+
 // RemoteFiles serves /v1/remote-files?peer_id=<id>: find the peer in this
 // node's registry, call its FileService and return the answer. The request's
 // context goes into the call, so an HTTP client that gives up also cancels
 // the RPC. The reply is checked like untrusted input before it is returned.
-func RemoteFiles(reg *state.Registry, nodeID string, timeout time.Duration) http.HandlerFunc {
+// Week 9: the caller's own bearer token is forwarded with the RPC, and a
+// non-nil peerTLS turns the transport into mTLS.
+func RemoteFiles(reg *state.Registry, nodeID string, timeout time.Duration, peerTLS PeerTLSFactory) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", "GET")
@@ -43,7 +52,23 @@ func RemoteFiles(reg *state.Registry, nodeID string, timeout time.Duration) http
 			ErrorJSON(w, http.StatusConflict, "peer_has_no_grpc_address")
 			return
 		}
-		resp, err := rpcfiles.Fetch(r.Context(), peer.GRPCAddress, nodeID, timeout)
+		var tlsCfg *tls.Config
+		if peerTLS != nil {
+			host, _, e := net.SplitHostPort(peer.GRPCAddress)
+			if e == nil {
+				tlsCfg, e = peerTLS(host)
+			}
+			if e != nil {
+				log.Printf("remote-files peer=%s addr=%s TLS: %v", peer.ID, peer.GRPCAddress, e)
+				ErrorJSON(w, http.StatusBadGateway, "peer_tls_error")
+				return
+			}
+		}
+		// Forward the caller's own validated credential: Require has
+		// already checked the header, so strip the Bearer prefix and pass
+		// the raw token — Fetch re-adds the prefix as gRPC metadata.
+		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		resp, err := rpcfiles.Fetch(r.Context(), peer.GRPCAddress, nodeID, timeout, tlsCfg, token)
 		if err != nil {
 			log.Printf("remote-files peer=%s addr=%s grpc=%s: %v", peer.ID, peer.GRPCAddress, status.Code(err), err)
 			writeRemoteError(w, r, err)

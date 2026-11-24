@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 )
 
 var ErrNotImplemented = errors.New("TODO W09: security control not implemented")
@@ -78,4 +79,23 @@ func ClientTLS(certFile, keyFile, caFile, serverName string) (*tls.Config, error
 		ServerName:   serverName,
 		MinVersion:   tls.VersionTLS12,
 	}, nil
+}
+
+// PeerIDFromCert reads the teaching SPIFFE identity from a verified
+// certificate: spiffe://cw2.local/<node-id>. Callers bind a claimed peer
+// identity to the certificate the TLS handshake actually verified — a body
+// string alone is never trusted.
+func PeerIDFromCert(c *x509.Certificate) (string, bool) {
+	if c == nil {
+		return "", false
+	}
+	for _, u := range c.URIs {
+		if u.Scheme == "spiffe" && u.Host == "cw2.local" && strings.HasPrefix(u.Path, "/") {
+			id := strings.TrimPrefix(u.Path, "/")
+			if id != "" {
+				return id, true
+			}
+		}
+	}
+	return "", false
 }

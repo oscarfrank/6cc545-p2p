@@ -2,13 +2,19 @@ package rpcfiles
 
 import (
 	"context"
+	"errors"
 	pb "example.edu/6cc545/cw1/api/files/v1"
 	"example.edu/6cc545/cw1/internal/config"
 	"example.edu/6cc545/cw1/internal/model"
+	"example.edu/6cc545/cw1/internal/security"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 	"log"
+	"strings"
 	"time"
 )
 
@@ -17,6 +23,10 @@ type Service struct {
 	pb.UnimplementedFileServiceServer
 	NodeID  string
 	Catalog Catalog
+	// Validator enables Week 9 checks: the caller's bearer token must
+	// arrive with the call, and the claimed requester must match the
+	// certificate the mTLS handshake verified. Nil keeps CW1 behaviour.
+	Validator *security.TokenValidator
 }
 
 // ListFiles returns this node's catalogue: the same snapshot /v1/files
@@ -28,6 +38,39 @@ func (s *Service) ListFiles(ctx context.Context, r *pb.ListFilesRequest) (*pb.Li
 	}
 	if !config.ValidID(r.GetRequesterId()) {
 		return nil, status.Error(codes.InvalidArgument, "requester_id must be 1-32 letters, digits, '-' or '_'")
+	}
+	if s.Validator != nil {
+		// The per-call token travels as the authorization metadata — the
+		// node forwards the caller's own validated credential.
+		token := ""
+		if md, ok := metadata.FromIncomingContext(ctx); ok {
+			if vs := md.Get("authorization"); len(vs) == 1 && strings.HasPrefix(vs[0], "Bearer ") {
+				token = strings.TrimPrefix(vs[0], "Bearer ")
+			}
+		}
+		if _, err := s.Validator.Validate(token, "reader"); err != nil {
+			if errors.Is(err, security.ErrForbidden) {
+				return nil, status.Error(codes.PermissionDenied, "credential lacks the reader role")
+			}
+			return nil, status.Error(codes.Unauthenticated, "missing or invalid bearer credential")
+		}
+		// Certificate trust is not authorisation: the claimed requester
+		// must match the SPIFFE identity the handshake verified. With a
+		// validator set, a call that arrived without a verified client
+		// certificate is refused — a body string is never identity, so
+		// there is no skip path.
+		p, ok := peer.FromContext(ctx)
+		if !ok {
+			return nil, status.Error(codes.Unauthenticated, "no peer information on the call")
+		}
+		ti, ok := p.AuthInfo.(credentials.TLSInfo)
+		if !ok || len(ti.State.PeerCertificates) == 0 {
+			return nil, status.Error(codes.Unauthenticated, "no verified client certificate on the call")
+		}
+		id, ok := security.PeerIDFromCert(ti.State.PeerCertificates[0])
+		if !ok || id != r.GetRequesterId() {
+			return nil, status.Error(codes.PermissionDenied, "requester_id does not match the verified certificate")
+		}
 	}
 	snap := s.Catalog.Snapshot()
 	files := make([]*pb.FileMetadata, len(snap))

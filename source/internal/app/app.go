@@ -2,9 +2,11 @@ package app
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"example.edu/6cc545/cw1/internal/config"
 	"example.edu/6cc545/cw1/internal/httpapi"
+	"example.edu/6cc545/cw1/internal/security"
 	"fmt"
 	"log"
 	"net"
@@ -31,6 +33,17 @@ func Run(ctx context.Context, c config.Config) error {
 		return fmt.Errorf("listen HTTP %s: %w", c.HTTP, err)
 	}
 	defer ln.Close()
+	// Week 9 secure mode: the client API is HTTPS. The plain listener is
+	// wrapped in TLS before Serve, so there is no plaintext path to fall
+	// back to — a port number alone never enabled TLS.
+	secure := c.SecurityMode == "required"
+	if secure {
+		tlsCfg, err := security.ServerTLS(c.TLSCertFile, c.TLSKeyFile, c.CAFile, false)
+		if err != nil {
+			return fmt.Errorf("client API TLS: %w", err)
+		}
+		ln = tls.NewListener(ln, tlsCfg)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { httpapi.ErrorJSON(w, 404, "not_found") })
 	mux.HandleFunc("/healthz", httpapi.Health(c.ID))
@@ -68,6 +81,9 @@ func Run(ctx context.Context, c config.Config) error {
 		handler = gate(tokenGate(v, mux))
 		log.Printf("node=%s token authentication on (issuer=%s audience=%s)", c.ID, c.JWTIssuer, c.JWTAudience)
 	}
+	// Secure mode requires the token gate: SECURITY_MODE=required with no
+	// JWT key would otherwise start the node unauthenticated, and Validate
+	// already rejects that pairing before Run gets here.
 	srv := &http.Server{Handler: httpapi.WithRequestID(handler), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()
@@ -87,7 +103,15 @@ func Run(ctx context.Context, c config.Config) error {
 	}
 	ready.Store(true)
 	defer stop()
-	log.Printf("node=%s http=%s ready (no authentication)", c.ID, ln.Addr())
+	auth := "no authentication"
+	if c.JWTKeyFile != "" {
+		auth = "tokens required"
+	}
+	scheme := "http"
+	if secure {
+		scheme = "https"
+	}
+	log.Printf("node=%s %s=%s ready (%s)", c.ID, scheme, ln.Addr(), auth)
 	select {
 	case err = <-done:
 		if errors.Is(err, http.ErrServerClosed) {
