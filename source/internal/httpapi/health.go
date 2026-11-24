@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"sync/atomic"
 )
 
 // WriteJSON is provided: it sets headers before the status and writes JSON.
@@ -37,5 +38,26 @@ func Health(nodeID string) http.HandlerFunc {
 			return
 		}
 		WriteJSON(w, http.StatusOK, healthBody{NodeID: nodeID, Status: "ok"})
+	}
+}
+
+// Ready returns a handler that reports readiness, which is a different
+// question from liveness (Week 8 Task 8.5): the node's own wiring is
+// complete and its persistent state is recovered, so it can usefully
+// serve. It answers 503 until the lifecycle sets the flag after Wire,
+// which is where Store.Recover runs — readiness is only claimed once
+// recovery has finished.
+func Ready(nodeID string, ready *atomic.Bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", http.MethodGet)
+			ErrorJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
+			return
+		}
+		if !ready.Load() {
+			ErrorJSON(w, http.StatusServiceUnavailable, "not_ready")
+			return
+		}
+		WriteJSON(w, http.StatusOK, healthBody{NodeID: nodeID, Status: "ready"})
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"sync/atomic"
 	"time"
 )
 
@@ -33,10 +34,17 @@ func Run(ctx context.Context, c config.Config) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { httpapi.ErrorJSON(w, 404, "not_found") })
 	mux.HandleFunc("/healthz", httpapi.Health(c.ID))
+	// Week 8: readiness is separate from liveness. The flag is set only
+	// after Wire returns, and Wire is where Store.Recover rebuilds the
+	// index from disk — so /readyz answers 503 until persistent state is
+	// recovered, even though /healthz already says the process is up.
+	var ready atomic.Bool
+	mux.HandleFunc("/readyz", httpapi.Ready(c.ID, &ready))
 	stop, err := Wire(ctx, c, mux)
 	if err != nil {
 		return err
 	}
+	ready.Store(true)
 	defer stop()
 	srv := &http.Server{Handler: httpapi.WithRequestID(mux), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
 	done := make(chan error, 1)
