@@ -105,7 +105,10 @@ func TestOversizedRequestRejected(t *testing.T) {
 }
 
 func TestFetchRefusesBadAddress(t *testing.T) {
-	for _, addr := range []string{"", "8.8.8.8:9092", "not-an-address"} {
+	// Week 8: a routable peer address is valid form, so only malformed or
+	// unspecified addresses are refused here; reaching the dial is the
+	// caller's choice.
+	for _, addr := range []string{"", "not-an-address", "0.0.0.0:9092", ":nope"} {
 		if _, err := Fetch(context.Background(), addr, "node-a", time.Second); status.Code(err) != codes.InvalidArgument {
 			t.Errorf("%q: %v", addr, err)
 		}

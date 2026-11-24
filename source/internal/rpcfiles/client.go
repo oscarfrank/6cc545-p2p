@@ -19,8 +19,8 @@ import (
 // server with the request. Every failure is an error with a gRPC status; a
 // nil error with no files means the peer answered and has none.
 func Fetch(ctx context.Context, address, requester string, timeout time.Duration) (*pb.ListFilesResponse, error) {
-	if !config.ValidAddress(address) {
-		return nil, status.Errorf(codes.InvalidArgument, "gRPC address %q is not a loopback host:port", address)
+	if !config.ValidPeerAddress(address) {
+		return nil, status.Errorf(codes.InvalidArgument, "gRPC address %q is not a well-formed host:port", address)
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()

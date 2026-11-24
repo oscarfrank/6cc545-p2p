@@ -17,7 +17,8 @@ func TestPeerValidationCases(t *testing.T) {
 		{"empty id", Peer{HTTPAddress: "127.0.0.1:8081", Status: PeerUnknown}},
 		{"invalid id chars", Peer{ID: "node b", HTTPAddress: "127.0.0.1:8081", Status: PeerUnknown}},
 		{"missing http address", Peer{ID: "n1", Status: PeerUnknown}},
-		{"non-loopback http", Peer{ID: "n1", HTTPAddress: "8.8.8.8:8081", Status: PeerUnknown}},
+		{"unspecified http", Peer{ID: "n1", HTTPAddress: "0.0.0.0:8081", Status: PeerUnknown}},
+		{"no host", Peer{ID: "n1", HTTPAddress: ":8081", Status: PeerUnknown}},
 		{"invalid grpc", Peer{ID: "n1", HTTPAddress: "127.0.0.1:8081", GRPCAddress: ":0", Status: PeerUnknown}},
 		{"bad status", Peer{ID: "n1", HTTPAddress: "127.0.0.1:8081", Status: "running"}},
 	}
@@ -25,6 +26,10 @@ func TestPeerValidationCases(t *testing.T) {
 		{ID: "n1", HTTPAddress: "127.0.0.1:8081", GRPCAddress: "127.0.0.1:9091", Status: PeerOnline},
 		{ID: "n1", HTTPAddress: "127.0.0.1:8081", Status: PeerOffline},
 		{ID: "ipv6", HTTPAddress: "[::1]:8081", Status: PeerUnknown},
+		// Week 8: an advertised address may be a lab DNS name or a routable
+		// IP; only the unspecified address is rejected.
+		{ID: "dns", HTTPAddress: "node-a:8080", GRPCAddress: "node-a:9090", Status: PeerUnknown},
+		{ID: "routable", HTTPAddress: "8.8.8.8:8081", Status: PeerUnknown},
 	}
 	for _, p := range validCases {
 		if err := p.Validate(); err != nil {

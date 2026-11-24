@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/url"
+	"os"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -20,26 +23,96 @@ type Config struct {
 	Seed    string
 	DataDir string
 	Timeout time.Duration
+
+	// Week 8: deployment configuration. Advertised addresses are what
+	// other nodes dial, so they must name this node and never use the
+	// unspecified address (0.0.0.0 or [::] names no host). Seeds are
+	// bootstrap peer gRPC addresses; lab DNS names are permitted.
+	HTTPAdvertise string // e.g. http://node-a:8080
+	GRPCAdvertise string // e.g. node-a:9090
+	PeerSeeds     []string
+
+	// Container is true when a listen address or DATA_DIR came from the
+	// environment. Local mode keeps the CW1 loopback policy; container
+	// mode may bind non-loopback listeners (HTTP_ADDR=0.0.0.0:8080 is
+	// normal there) but never widens the advertise rules.
+	Container bool
 }
 
 // Parse is provided infrastructure; students implement Validate.
+// Precedence: an explicit CLI flag beats the environment, which beats the
+// documented local default. Flags stay loopback-oriented for local use;
+// the environment carries the deployment values.
 func Parse(args []string, out io.Writer) (Config, error) {
 	var c Config
+	var seeds string
 	f := flag.NewFlagSet("node", flag.ContinueOnError)
 	f.SetOutput(out)
-	f.StringVar(&c.ID, "id", "node-a", "unique local node ID")
-	f.StringVar(&c.HTTP, "http", "127.0.0.1:8081", "HTTP listen address")
+	f.StringVar(&c.ID, "id", "", "unique local node ID")
+	f.StringVar(&c.HTTP, "http", "", "HTTP listen address")
 	f.StringVar(&c.TCP, "tcp", "", "Week 4: TCP address; empty disables")
 	f.StringVar(&c.UDP, "udp", "", "Week 4: UDP address; empty disables")
 	f.StringVar(&c.GRPC, "grpc", "", "Week 5: gRPC address; empty disables")
 	f.StringVar(&c.Seed, "seed", "", "Week 3: synthetic metadata JSON file")
 	f.StringVar(&c.DataDir, "data-dir", "", "Week 7: local storage directory; empty disables file content")
 	f.DurationVar(&c.Timeout, "timeout", 2*time.Second, "network operation timeout")
+	f.StringVar(&c.HTTPAdvertise, "http-advertise", "", "Week 8: advertised HTTP origin peers dial, e.g. http://node-a:8080")
+	f.StringVar(&c.GRPCAdvertise, "grpc-advertise", "", "Week 8: advertised gRPC address peers dial, e.g. node-a:9090")
+	f.StringVar(&seeds, "peer-seeds", "", "Week 8: comma-separated bootstrap peer gRPC addresses")
 	if err := f.Parse(args); err != nil {
 		return c, err
 	}
 	if len(f.Args()) != 0 {
 		return c, fmt.Errorf("unexpected arguments: %v", f.Args())
+	}
+	// Which flags were given explicitly: a flag set to its empty value
+	// means "disabled on purpose" and must not fall through to the
+	// environment.
+	explicit := map[string]bool{}
+	f.Visit(func(fl *flag.Flag) { explicit[fl.Name] = true })
+
+	// Environment, only where the flag was not given. A listen address or
+	// storage path from the environment means container deployment.
+	apply := func(dst *string, flagName, envName string) {
+		if *dst != "" || explicit[flagName] {
+			return
+		}
+		if v := os.Getenv(envName); v != "" {
+			*dst = v
+			c.Container = true
+		}
+	}
+	// NODE_ID and the advertise fields do not by themselves widen the
+	// listen policy, so they are applied without flipping Container.
+	if c.ID == "" && !explicit["id"] {
+		c.ID = os.Getenv("NODE_ID")
+	}
+	apply(&c.HTTP, "http", "HTTP_ADDR")
+	apply(&c.GRPC, "grpc", "GRPC_ADDR")
+	apply(&c.DataDir, "data-dir", "DATA_DIR")
+	if c.HTTPAdvertise == "" && !explicit["http-advertise"] {
+		c.HTTPAdvertise = os.Getenv("HTTP_ADVERTISE")
+	}
+	if c.GRPCAdvertise == "" && !explicit["grpc-advertise"] {
+		c.GRPCAdvertise = os.Getenv("GRPC_ADVERTISE")
+	}
+	if seeds == "" && !explicit["peer-seeds"] {
+		seeds = os.Getenv("PEER_SEEDS")
+	}
+	for _, s := range strings.Split(seeds, ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			c.PeerSeeds = append(c.PeerSeeds, s)
+		}
+	}
+
+	// Documented local defaults, used only where neither flag nor
+	// environment supplied a value. Container mode has no default
+	// identity: without NODE_ID every node would answer as node-a.
+	if !c.Container && c.ID == "" {
+		c.ID = "node-a"
+	}
+	if c.HTTP == "" {
+		c.HTTP = "127.0.0.1:8081"
 	}
 	return c, c.Validate()
 }
@@ -60,23 +133,157 @@ func ValidAddress(s string) bool {
 	return h == "localhost" || (net.ParseIP(h) != nil && net.ParseIP(h).IsLoopback())
 }
 
+// ValidPeerAddress accepts a host:port where the host is a well-formed IP
+// or DNS name and is never the unspecified address — an advertised address
+// or seed is what another node dials, and 0.0.0.0 names no host. This is
+// a syntactic check, not proof the host is routable.
+func ValidPeerAddress(s string) bool {
+	h, p, e := net.SplitHostPort(s)
+	if e != nil || h == "" {
+		return false
+	}
+	n, e := strconv.Atoi(p)
+	if e != nil || n < 1 || n > 65535 {
+		return false
+	}
+	if ip := net.ParseIP(h); ip != nil {
+		return !ip.IsUnspecified()
+	}
+	return isDNSName(h)
+}
+
+// isDNSName checks RFC-1035 shape: dot-separated labels of letters, digits
+// and inner hyphens. It accepts short lab names like "node-a".
+func isDNSName(h string) bool {
+	if len(h) == 0 || len(h) > 253 {
+		return false
+	}
+	for _, label := range strings.Split(h, ".") {
+		if len(label) < 1 || len(label) > 63 {
+			return false
+		}
+		for i := 0; i < len(label); i++ {
+			c := label[i]
+			alnum := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+			if !alnum && !(c == '-' && i > 0 && i < len(label)-1) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// isWildcardHost reports a listen host that binds every interface: an empty
+// host, 0.0.0.0 or [::].
+func isWildcardHost(h string) bool {
+	if h == "" {
+		return true
+	}
+	if ip := net.ParseIP(h); ip != nil {
+		return ip.IsUnspecified()
+	}
+	return false
+}
+
+// validAdvertiseURL accepts a plain origin URL (scheme, well-formed host,
+// explicit port, nothing else) for an advertised HTTP address. The host
+// follows the same rule as ValidPeerAddress: an IP that is not the
+// unspecified address, or a DNS name.
+func validAdvertiseURL(s string) bool {
+	u, e := url.Parse(s)
+	if e != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	h, port := u.Hostname(), u.Port()
+	if h == "" || port == "" {
+		return false
+	}
+	if u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return false
+	}
+	if ip := net.ParseIP(h); ip != nil {
+		if ip.IsUnspecified() {
+			return false
+		}
+	} else if !isDNSName(h) {
+		return false
+	}
+	n, e := strconv.Atoi(port)
+	return e == nil && n >= 1 && n <= 65535
+}
+
 const maxTimeout = 30 * time.Second
 
 // Validate checks syntax only — it does not bind any ports.
 func (c Config) Validate() error {
+	// Container requirements come first: a missing NODE_ID gets the
+	// clearer container-mode message rather than invalid -id "".
+	if c.Container && c.ID == "" {
+		return fmt.Errorf("container mode requires NODE_ID (-id): without it every node shares one identity")
+	}
 	if !ValidID(c.ID) {
 		return fmt.Errorf("invalid -id %q: use 1-32 letters, digits, '-' or '_'", c.ID)
-	}
-	if !ValidAddress(c.HTTP) {
-		return fmt.Errorf("invalid -http %q: use a loopback host:port, e.g. 127.0.0.1:8081", c.HTTP)
 	}
 	if c.Timeout <= 0 || c.Timeout > maxTimeout {
 		return fmt.Errorf("invalid -timeout %s: must be above 0 and at most %s", c.Timeout, maxTimeout)
 	}
-	// Later-stage addresses are optional: empty, or a valid loopback address.
-	for _, o := range []struct{ flag, addr string }{{"tcp", c.TCP}, {"udp", c.UDP}, {"grpc", c.GRPC}} {
-		if o.addr != "" && !ValidAddress(o.addr) {
-			return fmt.Errorf("invalid -%s %q: leave empty or use a loopback host:port", o.flag, o.addr)
+	// Listen policy: local mode keeps the CW1 loopback rule; container
+	// mode (a listen address or DATA_DIR from the environment) may bind
+	// any interface, 0.0.0.0 included.
+	listen := func(flagName, addr string) error {
+		if addr == "" {
+			return nil
+		}
+		if c.Container {
+			// Container mode may bind every interface: an empty host
+			// (":8080", the workbook's own example) or 0.0.0.0 listens
+			// on all of them, which is what the Compose network needs.
+			_, p, e := net.SplitHostPort(addr)
+			if e != nil {
+				return fmt.Errorf("invalid -%s %q: use [host]:port; an empty host means all interfaces", flagName, addr)
+			}
+			if n, e := strconv.Atoi(p); e != nil || n < 1 || n > 65535 {
+				return fmt.Errorf("invalid -%s %q: use a port between 1 and 65535", flagName, addr)
+			}
+			return nil
+		}
+		if !ValidAddress(addr) {
+			return fmt.Errorf("invalid -%s %q: use a loopback host:port, e.g. 127.0.0.1:8081, or set the environment for container mode", flagName, addr)
+		}
+		return nil
+	}
+	for _, o := range []struct{ flag, addr string }{{"http", c.HTTP}, {"tcp", c.TCP}, {"udp", c.UDP}, {"grpc", c.GRPC}} {
+		if err := listen(o.flag, o.addr); err != nil {
+			return err
+		}
+	}
+	// Container mode carries the deployment's storage: the local default
+	// (storage off) would silently give every container no files.
+	if c.Container && c.DataDir == "" {
+		return fmt.Errorf("container mode requires DATA_DIR (-data-dir): the deployment must own a storage root")
+	}
+	// A wildcard listen is only useful if peers are told where to dial:
+	// an all-interfaces bind with no advertised address names no host.
+	if c.Container {
+		if h, _, e := net.SplitHostPort(c.HTTP); e == nil && isWildcardHost(h) && c.HTTPAdvertise == "" {
+			return fmt.Errorf("container mode requires HTTP_ADVERTISE (-http-advertise) when HTTP_ADDR listens on all interfaces")
+		}
+		if h, _, e := net.SplitHostPort(c.GRPC); e == nil && isWildcardHost(h) && c.GRPCAdvertise == "" {
+			return fmt.Errorf("container mode requires GRPC_ADVERTISE (-grpc-advertise) when GRPC_ADDR listens on all interfaces")
+		}
+	}
+	// Advertised addresses and seeds are what other nodes dial: a
+	// well-formed host is required and the unspecified address is never
+	// acceptable.
+	if c.HTTPAdvertise != "" && !validAdvertiseURL(c.HTTPAdvertise) {
+		return fmt.Errorf("invalid -http-advertise %q: use a plain origin URL, e.g. http://node-a:8080, never 0.0.0.0", c.HTTPAdvertise)
+	}
+	if c.GRPCAdvertise != "" && !ValidPeerAddress(c.GRPCAdvertise) {
+		return fmt.Errorf("invalid -grpc-advertise %q: use a well-formed host:port, e.g. node-a:9090, never 0.0.0.0", c.GRPCAdvertise)
+	}
+	for _, s := range c.PeerSeeds {
+		if !ValidPeerAddress(s) {
+			return fmt.Errorf("invalid peer seed %q: use well-formed host:port entries, e.g. node-b:9090", s)
 		}
 	}
 	// HTTP, TCP and gRPC all bind TCP ports; they must differ. UDP is separate.

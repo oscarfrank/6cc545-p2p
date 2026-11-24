@@ -50,11 +50,15 @@ func (p Peer) Validate() error {
 	if !config.ValidID(p.ID) {
 		return invalid("id", "use 1-32 letters, digits, '-' or '_'")
 	}
-	if !config.ValidAddress(p.HTTPAddress) {
-		return invalid("http_address", "loopback host:port required")
+	// Week 8: an advertised address is what another node dials, so lab DNS
+	// names (node-a:8080) are permitted; the unspecified address is not —
+	// it names no host. This is validation of untrusted input, not
+	// authorisation to contact any host.
+	if !config.ValidPeerAddress(p.HTTPAddress) {
+		return invalid("http_address", "routable host:port required, never 0.0.0.0")
 	}
-	if p.GRPCAddress != "" && !config.ValidAddress(p.GRPCAddress) {
-		return invalid("grpc_address", "leave empty or use a loopback host:port")
+	if p.GRPCAddress != "" && !config.ValidPeerAddress(p.GRPCAddress) {
+		return invalid("grpc_address", "leave empty or use a routable host:port")
 	}
 	switch p.Status {
 	case PeerUnknown, PeerOnline, PeerOffline:
