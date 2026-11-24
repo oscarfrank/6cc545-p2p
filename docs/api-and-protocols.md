@@ -46,6 +46,8 @@ The code follows the supplied Week 1-6 scaffolds: their function signatures, wir
 | 415 | `unsupported_media_type` | `Content-Type` missing or not `application/json` |
 | 415 | `unsupported_charset` | A `charset` parameter other than `utf-8` |
 | 500 | `internal_error` | Unexpected server fault (not reachable by any current test) |
+| 401 | `unauthenticated` | Week 9: missing, malformed or invalid bearer credential; carries `WWW-Authenticate: Bearer` |
+| 403 | `forbidden` | Week 9: a valid credential without the required role (reader on a write route) |
 
 ## 2. `GET /healthz` and `GET /readyz`: liveness and readiness
 
