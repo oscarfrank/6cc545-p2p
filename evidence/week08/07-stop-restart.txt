@@ -1,0 +1,144 @@
+# Week 8 stop and restart: one node stops cleanly, the others stay
+# healthy, the remote call to the stopped peer fails bounded and clearly,
+# and everything recovers when it starts again.
+# Captured by a script: each command runs from the repo root in its own
+# subshell, so the cd source shown before each go run starts from the
+# repo root every time.
+Tue Nov 24 06:51:17 WAT 2026
+HEAD: 2b147e612d4bc7acf07482f173d4a9724ee39524
+
+$ docker compose up -d
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Creating 
+ Network cw2-lab_peers Created 
+ Network cw2-lab_peers Created 
+ Container cw2-lab-node-b-1 Creating 
+ Container cw2-lab-node-c-1 Creating 
+ Container cw2-lab-node-a-1 Creating 
+ Container cw2-lab-node-b-1 Created 
+ Container cw2-lab-node-a-1 Created 
+ Container cw2-lab-node-c-1 Created 
+ Container cw2-lab-node-c-1 Starting 
+ Container cw2-lab-node-a-1 Starting 
+ Container cw2-lab-node-b-1 Starting 
+ Container cw2-lab-node-c-1 Started 
+ Container cw2-lab-node-a-1 Started 
+ Container cw2-lab-node-b-1 Started 
+[exit 0]
+
+$ docker compose ps
+NAME               IMAGE             COMMAND       SERVICE   CREATED          STATUS                    PORTS
+cw2-lab-node-a-1   cw2-node:week08   "/app/node"   node-a    11 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8081->8080/tcp
+cw2-lab-node-b-1   cw2-node:week08   "/app/node"   node-b    11 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8082->8080/tcp
+cw2-lab-node-c-1   cw2-node:week08   "/app/node"   node-c    11 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8083->8080/tcp
+
+# The registry is in memory: node-a forgot node-b when the containers were
+# recreated, so register it again in this session before the calls.
+$ curl -s -X POST http://127.0.0.1:8081/v1/peers -H 'Content-Type: application/json' -d '{"id":"node-b","http_address":"node-b:8080","grpc_address":"node-b:9090","status":"unknown"}' -w ' HTTP %{http_code}'
+{"id":"node-b","http_address":"node-b:8080","grpc_address":"node-b:9090","status":"unknown","recorded_unix":1795499488}
+ HTTP 201 [exit 0]
+
+# Sanity: the remote call works before the stop (node-b recovered from-b.txt
+# from its volume at startup).
+$ cd source && go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b' -expect 200
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","files":[{"name":"from-b.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795499477}]}
+[exit 0]
+
+# Stop node-b with the timing shown: compose sends SIGTERM and waits up to
+# the 10 s stop_grace_period; the node stops in far less.
+$ time docker compose stop node-b
+ Container cw2-lab-node-b-1 Stopping 
+ Container cw2-lab-node-b-1 Stopped 
+docker compose stop node-b 2>&1  0.05s user 0.03s system 38% cpu 0.221 total
+[exit 0]
+
+$ docker compose ps
+NAME               IMAGE             COMMAND       SERVICE   CREATED          STATUS                    PORTS
+cw2-lab-node-a-1   cw2-node:week08   "/app/node"   node-a    11 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8081->8080/tcp
+cw2-lab-node-c-1   cw2-node:week08   "/app/node"   node-c    11 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8083->8080/tcp
+
+$ docker inspect -f "{{.State.ExitCode}} {{.State.FinishedAt}}" cw2-lab-node-b-1
+0 2026-11-24T05:51:28.563967137Z
+
+# node-b own log: the clean SIGTERM shutdown lines
+$ docker compose logs --no-color node-b
+node-b-1  | 2026/11/24 05:51:17 node=node-b peer seeds: [node-c:9090]
+node-b-1  | 2026/11/24 05:51:17 node=node-b storage ready: root=/data recovered=1 files
+node-b-1  | 2026/11/24 05:51:17 node=node-b state ready: 1 files in catalogue, 0 peers
+node-b-1  | 2026/11/24 05:51:17 node=node-b http=[::]:8080 ready (no authentication)
+node-b-1  | 2026/11/24 05:51:23 req=a9fd0b6367417c12 GET /healthz -> 200 (83µs)
+node-b-1  | 2026/11/24 05:51:28 req=7e3b6e5105db84f2 GET /healthz -> 200 (54µs)
+node-b-1  | 2026/11/24 05:51:28 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.991s -> OK (50µs)
+node-b-1  | 2026/11/24 05:51:28 node=node-b shutdown requested
+node-b-1  | 2026/11/24 05:51:28 node=node-b stopped, http listener closed
+node-b-1  | 2026/11/24 05:51:28 node=node-b event bus closed: published=0 delivered=0 dropped=0
+
+# The other nodes stay healthy while node-b is down
+$ curl -s http://127.0.0.1:8081/healthz -w ' HTTP %{http_code}'
+{"node_id":"node-a","status":"ok"}
+ HTTP 200 [exit 0]
+$ curl -s http://127.0.0.1:8083/healthz -w ' HTTP %{http_code}'
+{"node_id":"node-c","status":"ok"}
+ HTTP 200 [exit 0]
+
+# node-a remote call to the stopped peer: bounded, labelled failure
+$ curl -s 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b' -w ' HTTP %{http_code} in %{time_total}s'
+{"error":"peer_unavailable"}
+ HTTP 503 in 0.169692s [exit 0]
+
+# Start node-b again: it recovers from its volume
+$ docker compose start node-b
+ Container cw2-lab-node-b-1 Starting 
+ Container cw2-lab-node-b-1 Started 
+[exit 0]
+
+$ docker compose ps
+NAME               IMAGE             COMMAND       SERVICE   CREATED          STATUS                    PORTS
+cw2-lab-node-a-1   cw2-node:week08   "/app/node"   node-a    22 seconds ago   Up 21 seconds (healthy)   127.0.0.1:8081->8080/tcp
+cw2-lab-node-b-1   cw2-node:week08   "/app/node"   node-b    22 seconds ago   Up 10 seconds (healthy)   127.0.0.1:8082->8080/tcp
+cw2-lab-node-c-1   cw2-node:week08   "/app/node"   node-c    22 seconds ago   Up 21 seconds (healthy)   127.0.0.1:8083->8080/tcp
+
+$ docker compose logs --no-color node-b
+node-b-1  | 2026/11/24 05:51:17 node=node-b peer seeds: [node-c:9090]
+node-b-1  | 2026/11/24 05:51:17 node=node-b storage ready: root=/data recovered=1 files
+node-b-1  | 2026/11/24 05:51:17 node=node-b state ready: 1 files in catalogue, 0 peers
+node-b-1  | 2026/11/24 05:51:17 node=node-b http=[::]:8080 ready (no authentication)
+node-b-1  | 2026/11/24 05:51:23 req=a9fd0b6367417c12 GET /healthz -> 200 (83µs)
+node-b-1  | 2026/11/24 05:51:28 req=7e3b6e5105db84f2 GET /healthz -> 200 (54µs)
+node-b-1  | 2026/11/24 05:51:28 node=node-b grpc /cw1.files.v1.FileService/ListFiles requester="node-a" deadline_left=1.991s -> OK (50µs)
+node-b-1  | 2026/11/24 05:51:28 node=node-b shutdown requested
+node-b-1  | 2026/11/24 05:51:28 node=node-b stopped, http listener closed
+node-b-1  | 2026/11/24 05:51:28 node=node-b event bus closed: published=0 delivered=0 dropped=0
+node-b-1  | 2026/11/24 05:51:29 node=node-b peer seeds: [node-c:9090]
+node-b-1  | 2026/11/24 05:51:29 node=node-b storage ready: root=/data recovered=1 files
+node-b-1  | 2026/11/24 05:51:29 node=node-b state ready: 1 files in catalogue, 0 peers
+node-b-1  | 2026/11/24 05:51:29 node=node-b http=[::]:8080 ready (no authentication)
+node-b-1  | 2026/11/24 05:51:34 req=8b283ef499016ff2 GET /healthz -> 200 (141µs)
+node-b-1  | 2026/11/24 05:51:39 req=81456ded960654fb GET /healthz -> 200 (125µs)
+
+# The same call, now recovered
+$ cd source && go run ./cmd/request -url 'http://127.0.0.1:8081/v1/remote-files?peer_id=node-b' -expect 200
+HTTP 200
+Content-Type: application/json; charset=utf-8
+{"node_id":"node-b","files":[{"name":"from-b.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1795499489}]}
+[exit 0]
+
+$ docker compose down
+ Container cw2-lab-node-c-1 Stopping 
+ Container cw2-lab-node-a-1 Stopping 
+ Container cw2-lab-node-b-1 Stopping 
+ Container cw2-lab-node-a-1 Stopped 
+ Container cw2-lab-node-a-1 Removing 
+ Container cw2-lab-node-a-1 Removed 
+ Container cw2-lab-node-b-1 Stopped 
+ Container cw2-lab-node-b-1 Removing 
+ Container cw2-lab-node-b-1 Removed 
+ Container cw2-lab-node-c-1 Stopped 
+ Container cw2-lab-node-c-1 Removing 
+ Container cw2-lab-node-c-1 Removed 
+ Network cw2-lab_peers Removing 
+ Network cw2-lab_peers Removed 
+[exit 0]
+Tue Nov 24 06:51:40 WAT 2026
