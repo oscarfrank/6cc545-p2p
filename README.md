@@ -153,6 +153,7 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 | `source/` | Go module (`example.edu/6cc545/cw1`) with `go.mod`, `go.sum` and tests |
 | `docs/architecture.png`, `docs/ipc-sequence.png` | Architecture and socket sequence diagrams |
 | `docs/api-and-protocols.md` | REST, socket, gRPC and event contracts, limits, design choices |
+| `docs/deployment.md` | Week 8 components and configuration contract: per-node versus per-request, variable table, three-node mapping |
 | `docs/test-results.txt` | Build, vet, `go mod verify`, full test list, acceptance and race runs |
 | `evidence/week01/` … `week05/` | CW1 checkpoint evidence per week |
 | `evidence/final-integration/` | End-to-end run from the `final-cw1` commit |
