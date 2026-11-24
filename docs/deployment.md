@@ -65,6 +65,13 @@ instances of one program, not a client and a server. Docker's DNS
 resolves service names; it does not know identities, authenticate anyone
 or synchronise anything.
 
+Shutdown: SIGTERM (`docker compose stop`) and Ctrl+C cancel the same
+context. The node drains HTTP within 2× the operation timeout, then closes
+listeners, workers and the bus. Compose's `stop_grace_period` (10 s) is
+the outer bound: Docker sends SIGKILL if the drain overruns it. A second
+signal during shutdown is caught but does not force-kill — the grace
+period is the real deadline.
+
 ## 2 External configuration contract
 
 Precedence everywhere: an explicit CLI flag beats the environment, the
