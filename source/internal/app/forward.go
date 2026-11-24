@@ -112,24 +112,31 @@ func postEvent(ctx context.Context, client *http.Client, addr string, body []byt
 	return fmt.Errorf("peer answered %d", resp.StatusCode)
 }
 
-// sendToPeers returns Forward's send function. It sends an event that this
-// node created to every peer in the registry, and never re-sends an event
-// that came from somewhere else.
-func sendToPeers(c config.Config, reg *state.Registry, counts *eventCounts) func(context.Context, events.Event) error {
+// sendToPeers returns Forward's send function and the counter its result
+// callback reads. It sends an event that this node created to every peer in
+// the registry, and never re-sends an event that came from somewhere else.
+// The single forward worker calls send and then OnResult in the same
+// goroutine, so the attempted count is safe to share through a pointer.
+func sendToPeers(c config.Config, reg *state.Registry, counts *eventCounts) (func(context.Context, events.Event) error, *int) {
+	attempted := 0
 	client := &http.Client{
 		// A peer must not redirect this node to another address.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	return func(ctx context.Context, e events.Event) error {
 		if e.Origin != c.ID {
+			attempted = 0
 			return nil
 		}
 		body, err := json.Marshal(e)
 		if err != nil {
+			attempted = 0
 			return err
 		}
+		peers := reg.Snapshot()
+		attempted = len(peers)
 		var errs []error
-		for _, p := range reg.Snapshot() {
+		for _, p := range peers {
 			err := postEvent(ctx, client, p.HTTPAddress, body)
 			counts.recordForwardTry(err == nil)
 			if err != nil {
@@ -137,7 +144,7 @@ func sendToPeers(c config.Config, reg *state.Registry, counts *eventCounts) func
 			}
 		}
 		return errors.Join(errs...)
-	}
+	}, &attempted
 }
 
 // wireForwarding registers the inbound endpoint and starts one forward worker.
@@ -150,6 +157,7 @@ func wireForwarding(ctx context.Context, c config.Config, mux *http.ServeMux, bu
 	if err != nil {
 		return nil, err
 	}
+	send, attempted := sendToPeers(c, reg, counts)
 	p := events.ForwardPolicy{
 		Attempts:    3,
 		SendTimeout: c.Timeout,
@@ -160,14 +168,21 @@ func wireForwarding(ctx context.Context, c config.Config, mux *http.ServeMux, bu
 				log.Printf("node=%s event forward dropped id=%s after %d tries: %v", c.ID, e.ID, tries, err)
 				return
 			}
-			log.Printf("node=%s event forwarded id=%s tries=%d", c.ID, e.ID, tries)
+			if *attempted == 0 {
+				// Week 8: with no peers registered the event was never
+				// sent anywhere, so "forwarded tries=1" was wrong — it
+				// misled against forward_sent, which stayed 0.
+				log.Printf("node=%s event local only id=%s: no peers registered", c.ID, e.ID)
+				return
+			}
+			log.Printf("node=%s event forwarded id=%s peers=%d tries=%d", c.ID, e.ID, *attempted, tries)
 		},
 	}
 	fctx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		err := events.ForwardFrom(fctx, sub, sendToPeers(c, reg, counts), p)
+		err := events.ForwardFrom(fctx, sub, send, p)
 		if err != nil && !errors.Is(err, context.Canceled) {
 			log.Printf("node=%s event forwarder stopped: %v", c.ID, err)
 		}
