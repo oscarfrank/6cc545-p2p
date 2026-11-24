@@ -168,3 +168,80 @@ so the three `/data` directories are three unrelated directories on the
 host. A file committed on A is invisible to B until it is transferred
 over the network; a shared writable directory would hide a missing P2P
 transfer and break the Week 7 single-owner rule.
+
+## 4 Week 9 secure profile (`compose.secure.yaml`)
+
+The standalone secure profile runs the same `cmd/node` binary with
+`SECURITY_MODE=required`: the client API answers HTTPS (host ports
+127.0.0.1:8441-8443 to container port 8443), the gRPC service (container
+9443) requires verified client certificates, and a separate peer HTTPS
+listener (container 9444) serves `/v1/peer/events` with mandatory mTLS.
+Tokens are checked on every non-health route: GET/HEAD needs the reader
+role, everything else the writer role. Do not combine the file with the
+cleartext `compose.yaml` — the node refuses missing material under
+`SECURITY_MODE=required` rather than start unprotected.
+
+The deployment needs a `secrets/` directory that Git ignores and never
+ships:
+
+```
+secrets/
+  ca.crt, ca.key            # the teaching CA (the CA key stays host-only)
+  jwt.key                   # the shared HS256 signing key, 32 raw bytes
+  node-a/server.crt server.key
+  node-b/server.crt server.key
+  node-c/server.crt server.key
+```
+
+### Regenerating the lab credentials
+
+Run this with no node running on the current credentials — the rotation
+replaces a running lab's identity:
+
+```
+# from the repo root
+rm -rf secrets
+cd source && go run ./cmd/devcert -out ../secrets
+```
+
+`devcert` writes the CA, the per-node certificate/key pairs (DNS SANs
+`node-X` and `localhost`, IP SAN 127.0.0.1, URI SAN
+`spiffe://cw2.local/node-X`, both server and client auth usages, 48-hour
+node validity, one minute of notBefore backdating for clock differences)
+and the 32 raw signing-key bytes. A test token for a client is minted
+with:
+
+```
+# from source/; the token prints to stdout, 5 minutes by default
+go run ./cmd/devtoken -key ../secrets/jwt.key -role writer
+```
+
+The key file is used exactly as read — never trimmed. Every node mounts
+its own `server.key`, the shared `jwt.key` and the public `ca.crt` as
+read-only Compose secrets; the CA signing key is never mounted into a
+node. Docker Compose secrets make files available to selected services
+but do not encrypt the source files: the private `secrets/` directory on
+the host is the actual control.
+
+From a clean clone, after generating the credentials above, the marker
+reaches a first authorised request in four steps (all from the
+submission root):
+
+```
+docker compose down                    # stop the cleartext profile if up
+docker compose -f compose.secure.yaml up --build -d --wait
+curl --cacert secrets/ca.crt https://localhost:8441/healthz
+W=$(go run -C source ./cmd/devtoken -role writer)
+curl --cacert secrets/ca.crt -w '\nHTTP %{http_code}\n' -X PUT \
+     -H "Authorization: Bearer $W" \
+     -H "X-File-Size: 17" \
+     -H "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" \
+     --data-binary @source/testdata/week7-content.txt \
+     https://localhost:8441/v1/files/week9.txt
+```
+
+`--wait` returns only when all three healthchecks pass. The healthz call
+needs no token; every other route answers 401 without one and 403 for a
+reader on a write route. The upload must be a PUT — POST is 405 — and
+its size and digest claims must match the body's bytes; the fixture's are
+17 and the digest above.

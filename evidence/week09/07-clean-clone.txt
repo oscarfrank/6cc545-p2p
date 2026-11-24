@@ -1,0 +1,104 @@
+# Week 9 clean-clone check (Task 9.9)
+# A fresh clone of origin/cw2 at the checkpoint candidate, checked
+# the way the marker would: dependency verification, formatting,
+# vet, then the plain, acceptance and race suites. The clone has no
+# secrets directory (it is git-ignored); every security test
+# generates its own credentials at runtime. Captured by a script.
+Tue Nov 24 20:18:36 WAT 2026
+HEAD: cb0c8cf6795e600ec7fc9bdaed020008ae4d4094
+
+$ rm -rf $TMPDIR/cw2-clone && git clone -q https://github.com/oscarfrank/6cc545-p2p.git $TMPDIR/cw2-clone && git -C $TMPDIR/cw2-clone checkout -q cw2 && git -C $TMPDIR/cw2-clone rev-parse HEAD
+cb0c8cf6795e600ec7fc9bdaed020008ae4d4094
+[exit 0]
+
+$ cd $TMPDIR/cw2-clone/source && go mod verify
+all modules verified
+[exit 0]
+
+$ cd $TMPDIR/cw2-clone/source && gofmt -l .
+[exit 0]
+
+$ cd $TMPDIR/cw2-clone/source && go vet ./...
+[exit 0]
+
+$ cd $TMPDIR/cw2-clone/source && go test ./... -count=1
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.775s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/node	8.445s
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.771s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	9.319s
+ok  	example.edu/6cc545/cw1/internal/config	2.763s
+ok  	example.edu/6cc545/cw1/internal/events	2.410s
+ok  	example.edu/6cc545/cw1/internal/httpapi	4.583s
+ok  	example.edu/6cc545/cw1/internal/ipc	6.496s
+ok  	example.edu/6cc545/cw1/internal/model	5.395s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	6.084s
+ok  	example.edu/6cc545/cw1/internal/security	5.125s
+ok  	example.edu/6cc545/cw1/internal/state	5.187s
+ok  	example.edu/6cc545/cw1/internal/storage	6.104s
+ok  	example.edu/6cc545/cw1/internal/strictjson	5.078s
+[exit 0]
+
+$ cd $TMPDIR/cw2-clone/source && go test -tags acceptance ./... -count=1 -timeout 180s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	0.550s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/node	6.322s
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.321s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	7.206s
+ok  	example.edu/6cc545/cw1/internal/config	2.790s
+ok  	example.edu/6cc545/cw1/internal/events	3.915s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.494s
+ok  	example.edu/6cc545/cw1/internal/ipc	3.916s
+ok  	example.edu/6cc545/cw1/internal/model	4.240s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	4.830s
+ok  	example.edu/6cc545/cw1/internal/security	5.041s
+ok  	example.edu/6cc545/cw1/internal/state	4.431s
+ok  	example.edu/6cc545/cw1/internal/storage	4.937s
+ok  	example.edu/6cc545/cw1/internal/strictjson	3.794s
+[exit 0]
+
+$ cd $TMPDIR/cw2-clone/source && go test -race -tags acceptance ./... -count=1 -timeout 240s
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	1.531s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/node	7.914s
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	1.554s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	9.783s
+ok  	example.edu/6cc545/cw1/internal/config	2.379s
+ok  	example.edu/6cc545/cw1/internal/events	4.267s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.744s
+ok  	example.edu/6cc545/cw1/internal/ipc	6.591s
+ok  	example.edu/6cc545/cw1/internal/model	4.540s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.722s
+ok  	example.edu/6cc545/cw1/internal/security	5.494s
+ok  	example.edu/6cc545/cw1/internal/state	5.217s
+ok  	example.edu/6cc545/cw1/internal/storage	7.059s
+ok  	example.edu/6cc545/cw1/internal/strictjson	4.399s
+[exit 0]
+
+$ rm -rf $TMPDIR/cw2-clone
+[exit 0]
+
