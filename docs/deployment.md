@@ -73,10 +73,13 @@ signal during shutdown is caught but does not force-kill — the grace
 period is the real deadline.
 
 One image, three nodes: the services share `image: cw2-node:week08` in
-the `x-node` block. Without a shared tag, Compose builds one image per
-service — three IDs from byte-identical layers. The tag makes "three real
-application nodes run from the same documented image" literal, and the
-digest is recorded once in the evidence.
+the `x-node` block. Compose still runs a build per service (the same
+steps each time), but the tag lands on one image, and all three
+containers run that one image ID — checked in the evidence with
+`docker inspect -f '{{.Image}}'` per container, not inferred from the
+name. Without the shared tag, Compose would build and keep three
+untagged per-service images; with it, "three real application nodes run
+from the same documented image" is a recorded fact.
 
 The Compose healthcheck calls `/healthz`, deliberately: it proves the
 process is serving HTTP, which holds for both build targets — the supplied
