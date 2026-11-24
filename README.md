@@ -163,7 +163,7 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 ## Known limitations
 
 - Loopback only, plain HTTP and plain-text gRPC, no authentication. Do not expose these ports.
-- `/healthz` reports that the process is up. It says nothing about peers.
+- `/healthz` reports that the process is up; `/readyz` adds that wiring, including storage recovery, has finished. Neither says anything about peers.
 - All state is in memory: status resets to `healthy`, and peer registrations are lost on restart and must be posted again.
 - Peer records are claims a client posted. Nothing checks that a peer is reachable, and records never expire.
 - IDs in socket messages, acks and gRPC calls are unverified claims. There are no retries and no de-duplication.

@@ -34,21 +34,46 @@ func Run(ctx context.Context, c config.Config) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { httpapi.ErrorJSON(w, 404, "not_found") })
 	mux.HandleFunc("/healthz", httpapi.Health(c.ID))
-	// Week 8: readiness is separate from liveness. The flag is set only
-	// after Wire returns, and Wire is where Store.Recover rebuilds the
-	// index from disk — so /readyz answers 503 until persistent state is
-	// recovered, even though /healthz already says the process is up.
+	// Week 8: readiness is separate from liveness. The server starts
+	// serving as soon as the listener is bound, so the 503 window while
+	// Wire — including Store.Recover — runs is observable to a probe:
+	// liveness answers 200 the whole time; readiness only after wiring.
 	var ready atomic.Bool
 	mux.HandleFunc("/readyz", httpapi.Ready(c.ID, &ready))
+	// The gate keeps half-wired routes from answering confidently: until
+	// readiness turns true, everything except health answers 503, so a
+	// client that does not check /readyz gets "not ready", not an empty
+	// file list or a 404 for a file that exists on disk.
+	gate := func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !ready.Load() && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
+				httpapi.ErrorJSON(w, http.StatusServiceUnavailable, "not_ready")
+				return
+			}
+			h.ServeHTTP(w, r)
+		})
+	}
+	// WithRequestID wraps the gate, not the other way round, so the 503s
+	// during startup are logged with request IDs like any other response.
+	srv := &http.Server{Handler: httpapi.WithRequestID(gate(mux)), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
+	done := make(chan error, 1)
+	go func() { done <- srv.Serve(ln) }()
 	stop, err := Wire(ctx, c, mux)
 	if err != nil {
+		// Startup failed while only health was being served: close at
+		// once rather than draining, and report the wiring error — unless
+		// the operator stopped the node first (SIGTERM during recovery):
+		// an early stop is a clean stop, not a fault.
+		_ = srv.Close()
+		<-done
+		if ctx.Err() != nil {
+			log.Printf("node=%s stopped during startup", c.ID)
+			return nil
+		}
 		return err
 	}
 	ready.Store(true)
 	defer stop()
-	srv := &http.Server{Handler: httpapi.WithRequestID(mux), ReadHeaderTimeout: c.Timeout, ReadTimeout: 2 * c.Timeout, WriteTimeout: 2 * c.Timeout, IdleTimeout: 30 * time.Second}
-	done := make(chan error, 1)
-	go func() { done <- srv.Serve(ln) }()
 	log.Printf("node=%s http=%s ready (loopback teaching service; no authentication)", c.ID, ln.Addr())
 	select {
 	case err = <-done:

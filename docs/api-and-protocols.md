@@ -47,14 +47,18 @@ The code follows the supplied Week 1-6 scaffolds: their function signatures, wir
 | 415 | `unsupported_charset` | A `charset` parameter other than `utf-8` |
 | 500 | `internal_error` | Unexpected server fault (not reachable by any current test) |
 
-## 2. `GET /healthz`: liveness
+## 2. `GET /healthz` and `GET /readyz`: liveness and readiness
 
 | Request | Status | Body |
 |---|---|---|
 | `GET /healthz` | 200 | `{"node_id":"node-a","status":"ok"}` |
-| any other method | 405, `Allow: GET` | `{"error":"method_not_allowed"}` |
+| `GET /readyz` (wiring finished, storage recovered) | 200 | `{"node_id":"node-a","status":"ready"}` |
+| `GET /readyz` (wiring or recovery still running) | 503 | `{"error":"not_ready"}` |
+| any other method on either | 405, `Allow: GET` | `{"error":"method_not_allowed"}` |
 
-A 200 means this process is serving HTTP. It does not mean peers are reachable, and it does not change when `/v1/status` is set to `degraded`.
+A 200 from `/healthz` means this process is serving HTTP. It does not mean peers are reachable, and it does not change when `/v1/status` is set to `degraded`.
+
+A 200 from `/readyz` means the node's own wiring has finished — listeners bound, event bus running, and storage recovery (`Store.Recover`) complete — so the node can usefully serve. The server accepts connections as soon as the HTTP listener is bound, so during startup every route except `/healthz` and `/readyz` answers 503 `not_ready`: a client that does not check readiness gets "not ready", not an empty file list or a 404 for a file that exists on disk. Readiness never depends on peers — another node being down is part of the intended system behaviour, not this node's readiness.
 
 ## 3. `/v1/status`: simulated service status
 

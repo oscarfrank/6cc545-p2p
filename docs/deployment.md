@@ -19,7 +19,7 @@ deployment in `compose.yaml` is the consumer of this contract.
 | Forwarder | `internal/app` | One worker goroutine: sends this node's `file.added` events to every registered peer, 3 tries, then drops |
 | Storage store | `internal/storage` | One `Store` per node owning one root directory (`DATA_DIR`); its commit hook updates the catalogue inside the commit critical section |
 | IPC listeners | `internal/ipc` | Optional TCP/UDP packet/message listeners recording into a shared inbox |
-| Recovery | `internal/storage` | `Store.Recover` rebuilds the store index from disk at startup, before readiness is served |
+| Recovery | `internal/storage` | `Store.Recover` rebuilds the store index from disk at startup, before readiness turns true |
 
 ### Created per request
 
