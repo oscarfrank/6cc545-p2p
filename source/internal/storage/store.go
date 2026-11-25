@@ -146,6 +146,13 @@ func (s *Store) SetCommitHook(fn func(Metadata)) {
 	s.mu.Unlock()
 }
 
+// ValidDigest checks a digest claim's shape: 64 lowercase hex
+// characters. It is the one rule, shared by the store and the transfer
+// client.
+func ValidDigest(sha string) error {
+	return validDigest(sha)
+}
+
 // validDigest enforces one spelling of a SHA-256: exactly 64 lowercase hex
 // characters. The claim is checked before it is compared with the bytes that
 // actually arrive, so a malformed expectation is never mistaken for content.
