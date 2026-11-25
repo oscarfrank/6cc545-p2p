@@ -7,6 +7,8 @@ import (
 	pb "example.edu/6cc545/cw1/api/files/v1"
 	"example.edu/6cc545/cw1/internal/config"
 	"example.edu/6cc545/cw1/internal/model"
+	"example.edu/6cc545/cw1/internal/storage"
+	"example.edu/6cc545/cw1/internal/syncstate"
 	"fmt"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -57,6 +59,46 @@ func Fetch(ctx context.Context, address, requester string, timeout time.Duration
 // ErrBadResponse means the peer answered, but with data that breaks the
 // contract. It is never turned into an empty or partial list.
 var ErrBadResponse = errors.New("invalid response from peer")
+
+// ToVersioned checks a reply into the Week 10 records: every entry is
+// validated with the syncstate rule (positive version, valid writer,
+// name, size, digest), so a response from a node that does not carry the
+// new fields — version 0, empty writer — is refused here rather than
+// compared as a valid record. FromVersioned is the sending side of the
+// same adapter; the wire fields are 5 and 6, new numbers, never
+// repurposed.
+func ToVersioned(resp *pb.ListFilesResponse) (string, []syncstate.Versioned, error) {
+	if !config.ValidID(resp.GetNodeId()) {
+		return "", nil, fmt.Errorf("%w: node_id %q", ErrBadResponse, resp.GetNodeId())
+	}
+	if len(resp.GetFiles()) > syncstate.MaxRecords {
+		return "", nil, fmt.Errorf("%w: %d files exceeds the %d-record bound", ErrBadResponse, len(resp.GetFiles()), syncstate.MaxRecords)
+	}
+	files := make([]syncstate.Versioned, 0, len(resp.GetFiles()))
+	for i, f := range resp.GetFiles() {
+		v := syncstate.Versioned{
+			Metadata: storage.Metadata{Name: f.GetName(), Size: f.GetSize(), SHA256: f.GetSha256()},
+			Version:  f.GetVersion(), WriterID: f.GetWriterId(),
+		}
+		if err := v.Validate(); err != nil {
+			return "", nil, fmt.Errorf("%w: file %d: %v", ErrBadResponse, i, err)
+		}
+		files = append(files, v)
+	}
+	return resp.GetNodeId(), files, nil
+}
+
+// FromVersioned maps records onto the wire shape.
+func FromVersioned(nodeID string, files []syncstate.Versioned) *pb.ListFilesResponse {
+	out := &pb.ListFilesResponse{NodeId: nodeID}
+	for _, f := range files {
+		out.Files = append(out.GetFiles(), &pb.FileMetadata{
+			Name: f.Name, Size: f.Size, Sha256: f.SHA256,
+			Version: f.Version, WriterId: f.WriterID,
+		})
+	}
+	return out
+}
 
 // ToModel checks a reply like any other untrusted input: a well-formed
 // node ID and every record valid. Generated types carry no business rules.

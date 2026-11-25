@@ -9,6 +9,10 @@ message FileMetadata {
   int64 size = 2;
   string sha256 = 3;
   int64 modified_unix = 4;
+  // Week 10: new field numbers, never repurposed — old binaries see the
+  // known fields and skip these.
+  uint64 version = 5;   // logical version for the deterministic (Version, WriterID) order
+  string writer_id = 6; // the node whose update created this version
 }
 message ListFilesResponse {
   repeated FileMetadata files = 1;

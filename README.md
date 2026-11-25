@@ -155,6 +155,7 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 | `docs/api-and-protocols.md` | REST, socket, gRPC and event contracts, limits, design choices |
 | `docs/deployment.md` | Week 8 components and configuration contract: per-node versus per-request, variable table, three-node mapping |
 | `docs/membership.md` | Week 10: the membership and identity contract — announcement fields, capacity, the peer HTTPS endpoint scheme, the (incarnation, sequence) watermark, expiry, and the certificate-to-authenticatedPeerID mapping |
+| `docs/synchronisation.md` | Week 10: the deterministic conflict policy — the (Version, WriterID) order, what happens to a losing version, equivocation quarantine and the bounds |
 | `docs/threat-model.md` | Week 9 threat and permission model: assets, operation-to-role mapping, adversaries, residual risks |
 | `docs/test-results.txt` | Build, vet, `go mod verify`, full test list, acceptance and race runs |
 | `evidence/week01/` … `week05/` | CW1 checkpoint evidence per week |
