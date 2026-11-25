@@ -56,6 +56,11 @@ type Config struct {
 	CAFile         string
 	PeerHTTPAddr   string // the 9444 peer listener, host:port
 	PeerHTTPAdvert string // e.g. https://node-a:9444
+
+	// Week 10: the closed roster of enrolled peer identities. Membership
+	// accepts announcements only from these IDs, and the node's own ID
+	// must be among them. The default is the teaching set the CA signs.
+	PeerRoster []string
 }
 
 // Parse is provided infrastructure; students implement Validate.
@@ -64,7 +69,7 @@ type Config struct {
 // the environment carries the deployment values.
 func Parse(args []string, out io.Writer) (Config, error) {
 	var c Config
-	var seeds string
+	var seeds, roster string
 	f := flag.NewFlagSet("node", flag.ContinueOnError)
 	f.SetOutput(out)
 	f.StringVar(&c.ID, "id", "", "unique local node ID")
@@ -87,6 +92,7 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	f.StringVar(&c.CAFile, "ca-file", "", "Week 9: trusted CA file (secure mode)")
 	f.StringVar(&c.PeerHTTPAddr, "peer-http-addr", "", "Week 9: mandatory-mTLS peer HTTPS listener, e.g. 0.0.0.0:9444")
 	f.StringVar(&c.PeerHTTPAdvert, "peer-http-advertise", "", "Week 9: advertised peer HTTPS origin, e.g. https://node-a:9444")
+	f.StringVar(&roster, "peer-roster", "", "Week 10: comma-separated enrolled peer IDs (default node-a,node-b,node-c)")
 	if err := f.Parse(args); err != nil {
 		return c, err
 	}
@@ -141,6 +147,16 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	applyOpt(&c.CAFile, "ca-file", "CA_FILE")
 	apply(&c.PeerHTTPAddr, "peer-http-addr", "PEER_HTTP_ADDR")
 	applyOpt(&c.PeerHTTPAdvert, "peer-http-advertise", "PEER_HTTP_ADVERTISE")
+	if roster == "" && !explicit["peer-roster"] {
+		roster = os.Getenv("PEER_ROSTER")
+	}
+	if roster != "" {
+		for _, s := range strings.Split(roster, ",") {
+			if s = strings.TrimSpace(s); s != "" {
+				c.PeerRoster = append(c.PeerRoster, s)
+			}
+		}
+	}
 	for _, s := range strings.Split(seeds, ",") {
 		if s = strings.TrimSpace(s); s != "" {
 			c.PeerSeeds = append(c.PeerSeeds, s)
@@ -155,6 +171,10 @@ func Parse(args []string, out io.Writer) (Config, error) {
 	}
 	if c.JWTAudience == "" {
 		c.JWTAudience = "cw2-api"
+	}
+	// The teaching roster default: the three identities devcert signs.
+	if len(c.PeerRoster) == 0 {
+		c.PeerRoster = []string{"node-a", "node-b", "node-c"}
 	}
 	// Documented local defaults, used only where neither flag nor
 	// environment supplied a value. Container mode has no default
@@ -371,10 +391,31 @@ func (c Config) Validate() error {
 			{"TLS_KEY_FILE", c.TLSKeyFile},
 			{"CA_FILE", c.CAFile},
 			{"PEER_HTTP_ADDR", c.PeerHTTPAddr},
+			{"PEER_HTTP_ADVERTISE", c.PeerHTTPAdvert},
 		} {
 			if missing.val == "" {
 				return fmt.Errorf("SECURITY_MODE=required needs %s: a secure node must not start unprotected", missing.env)
 			}
+		}
+	}
+	// Week 10: the roster is the closed group, enforced where gossip runs.
+	// Every ID on it must be a valid node ID, the roster is bounded like
+	// the membership table, and the node's own identity must be enrolled —
+	// a node that cannot announce itself has nothing to say. Local
+	// teaching mode keeps the CW1 regression scope: no roster check.
+	if c.SecurityMode == "required" {
+		if len(c.PeerRoster) > 128 {
+			return fmt.Errorf("invalid -peer-roster: at most 128 identities")
+		}
+		enrolled := map[string]bool{}
+		for _, id := range c.PeerRoster {
+			if !ValidID(id) {
+				return fmt.Errorf("invalid -peer-roster entry %q: node IDs are 1-32 letters, digits, '-' or '_'", id)
+			}
+			enrolled[id] = true
+		}
+		if !enrolled[c.ID] {
+			return fmt.Errorf("invalid -peer-roster: this node's ID %q is not enrolled", c.ID)
 		}
 	}
 	// The peer advertise origin is what other nodes dial: HTTPS only, a

@@ -114,9 +114,11 @@ checks; step 2 belongs to the adapter that calls it:
    are nonzero; a shape failure is `ErrInvalidAnnouncement`, so the
    adapter can tell a malformed announcement from identity or replay
    failures. The
-   announcement body is bounded to 64 KiB, and a gossip response carries
-   at most 32 candidate addresses — an excessive message is rejected
-   before parsing mutates anything.
+   announcement body is bounded by the API's 4 KiB body limit
+   (`httpapi.MaxBody`, tighter than the guide's 64 KiB suggestion), the
+   announce response by 64 KiB, and a gossip response carries at most 32
+   candidate addresses — an excessive message is rejected before parsing
+   mutates anything.
 2. **Enrolment** — the adapter's check (Task 10.3), not the table's:
    `Table` has no roster (`New(max, ttl)` takes only those, and `Accept`
    receives only the announcement, the authenticated ID and the time), so
@@ -151,6 +153,12 @@ checks; step 2 belongs to the adapter that calls it:
    reopen the replay hole, or push past capacity; anything else rejects
    the whole snapshot. Restored watermarks never make a peer live —
    after a restart every peer must be observed again.
+
+Node-local membership state (the durable incarnation counter and the
+watermark snapshot) lives in `<data-dir>/.membership/`, a dot-directory
+the file store never serves: Recover skips directories, and no stored
+file name can collide with it, so a writer-token upload can never reset
+the incarnation counter or the watermarks.
 
 ## 6. What survives a restart
 

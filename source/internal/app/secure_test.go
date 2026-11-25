@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -126,6 +127,7 @@ func TestSecureModeEndToEnd(t *testing.T) {
 
 	c := config.Config{ID: "node-a", HTTP: httpAddr, GRPC: grpcAddr, Timeout: 2 * time.Second, DataDir: dataDir,
 		SecurityMode: "required", TLSCertFile: certA, TLSKeyFile: keyA, CAFile: caFile, PeerHTTPAddr: peerAddr,
+		PeerHTTPAdvert: "https://127.0.0.1:" + portOf(t, peerAddr), PeerRoster: []string{"node-a", "node-b", "node-c"},
 		JWTKeyFile: keyFile, JWTIssuer: "cw2-lab", JWTAudience: "cw2-api"}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -324,16 +326,19 @@ func startSecureNode(t *testing.T, c config.Config, pool *x509.CertPool) (string
 			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 			resp.Body.Close()
 			if resp.StatusCode == http.StatusOK {
+				var once sync.Once
 				return base, func() {
-					cancel()
-					select {
-					case err := <-done:
-						if err != nil {
-							t.Errorf("node %s Run returned %v", c.ID, err)
+					once.Do(func() {
+						cancel()
+						select {
+						case err := <-done:
+							if err != nil {
+								t.Errorf("node %s Run returned %v", c.ID, err)
+							}
+						case <-time.After(10 * time.Second):
+							t.Errorf("node %s did not stop", c.ID)
 						}
-					case <-time.After(10 * time.Second):
-						t.Errorf("node %s did not stop", c.ID)
-					}
+					})
 				}
 			}
 		}
@@ -373,9 +378,11 @@ func TestSecureTwoNodesRemoteFiles(t *testing.T) {
 		return a
 	}
 	node := func(id, cert, keyPath string) config.Config {
+		peerAddr := freeAddr()
 		return config.Config{ID: id, HTTP: freeAddr(), GRPC: freeAddr(), Timeout: 2 * time.Second,
 			DataDir: t.TempDir(), SecurityMode: "required", TLSCertFile: cert, TLSKeyFile: keyPath,
-			CAFile: caFile, PeerHTTPAddr: freeAddr(), JWTKeyFile: keyFile, JWTIssuer: "cw2-lab", JWTAudience: "cw2-api"}
+			CAFile: caFile, PeerHTTPAddr: peerAddr, PeerHTTPAdvert: "https://127.0.0.1:" + portOf(t, peerAddr), PeerRoster: []string{"node-a", "node-b", "node-c"},
+			JWTKeyFile: keyFile, JWTIssuer: "cw2-lab", JWTAudience: "cw2-api"}
 	}
 	cfgA, cfgB := node("node-a", certA, keyA), node("node-b", certB, keyB)
 	baseA, stopA := startSecureNode(t, cfgA, pool)
@@ -459,4 +466,14 @@ func TestSecureTwoNodesRemoteFiles(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+}
+
+// portOf extracts the port of a host:port address.
+func portOf(t *testing.T, addr string) string {
+	t.Helper()
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return port
 }

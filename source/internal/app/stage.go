@@ -315,6 +315,54 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 			<-pdone
 		}
 		log.Printf("node=%s peer https=%s mTLS required", c.ID, pln.Addr())
+
+		// Week 10: the gossip adapter on 9444. The incarnation counter
+		// is durably advanced BEFORE the first announcement, and the
+		// store fails closed; watermarks restore before network traffic.
+		// Membership state lives in its own dot-directory: Recover
+		// skips it, and no stored file name can collide with it.
+		if e := os.MkdirAll(membershipStateDir(c.DataDir), 0o700); e != nil {
+			stopPeer()
+			stopEvents()
+			return nil, e
+		}
+		inc, e := newIncarnationStore(c.DataDir).next()
+		if e != nil {
+			stopPeer()
+			stopEvents()
+			return nil, e
+		}
+		g, e := newGossip(c, inc, func(host string) (*tls.Config, error) {
+			return security.ClientTLS(c.TLSCertFile, c.TLSKeyFile, c.CAFile, host)
+		}, membershipStateDir(c.DataDir))
+		if e != nil {
+			stopPeer()
+			stopEvents()
+			return nil, e
+		}
+		if e := g.restoreWatermarks(); e != nil {
+			stopPeer()
+			stopEvents()
+			return nil, e
+		}
+		peerMux.HandleFunc(announcePath, g.handleAnnounce)
+		mux.HandleFunc("/v1/membership", g.handleView)
+		gctx, gcancel := context.WithCancel(ctx)
+		gdone := make(chan struct{})
+		go func() {
+			defer close(gdone)
+			g.run(gctx)
+		}()
+		stopGossip := func() {
+			gcancel()
+			<-gdone
+		}
+		oldStopPeer := stopPeer
+		stopPeer = func() {
+			stopGossip()
+			oldStopPeer()
+		}
+		log.Printf("node=%s gossip incarnation=%d advertise=%s heartbeat=%s ttl=%s", c.ID, inc, c.PeerHTTPAdvert, gossipHeartbeat, gossipTTL)
 	}
 	stopForward, e := wireForwarding(ctx, c, mux, peerMux, bus, reg, counts)
 	if e != nil {
