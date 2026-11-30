@@ -1,0 +1,467 @@
+# Week 10 three-node synchronisation demonstration (Task 10.7)
+# Every command below is printed from the same variable that runs
+# it, so the transcript shows exactly what executed. Takes 1-3:
+# take 1 ran a week after the Week 9 sitting and the lab CA had
+# expired (curl 60 on every request); take 2 was on fresh
+# certificates but some curls carried the redacted token text
+# instead of the variable and answered 401; take 3 fixed that but
+# still printed two commands that were not the ones running - a
+# reader token shown where the writer token ran, and a loop shown
+# without its timing echo. Take 4 printed and ran one variable
+# per command. Take 5 corrected four comments that described the
+# wrong thing (the stats said one write where node-a made two;
+# the restart wording implied the incarnation counter moves while
+# the node is down; the bootstrap wording implied routing around
+# a ring; the data-root wording claimed things ls cannot show)
+# and added the conflict-replacement log line and node-c's retry
+# statistics. Take 6 filters docker volume ls to this project
+# only - the unfiltered list printed every volume on the machine,
+# including unrelated projects.
+Mon Nov 30 11:59:19 WAT 2026
+HEAD: d323ac28adaf7e09a1db1f9cb77c32853cd12d7e
+
+# fresh credentials, generated inside the transcript; the CA's dates
+# are printed so the expiry (a week out) is on record - rotate
+# again before any later live demo
+$ docker compose -f compose.secure.yaml down -v
+[exit 0]
+
+$ rm -rf secrets && (cd source && go run ./cmd/devcert -out ../secrets)
+Created closed-lab certificates for node-a, node-b, node-c and JWT key. Keep the parent directory private; never commit it.
+[exit 0]
+
+$ openssl x509 -in secrets/ca.crt -noout -dates
+notBefore=Nov 30 10:58:20 2026 GMT
+notAfter=Dec  7 10:59:20 2026 GMT
+[exit 0]
+
+$ docker compose -f compose.secure.yaml up --build -d --wait
+ Image cw2-secure-node-a Building 
+ Image cw2-secure-node-b Building 
+ Image cw2-secure-node-c Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.78kB done
+#1 DONE 0.0s
+
+#2 [node-a internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.17kB done
+#2 DONE 0.0s
+
+#3 [node-a internal] load metadata for docker.io/library/debian:bookworm-slim
+#3 DONE 2.7s
+
+#4 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#4 DONE 2.7s
+
+#5 [node-b internal] load .dockerignore
+#5 transferring context: 114B done
+#5 DONE 0.0s
+
+#6 [node-b build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#6 DONE 0.0s
+
+#7 [node-b runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#7 DONE 0.0s
+
+#8 [node-a internal] load build context
+#8 transferring context: 11.53kB 0.0s done
+#8 DONE 0.0s
+
+#9 [node-b build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#9 CACHED
+
+#10 [node-b build 2/7] WORKDIR /src
+#10 CACHED
+
+#11 [node-b build 3/7] COPY source/go.mod source/go.sum ./
+#11 CACHED
+
+#12 [node-b runtime 4/5] COPY --from=build /out/probe /app/probe
+#12 CACHED
+
+#13 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#13 CACHED
+
+#14 [node-b build 4/7] RUN go mod download
+#14 CACHED
+
+#15 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#15 CACHED
+
+#16 [node-b build 5/7] COPY source/ ./
+#16 CACHED
+
+#17 [node-b build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#17 CACHED
+
+#18 [node-b runtime 5/5] WORKDIR /app
+#18 CACHED
+
+#19 [node-b] exporting to image
+#19 exporting layers done
+#19 writing image sha256:fed6286c11dd5a090d848052d8c31c453e66d4912b36e4092cdd53791991fb0e done
+#19 naming to docker.io/library/cw2-secure-node-b done
+#19 DONE 0.0s
+
+#20 [node-c] exporting to image
+#20 exporting layers done
+#20 writing image sha256:a892e7df290bdecbc54d03183b7732f09cf0a28a06c15d2f82a8277592af984c done
+#20 naming to docker.io/library/cw2-secure-node-c done
+#20 DONE 0.0s
+
+#21 [node-a] exporting to image
+#21 exporting layers done
+#21 writing image sha256:3ee3219eb564759d6404d26dad6aa21adbfabeef15a4784112be44efe0028b32 done
+#21 naming to docker.io/library/cw2-secure-node-a done
+#21 DONE 0.0s
+
+#22 [node-b] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-a] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-c] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-secure-node-a Built 
+ Image cw2-secure-node-b Built 
+ Image cw2-secure-node-c Built 
+ Network cw2-secure_peers Creating 
+ Volume cw2-secure_data-c Creating 
+ Volume cw2-secure_data-a Creating 
+ Volume cw2-secure_data-b Creating 
+ Volume cw2-secure_data-a Creating 
+ Network cw2-secure_peers Creating 
+ Volume cw2-secure_data-c Creating 
+ Volume cw2-secure_data-b Creating 
+ Volume cw2-secure_data-a Created 
+ Volume cw2-secure_data-a Created 
+ Volume cw2-secure_data-b Created 
+ Volume cw2-secure_data-b Created 
+ Volume cw2-secure_data-c Created 
+ Volume cw2-secure_data-c Created 
+ Network cw2-secure_peers Created 
+ Network cw2-secure_peers Created 
+ Container cw2-secure-node-c-1 Creating 
+ Container cw2-secure-node-b-1 Creating 
+ Container cw2-secure-node-a-1 Creating 
+ Container cw2-secure-node-a-1 Created 
+ Container cw2-secure-node-c-1 Created 
+ Container cw2-secure-node-b-1 Created 
+ Container cw2-secure-node-c-1 Starting 
+ Container cw2-secure-node-a-1 Starting 
+ Container cw2-secure-node-b-1 Starting 
+ Container cw2-secure-node-a-1 Started 
+ Container cw2-secure-node-b-1 Started 
+ Container cw2-secure-node-c-1 Started 
+ Container cw2-secure-node-c-1 Waiting 
+ Container cw2-secure-node-a-1 Waiting 
+ Container cw2-secure-node-b-1 Waiting 
+ Container cw2-secure-node-b-1 Healthy 
+ Container cw2-secure-node-a-1 Healthy 
+ Container cw2-secure-node-c-1 Healthy 
+[exit 0]
+
+$ docker compose -f compose.secure.yaml ps
+NAME                  IMAGE               COMMAND       SERVICE   CREATED         STATUS                   PORTS
+cw2-secure-node-a-1   cw2-secure-node-a   "/app/node"   node-a    7 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8441->8443/tcp
+cw2-secure-node-b-1   cw2-secure-node-b   "/app/node"   node-b    7 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8442->8443/tcp
+cw2-secure-node-c-1   cw2-secure-node-c   "/app/node"   node-c    7 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8443->8443/tcp
+[exit 0]
+
+# the three identities: each certificate's SPIFFE URI from its
+# subject alternative name
+$ openssl x509 -in secrets/node-a/server.crt -noout -text | grep -A1 'Subject Alternative Name'
+            X509v3 Subject Alternative Name: 
+                DNS:node-a, DNS:localhost, IP Address:127.0.0.1, URI:spiffe://cw2.local/node-a
+[exit 0]
+
+$ openssl x509 -in secrets/node-b/server.crt -noout -text | grep -A1 'Subject Alternative Name'
+            X509v3 Subject Alternative Name: 
+                DNS:node-b, DNS:localhost, IP Address:127.0.0.1, URI:spiffe://cw2.local/node-b
+[exit 0]
+
+$ openssl x509 -in secrets/node-c/server.crt -noout -text | grep -A1 'Subject Alternative Name'
+            X509v3 Subject Alternative Name: 
+                DNS:node-c, DNS:localhost, IP Address:127.0.0.1, URI:spiffe://cw2.local/node-c
+[exit 0]
+
+# the three data roots, one volume per node (volume ls names
+# them; ls cannot prove they are distinct). At this point /data
+# holds only the .membership state - .sync appears with the
+# first write, and the file names arrive with it
+$ docker volume ls --filter name=cw2-secure
+DRIVER    VOLUME NAME
+local     cw2-secure_data-a
+local     cw2-secure_data-b
+local     cw2-secure_data-c
+[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-a ls -la /data
+total 12
+drwxr-xr-x 3 65532 65532 4096 Nov 30 10:59 .
+drwxr-xr-x 1 root  root  4096 Nov 30 10:59 ..
+drwx------ 2 65532 65532 4096 Nov 30 10:59 .membership
+[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-b ls -la /data
+total 12
+drwxr-xr-x 3 65532 65532 4096 Nov 30 10:59 .
+drwxr-xr-x 1 root  root  4096 Nov 30 10:59 ..
+drwx------ 2 65532 65532 4096 Nov 30 10:59 .membership
+[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-c ls -la /data
+total 12
+drwxr-xr-x 3 65532 65532 4096 Nov 30 10:59 .
+drwxr-xr-x 1 root  root  4096 Nov 30 10:59 ..
+drwx------ 2 65532 65532 4096 Nov 30 10:59 .membership
+[exit 0]
+
+$ W=$(go run -C source ./cmd/devtoken -role writer -ttl 10m)
+[exit 0]
+$ R=$(go run -C source ./cmd/devtoken -role reader -ttl 10m)
+[exit 0]
+
+# the live membership view from all three nodes
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/membership
+{"self":{"id":"node-a","address":"https://node-a:9444","incarnation":1,"sequence":6},"live":[{"id":"node-b","address":"https://node-b:9444","incarnation":1,"sequence":6},{"id":"node-c","address":"https://node-c:9444","incarnation":1,"sequence":6}],"candidates":{}}
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8442/v1/membership
+{"self":{"id":"node-b","address":"https://node-b:9444","incarnation":1,"sequence":6},"live":[{"id":"node-a","address":"https://node-a:9444","incarnation":1,"sequence":6},{"id":"node-c","address":"https://node-c:9444","incarnation":1,"sequence":6}],"candidates":{}}
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8443/v1/membership
+{"self":{"id":"node-c","address":"https://node-c:9444","incarnation":1,"sequence":6},"live":[{"id":"node-a","address":"https://node-a:9444","incarnation":1,"sequence":6},{"id":"node-b","address":"https://node-b:9444","incarnation":1,"sequence":6}],"candidates":{}}
+[exit 0]
+
+# gossip convergence, then the registry: the sync round that answers a
+# member's catalogue registers it, so /v1/peers fills from membership.
+# The upload is sent only after this wait, so the arrival time below
+# measures the wake, not the ticker.
+$ for i in {1..30}; do B=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/peers | grep -c node-b); C=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/peers | grep -c node-c); echo "try $i: node-b=$B node-c=$C"; [ "$B" -ge 1 ] && [ "$C" -ge 1 ] && break; sleep 1; done
+try 1: node-b=1 node-c=1
+[exit 0]
+
+# the timed upload: the week 7 fixture (17 bytes, its known digest)
+# goes to node-a with the WRITER token. The clock starts the moment
+# the 201 comes back.
+$ T0=$(python3 -c "import time; print(time.time())"); curl -sS --cacert secrets/ca.crt -w "HTTP %{http_code}\n" -X PUT -H "Authorization: Bearer $W" -H "X-File-Size: 17" -H "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" --data-binary @source/testdata/week7-content.txt https://localhost:8441/v1/files/week7-content.txt; echo "T0=$T0"
+{"name":"week7-content.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","modified_unix":1796036371}
+HTTP 201
+T0=1796036371.0177548
+[exit 0]
+
+# arrival on node-b and node-c: every 250 ms a reader asks for the
+# file; the first 200 on each prints the elapsed time. The wake
+# should beat the 3 s ticker with room to spare.
+$ B=0; C=0; for i in {1..60}; do NOW=$(python3 -c "import time; print(time.time())"); if [ "$B" -eq 0 ]; then CODE=$(curl -sS -o /dev/null -w "%{http_code}" --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8442/v1/files/week7-content.txt); if [ "$CODE" = "200" ]; then B=1; echo "node-b: 200 at +$(python3 -c "print(f\"{ $NOW - $T0 :.3f}\")")s"; fi; fi; if [ "$C" -eq 0 ]; then CODE2=$(curl -sS -o /dev/null -w "%{http_code}" --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8443/v1/files/week7-content.txt); if [ "$CODE2" = "200" ]; then C=1; echo "node-c: 200 at +$(python3 -c "print(f\"{ $NOW - $T0 :.3f}\")")s"; fi; fi; [ "$B" -eq 1 ] && [ "$C" -eq 1 ] && break; sleep 0.25; done; echo "done b=$B c=$C"
+node-b: 200 at +0.044s
+node-c: 200 at +0.044s
+done b=1 c=1
+[exit 0]
+
+# independent digests: the source file, then the bytes each node serves
+$ shasum -a 256 source/testdata/week7-content.txt
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  source/testdata/week7-content.txt
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/files/week7-content.txt | shasum -a 256
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  -
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8442/v1/files/week7-content.txt | shasum -a 256
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  -
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8443/v1/files/week7-content.txt | shasum -a 256
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  -
+[exit 0]
+
+# the version records on all three nodes: the winner's own
+# (Version, WriterID) - 1, node-a - never re-stamped by the receiver
+$ docker compose -f compose.secure.yaml exec -T node-a cat /data/.sync/versions.json
+{"week7-content.txt":{"name":"week7-content.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","version":1,"writer_id":"node-a"}}[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-b cat /data/.sync/versions.json
+{"week7-content.txt":{"name":"week7-content.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","version":1,"writer_id":"node-a"}}[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-c cat /data/.sync/versions.json
+{"week7-content.txt":{"name":"week7-content.txt","size":17,"sha256":"62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06","version":1,"writer_id":"node-a"}}[exit 0]
+
+# the second write: node-b overwrites the same name with the writer
+# token. It takes the NEXT version above the synced one - 2, with
+# node-b as writer - and propagates back to node-a and node-c.
+$ printf "lab run, second reading\n" > /tmp/week10-second.txt; S=$(wc -c < /tmp/week10-second.txt | tr -d " "); H=$(shasum -a 256 /tmp/week10-second.txt | cut -d" " -f1); echo "size=$S sha=$H"
+size=24 sha=e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a
+[exit 0]
+
+$ T1=$(python3 -c "import time; print(time.time())"); curl -sS --cacert secrets/ca.crt -w "HTTP %{http_code}\n" -X PUT -H "Authorization: Bearer $W" -H "X-File-Size: $S" -H "X-File-SHA256: $H" --data-binary @/tmp/week10-second.txt https://localhost:8442/v1/files/week7-content.txt; echo "T1=$T1"
+{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","modified_unix":1796036371}
+HTTP 200
+T1=1796036371.5864341
+[exit 0]
+
+$ A=0; C2=0; for i in {1..60}; do NOW=$(python3 -c "import time; print(time.time())"); if [ "$A" -eq 0 ]; then GOT=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/files/week7-content.txt | shasum -a 256 | cut -d" " -f1); if [ "$GOT" = "$H" ]; then A=1; echo "node-a serves the new bytes at +$(python3 -c "print(f\"{ $NOW - $T1 :.3f}\")")s"; fi; fi; if [ "$C2" -eq 0 ]; then GOT2=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8443/v1/files/week7-content.txt | shasum -a 256 | cut -d" " -f1); if [ "$GOT2" = "$H" ]; then C2=1; echo "node-c serves the new bytes at +$(python3 -c "print(f\"{ $NOW - $T1 :.3f}\")")s"; fi; fi; [ "$A" -eq 1 ] && [ "$C2" -eq 1 ] && break; sleep 0.25; done; echo "done a=$A c=$C2"
+node-a serves the new bytes at +0.043s
+node-c serves the new bytes at +0.043s
+done a=1 c=1
+[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-a cat /data/.sync/versions.json
+{"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-b cat /data/.sync/versions.json
+{"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-c cat /data/.sync/versions.json
+{"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}[exit 0]
+
+# repeated stable conflict decisions: node-a and node-c write the
+# SAME new name at the same moment with different bytes, so both
+# claim version 1 with themselves as writer. The order is
+# (Version, WriterID), so the higher writer - node-c - must win on
+# every node, and the decision must not flip on later rounds.
+$ printf "conflict from node-a\n" > /tmp/conflict-a.txt; printf "conflict from node-c\n" > /tmp/conflict-c.txt; SA=$(wc -c < /tmp/conflict-a.txt | tr -d " "); SC=$(wc -c < /tmp/conflict-c.txt | tr -d " "); HA=$(shasum -a 256 /tmp/conflict-a.txt | cut -d" " -f1); HC=$(shasum -a 256 /tmp/conflict-c.txt | cut -d" " -f1); echo "a: size=$SA sha=$HA"; echo "c: size=$SC sha=$HC"
+a: size=21 sha=41e1d4e457faa64f33b4497bf8eeed02cecef8b37222d1817c490af07aa705a4
+c: size=21 sha=c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf
+[exit 0]
+
+$ T2=$(python3 -c "import time; print(time.time())"); curl -sS --cacert secrets/ca.crt -w "node-a PUT: HTTP %{http_code}\n" -X PUT -H "Authorization: Bearer $W" -H "X-File-Size: $SA" -H "X-File-SHA256: $HA" --data-binary @/tmp/conflict-a.txt https://localhost:8441/v1/files/conflict.txt & curl -sS --cacert secrets/ca.crt -w "node-c PUT: HTTP %{http_code}\n" -X PUT -H "Authorization: Bearer $W" -H "X-File-Size: $SC" -H "X-File-SHA256: $HC" --data-binary @/tmp/conflict-c.txt https://localhost:8443/v1/files/conflict.txt & wait; echo "T2=$T2"
+{"name":"conflict.txt","size":21,"sha256":"41e1d4e457faa64f33b4497bf8eeed02cecef8b37222d1817c490af07aa705a4","modified_unix":1796036372}
+{"name":"conflict.txt","size":21,"sha256":"c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf","modified_unix":1796036372}
+node-c PUT: HTTP 201
+node-a PUT: HTTP 201
+T2=1796036372.077148
+[exit 0]
+
+$ W1=0; W2=0; W3=0; for i in {1..60}; do NOW=$(python3 -c "import time; print(time.time())"); if [ "$W1" -eq 0 ]; then GOT=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/files/conflict.txt | shasum -a 256 | cut -d" " -f1); if [ "$GOT" = "$HC" ]; then W1=1; echo "node-a serves node-c bytes at +$(python3 -c "print(f\"{ $NOW - $T2 :.3f}\")")s"; fi; fi; if [ "$W2" -eq 0 ]; then GOT2=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8442/v1/files/conflict.txt | shasum -a 256 | cut -d" " -f1); if [ "$GOT2" = "$HC" ]; then W2=1; echo "node-b serves node-c bytes"; fi; fi; if [ "$W3" -eq 0 ]; then GOT3=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8443/v1/files/conflict.txt | shasum -a 256 | cut -d" " -f1); if [ "$GOT3" = "$HC" ]; then W3=1; echo "node-c serves its own bytes"; fi; fi; [ "$W1" -eq 1 ] && [ "$W2" -eq 1 ] && [ "$W3" -eq 1 ] && break; sleep 0.25; done; echo "done a=$W1 b=$W2 c=$W3"
+node-a serves node-c bytes at +0.050s
+node-b serves node-c bytes
+node-c serves its own bytes
+done a=1 b=1 c=1
+[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-a cat /data/.sync/versions.json
+{"conflict.txt":{"name":"conflict.txt","size":21,"sha256":"c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf","version":1,"writer_id":"node-c"},"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-b cat /data/.sync/versions.json
+{"conflict.txt":{"name":"conflict.txt","size":21,"sha256":"c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf","version":1,"writer_id":"node-c"},"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}[exit 0]
+
+$ docker compose -f compose.secure.yaml exec -T node-c cat /data/.sync/versions.json
+{"conflict.txt":{"name":"conflict.txt","size":21,"sha256":"c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf","version":1,"writer_id":"node-c"},"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}[exit 0]
+
+# ten seconds of ticker rounds later, the records are read again:
+# the winner is unchanged on every node
+$ sleep 10; for n in node-a node-b node-c; do docker compose -f compose.secure.yaml exec -T $n cat /data/.sync/versions.json; done
+{"conflict.txt":{"name":"conflict.txt","size":21,"sha256":"c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf","version":1,"writer_id":"node-c"},"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}{"conflict.txt":{"name":"conflict.txt","size":21,"sha256":"c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf","version":1,"writer_id":"node-c"},"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}{"conflict.txt":{"name":"conflict.txt","size":21,"sha256":"c19d6742c1e59c93734fe4489a32372b0d294e7712dfbbbf7cbc11ba48d861bf","version":1,"writer_id":"node-c"},"week7-content.txt":{"name":"week7-content.txt","size":24,"sha256":"e3f846632c4ac0fb88f05c25bfd9cada2bf409ba6728492de405ef8cecfa6c6a","version":2,"writer_id":"node-b"}}[exit 0]
+
+# direct proof of the replacement, not inference from the
+# records: node-a's own log of the conflict name
+$ docker compose -f compose.secure.yaml logs node-a | grep conflict.txt
+node-a-1  | 2026/11/30 10:59:32 node=node-a event published kind=file.added id=1796036364295630166-3 name="conflict.txt" delivered=3 dropped=0
+node-a-1  | 2026/11/30 10:59:32 req=d77edca5bc5dec49 PUT /v1/files/conflict.txt -> 201 (349µs)
+node-a-1  | 2026/11/30 10:59:32 node=node-a event consumer=logger kind=file.added id=1796036364295630166-3 origin=node-a name="conflict.txt"
+node-a-1  | 2026/11/30 10:59:32 node=node-a event received from peer origin=node-c id=1796036364582718875-3 name="conflict.txt"
+node-a-1  | 2026/11/30 10:59:32 node=node-a event consumer=peer-logger kind=peer.file.added id=1796036364582718875-3 origin=node-c name="conflict.txt"
+node-a-1  | 2026/11/30 10:59:32 node=node-a event published kind=file.synced id=1796036364295630166-4 name="conflict.txt" delivered=0 dropped=0
+node-a-1  | 2026/11/30 10:59:32 req=ce2139b54f6a7bc5 GET /v1/files/conflict.txt -> 200 (82µs)
+[exit 0]
+
+# the bootstrap going away and coming back. The seeds form a ring
+# (a seeds b, b seeds c, c seeds a), so node-b is node-a's seed -
+# the bootstrap node. Nothing routes around a ring, though: after
+# convergence every node knows every peer directly, so node-c
+# forwards to node-a itself. The seed ring only matters for
+# first contact - which is exactly why the bootstrap is not a
+# permanent coordinator: once membership has converged, nobody
+# needs the seed.
+$ docker compose -f compose.secure.yaml stop node-b
+ Container cw2-secure-node-b-1 Stopping 
+ Container cw2-secure-node-b-1 Stopped 
+[exit 0]
+
+# node-c writes while the bootstrap is down; node-a should still
+# get it, sent by node-c directly
+$ printf "note written while node-b was down\n" > /tmp/bootstrap.txt; SB=$(wc -c < /tmp/bootstrap.txt | tr -d " "); HB=$(shasum -a 256 /tmp/bootstrap.txt | cut -d" " -f1); T3=$(python3 -c "import time; print(time.time())"); curl -sS --cacert secrets/ca.crt -w "HTTP %{http_code}\n" -X PUT -H "Authorization: Bearer $W" -H "X-File-Size: $SB" -H "X-File-SHA256: $HB" --data-binary @/tmp/bootstrap.txt https://localhost:8443/v1/files/bootstrap.txt; echo "T3=$T3"
+{"name":"bootstrap.txt","size":35,"sha256":"e807af0a1a4f86a6b23d0e27bf602f11c51c6b165e73f84f0e745116be0d3fdc","modified_unix":1796036383}
+HTTP 201
+T3=1796036383.2409952
+[exit 0]
+
+$ A2=0; for i in {1..60}; do NOW=$(python3 -c "import time; print(time.time())"); GOT=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/files/bootstrap.txt | shasum -a 256 | cut -d" " -f1); if [ "$GOT" = "$HB" ]; then A2=1; echo "node-a serves it at +$(python3 -c "print(f\"{ $NOW - $T3 :.3f}\")")s"; break; fi; sleep 0.25; done; echo "done a=$A2"
+node-a serves it at +0.046s
+done a=1
+[exit 0]
+
+# the expiry: node-b stops announcing, its TTL passes, and node-a's
+# membership view must list only node-c
+$ sleep 12; curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/membership
+{"self":{"id":"node-a","address":"https://node-a:9444","incarnation":1,"sequence":31},"live":[{"id":"node-c","address":"https://node-c:9444","incarnation":1,"sequence":30}],"candidates":{}}
+[exit 0]
+
+# the bootstrap returns: at startup, before its first
+# announcement, it increments and persists its incarnation
+# counter - so it announces at incarnation 2 and rejoins
+$ docker compose -f compose.secure.yaml start node-b
+ Container cw2-secure-node-b-1 Starting 
+ Container cw2-secure-node-b-1 Started 
+[exit 0]
+
+$ B2=0; for i in {1..60}; do GOT=$(curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8442/v1/files/bootstrap.txt | shasum -a 256 | cut -d" " -f1); if [ "$GOT" = "$HB" ]; then B2=1; echo "node-b serves it"; break; fi; sleep 0.25; done; echo "done b=$B2"
+node-b serves it
+done b=1
+[exit 0]
+
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/membership
+{"self":{"id":"node-a","address":"https://node-a:9444","incarnation":1,"sequence":34},"live":[{"id":"node-b","address":"https://node-b:9444","incarnation":2,"sequence":3},{"id":"node-c","address":"https://node-c:9444","incarnation":1,"sequence":34}],"candidates":{}}
+[exit 0]
+
+# node-c's statistics after the bootstrap step: its forwarder sent
+# the bootstrap-note event to every peer in its registry, and
+# node-b was stopped - the send was retried up to three times
+# (forward_failed counts the attempts), and the event node-b
+# never received was dropped (forward_dropped)
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8443/v1/events/stats
+{"published":4,"delivered":6,"dropped":0,"publish_errors":0,"counter_received":2,"forward_sent":5,"forward_failed":3,"forward_dropped":1,"inbound_accepted":3,"inbound_duplicates":0}
+[exit 0]
+
+# node-a's event statistics. node-a made two writes this run (the
+# fixture and its conflict attempt): published counts the 2
+# file.added plus the 3 file.synced for arrivals (node-b's v2,
+# node-c's conflict write, node-c's bootstrap note) = 5;
+# forward_sent is 2 writes x 2 peers = 4; inbound_accepted is
+# those 3 arrivals. inbound_duplicates is 2: each of node-c's
+# three forward attempts for the bootstrap note also went to
+# node-a, which received it once and dropped the two repeats -
+# the duplicate filter working
+$ curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" https://localhost:8441/v1/events/stats
+{"published":5,"delivered":6,"dropped":0,"publish_errors":0,"counter_received":2,"forward_sent":4,"forward_failed":0,"forward_dropped":0,"inbound_accepted":3,"inbound_duplicates":2}
+[exit 0]
+
+# done; the profile stops and the volumes go with it
+$ docker compose -f compose.secure.yaml down -v
+ Container cw2-secure-node-b-1 Stopping 
+ Container cw2-secure-node-a-1 Stopping 
+ Container cw2-secure-node-c-1 Stopping 
+ Container cw2-secure-node-a-1 Stopped 
+ Container cw2-secure-node-a-1 Removing 
+ Container cw2-secure-node-a-1 Removed 
+ Container cw2-secure-node-b-1 Stopped 
+ Container cw2-secure-node-b-1 Removing 
+ Container cw2-secure-node-b-1 Removed 
+ Container cw2-secure-node-c-1 Stopped 
+ Container cw2-secure-node-c-1 Removing 
+ Container cw2-secure-node-c-1 Removed 
+ Volume cw2-secure_data-c Removing 
+ Network cw2-secure_peers Removing 
+ Volume cw2-secure_data-b Removing 
+ Volume cw2-secure_data-a Removing 
+ Volume cw2-secure_data-c Removed 
+ Volume cw2-secure_data-b Removed 
+ Volume cw2-secure_data-a Removed 
+ Network cw2-secure_peers Removed 
+[exit 0]
+
+Mon Nov 30 11:59:59 WAT 2026
