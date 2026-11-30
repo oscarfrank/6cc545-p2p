@@ -7,6 +7,7 @@ import (
 	"errors"
 	pb "example.edu/6cc545/cw1/api/files/v1"
 	"example.edu/6cc545/cw1/internal/config"
+	"example.edu/6cc545/cw1/internal/events"
 	"example.edu/6cc545/cw1/internal/httpapi"
 	"example.edu/6cc545/cw1/internal/ipc"
 	"example.edu/6cc545/cw1/internal/model"
@@ -49,12 +50,12 @@ func loadSeed(c *state.Catalog, path string) error {
 	}
 	return c.Replace(data)
 }
-func base(ctx context.Context, c config.Config, mux *http.ServeMux, added func(model.FileMetadata)) (*state.Registry, *state.Catalog, error) {
+func base(ctx context.Context, c config.Config, mux *http.ServeMux) (*state.Registry, *state.Catalog, *storage.Store, error) {
 	reg := state.NewRegistry()
 	reg.SetSelf(c.ID)
 	cat := state.NewCatalog()
 	if e := loadSeed(cat, c.Seed); e != nil {
-		return nil, nil, e
+		return nil, nil, nil, e
 	}
 	if len(c.PeerSeeds) > 0 {
 		// Week 8: bootstrap seeds are addresses to try later (membership
@@ -73,7 +74,7 @@ func base(ctx context.Context, c config.Config, mux *http.ServeMux, added func(m
 	if c.DataDir != "" {
 		s, e := storage.New(c.DataDir, httpapi.MaxStoreBytes)
 		if e != nil {
-			return nil, nil, e
+			return nil, nil, nil, e
 		}
 		// The catalogue update runs inside the store's commit critical
 		// section (httpapi.CatalogueHook, shared with the tests): this is
@@ -88,7 +89,7 @@ func base(ctx context.Context, c config.Config, mux *http.ServeMux, added func(m
 		// failure here stops the node rather than serving from a root the
 		// store could not read.
 		if e := s.Recover(ctx); e != nil {
-			return nil, nil, e
+			return nil, nil, nil, e
 		}
 		// The catalogue starts empty again after a restart: recovered
 		// local files re-enter it here, through the same Set the commit
@@ -99,7 +100,7 @@ func base(ctx context.Context, c config.Config, mux *http.ServeMux, added func(m
 		n := 0
 		ms, e := s.Snapshot()
 		if e != nil {
-			return nil, nil, e
+			return nil, nil, nil, e
 		}
 		for _, m := range ms {
 			f := model.FileMetadata{Name: m.Name, Size: m.Size, SHA256: m.SHA256, ModifiedUnix: time.Now().Unix()}
@@ -114,9 +115,29 @@ func base(ctx context.Context, c config.Config, mux *http.ServeMux, added func(m
 	} else {
 		log.Printf("node=%s storage disabled: no -data-dir", c.ID)
 	}
-	mux.HandleFunc("/v1/files/{name}", httpapi.FileContent(cat, store, added))
+
 	log.Printf("node=%s state ready: %d files in catalogue, 0 peers", c.ID, len(cat.Snapshot()))
-	return reg, cat, nil
+	return reg, cat, store, nil
+}
+
+// memberTLSConfig builds the per-member verified client config: the
+// endpoint is proven by the dialled name, the member by the certificate's
+// SPIFFE ID, checked in VerifyConnection — the dialling rule from the
+// membership contract, which transfer.Fetch itself cannot apply.
+func memberTLSConfig(c config.Config, host, memberID string) (*tls.Config, error) {
+	cfg, err := security.ClientTLS(c.TLSCertFile, c.TLSKeyFile, c.CAFile, host)
+	if err != nil {
+		return nil, err
+	}
+	cfg = cfg.Clone()
+	cfg.VerifyConnection = func(cs tls.ConnectionState) error {
+		id, ok := security.PeerIDFromCert(cs.PeerCertificates[0])
+		if !ok || id != memberID {
+			return fmt.Errorf("server identity %q is not member %q", id, memberID)
+		}
+		return nil
+	}
+	return cfg, nil
 }
 
 // buildValidator reads the JWT signing key for the token gate. The file's
@@ -276,15 +297,22 @@ func wireIPC(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), 
 
 func CheckStage(c config.Config) error { return nil }
 func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), error) {
-	bus, counts, fileAdded, stopEvents, e := wireEvents(c, mux)
+	bus, counts, fileAdded, syncedPub, stopEvents, e := wireEvents(c, mux)
 	if e != nil {
 		return nil, e
 	}
-	reg, cat, e := base(ctx, c, mux, fileAdded)
+	reg, cat, store, e := base(ctx, c, mux)
 	if e != nil {
 		stopEvents()
 		return nil, e
 	}
+	// Week 10: the versioned commit path and the sync workers exist only
+	// in secure mode, where the peer channel (9444) does. The content
+	// route uses the same versioning commit path as the sync worker, so
+	// local writes and synced commits serialise per name.
+	var sw *syncWorker
+	var vstore *versionStore
+	var vlocks *nameLocks
 	// Week 9 secure mode: the mandatory-mTLS peer HTTPS listener (9444 in
 	// the deployment) exists before the routes are registered on it. Peer
 	// events move there, so no plaintext or token-only peer route remains
@@ -363,7 +391,75 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 			oldStopPeer()
 		}
 		log.Printf("node=%s gossip incarnation=%d advertise=%s heartbeat=%s ttl=%s", c.ID, inc, c.PeerHTTPAdvert, gossipHeartbeat, gossipTTL)
+
+		if store != nil {
+			// Week 10: the durable per-name (Version, WriterID) store,
+			// restored before traffic. It lives in the .sync
+			// dot-directory: Recover skips it, and no stored file name
+			// can collide with it. Anything invalid fails closed.
+			vstore = newVersionStore(c.DataDir)
+			if e := vstore.load(); e != nil {
+				stopPeer()
+				stopEvents()
+				return nil, e
+			}
+			vlocks = newNameLocks()
+			sw = newSyncWorker(c, g, store, vstore, vlocks, reg, func(host, memberID string) (*tls.Config, error) {
+				return memberTLSConfig(c, host, memberID)
+			})
+			peerMux.HandleFunc("/v1/peer/catalogue", sw.handlePeerCatalogue)
+			peerMux.HandleFunc("/v1/peer/files/", sw.handlePeerFile)
+			// The completion event: local only, its own kind, so it
+			// cannot bounce between nodes.
+			sw.onSynced = syncedPub
+			// An inbound peer event wakes the loop: a peer's new file is
+			// fetched without waiting for the ticker.
+			peerSub, e := bus.Subscribe(events.KindPeerFileAdded)
+			if e != nil {
+				stopPeer()
+				stopEvents()
+				return nil, e
+			}
+			sw.peerSynced = peerSub.C
+			// Repair drift between the store's bytes and the version
+			// records before network traffic.
+			sw.reconcile()
+			sctx, scancel := context.WithCancel(ctx)
+			sdone := make(chan struct{})
+			go func() {
+				defer close(sdone)
+				sw.run(sctx)
+			}()
+			stopSync := func() {
+				scancel()
+				<-sdone
+			}
+			oldStopPeer2 := stopPeer
+			stopPeer = func() {
+				stopSync()
+				oldStopPeer2()
+			}
+			log.Printf("node=%s sync workers: interval=%s inflight=%d", c.ID, syncInterval, syncMaxInflight)
+		} else {
+			log.Printf("node=%s sync disabled: no -data-dir", c.ID)
+		}
 	}
+	// The content route's commit path: versioned in secure mode with a
+	// store, the Week 7 store otherwise. The added hook wakes the sync
+	// loop, so a local write triggers a round without waiting for the
+	// ticker.
+	var contentStore httpapi.ContentStore = store
+	added := fileAdded
+	if sw != nil {
+		vs := &versionedStore{Store: store, versions: vstore, locks: vlocks, self: c.ID}
+		contentStore = vs
+		old := added
+		added = func(m model.FileMetadata) {
+			old(m)
+			sw.wake()
+		}
+	}
+	mux.HandleFunc("/v1/files/{name}", httpapi.FileContent(cat, contentStore, added))
 	stopForward, e := wireForwarding(ctx, c, mux, peerMux, bus, reg, counts)
 	if e != nil {
 		if stopPeer != nil {
@@ -427,8 +523,15 @@ func Wire(ctx context.Context, c config.Config, mux *http.ServeMux) (func(), err
 		}
 		validator = &v
 	}
+	var versions func(name string) (uint64, string, bool)
+	if vstore != nil {
+		versions = func(name string) (uint64, string, bool) {
+			r, ok := vstore.get(name)
+			return r.Version, r.WriterID, ok
+		}
+	}
 	s := grpc.NewServer(opts...)
-	pb.RegisterFileServiceServer(s, &rpcfiles.Service{NodeID: c.ID, Catalog: cat, Validator: validator})
+	pb.RegisterFileServiceServer(s, &rpcfiles.Service{NodeID: c.ID, Catalog: cat, Validator: validator, Versions: versions})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

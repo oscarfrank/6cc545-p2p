@@ -27,6 +27,10 @@ type Service struct {
 	// arrive with the call, and the claimed requester must match the
 	// certificate the mTLS handshake verified. Nil keeps CW1 behaviour.
 	Validator *security.TokenValidator
+	// Versions fills the Week 10 fields (5 and 6): the committed
+	// (Version, WriterID) for a name. Nil keeps CW1 behaviour — fields
+	// stay zero and ToVersioned refuses such replies as old-style.
+	Versions func(name string) (version uint64, writerID string, ok bool)
 }
 
 // ListFiles returns this node's catalogue: the same snapshot /v1/files
@@ -76,6 +80,11 @@ func (s *Service) ListFiles(ctx context.Context, r *pb.ListFilesRequest) (*pb.Li
 	files := make([]*pb.FileMetadata, len(snap))
 	for i, f := range snap {
 		files[i] = &pb.FileMetadata{Name: f.Name, Size: f.Size, Sha256: f.SHA256, ModifiedUnix: f.ModifiedUnix}
+		if s.Versions != nil {
+			if v, w, ok := s.Versions(f.Name); ok {
+				files[i].Version, files[i].WriterId = v, w
+			}
+		}
 	}
 	return &pb.ListFilesResponse{Files: files, NodeId: s.NodeID}, nil
 }

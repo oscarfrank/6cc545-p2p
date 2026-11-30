@@ -54,7 +54,16 @@ func CatalogueHook(cat *state.Catalog) func(storage.Metadata) {
 // only, to echo the committed record's descriptive timestamp. A store of nil
 // means storage is disabled (-data-dir empty): the routes answer 503
 // rather than writing nowhere.
-func FileContent(cat *state.Catalog, s *storage.Store, added func(model.FileMetadata)) http.HandlerFunc {
+// ContentStore is the commit path the content route uses. The store
+// itself satisfies it; the Week 10 synchronisation wiring substitutes a
+// versioning implementation that holds per-name commit ownership and
+// stamps (Version, WriterID).
+type ContentStore interface {
+	PutReport(ctx context.Context, name string, r io.Reader, size int64, sha string) (storage.Metadata, bool, error)
+	Open(name string) (io.ReadCloser, storage.Metadata, error)
+}
+
+func FileContent(cat *state.Catalog, s ContentStore, added func(model.FileMetadata)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
 		switch r.Method {

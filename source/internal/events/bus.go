@@ -21,6 +21,13 @@ const KindFileAdded = "file.added"
 // inbound notification is never sent on again.
 const KindPeerFileAdded = "peer.file.added"
 
+// KindFileSynced is the local-only completion event of a synchronised
+// transfer: the winner's bytes were verified and committed here. It has
+// its own kind precisely so it cannot bounce: forwarders listen only to
+// KindFileAdded, so a completion event never leaves the node that
+// committed the transfer.
+const KindFileSynced = "file.synced"
+
 var ErrInvalidEvent = errors.New("invalid event")
 
 // Kind is the topic. ID is unique within the origin node's event history.

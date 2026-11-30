@@ -64,3 +64,58 @@ whose bytes could never be stored would be planned every round and fail
 every time. `MaxRecords` (1024) caps a catalogue exchange on both the
 plan and the wire adapter. A record over the size bound, or a catalogue
 over the record bound, is rejected before any comparison.
+
+## 5. The wiring (Task 10.6)
+
+The policy above runs on the 9444 peer channel, alongside announce:
+
+- `GET /v1/peer/catalogue` — this node's versioned catalogue (JSON built
+  from `syncstate.Versioned` records, bounded by `MaxRecords`; a record
+  whose size or digest no longer matches what the store holds is skipped
+  and logged rather than sent), and
+  `GET /v1/peer/files/{name}` — one file's bytes, read through the
+  Week 7 store so size and digest are re-verified on read. Both require
+  a verified client certificate and enrolment on `PEER_ROSTER`, exactly
+  like `/v1/peer/announce`.
+- The sync loop runs on a ticker (3 s) and is woken early by every local
+  commit, so an upload triggers a round without waiting. Each round
+  visits the live members from the membership snapshot, fetches their
+  catalogues, plans with `PlanWithConflicts`, and transfers the winners.
+- Per-member TLS clients check, in `VerifyConnection`, that the server
+  certificate's SPIFFE ID equals the member's ID — the dialling rule
+  from the membership contract, which `transfer.Fetch` itself cannot
+  apply.
+- **Per-name commit ownership**: every name has one mutex, held across
+  the recheck (the comparison is re-run against the *current* local
+  record, not trusted from the plan), the verified fetch and the version
+  commit. Local uploads take the same lock and the next version above the
+  current one, so an earlier comparison cannot go stale at commit time and
+  two nodes cannot fork a name's counter. The trade-off is per-name
+  blocking: only same-name work serialises — different names transfer
+  concurrently, bounded to 2 in flight. Network work never holds the
+  registry, catalogue or membership locks.
+- Quarantined pairs are logged (name, writer, version, both sizes and
+  digests) — a quarantine is never silent.
+- Repeated identical metadata plans nothing, so it fetches nothing and
+  commits nothing: convergence is quiet, not chatty.
+- **Retry and backoff**: a peer whose catalogue or transfers fail is
+  backed off — 3 s for the first failure, then doubling up to a 30 s cap
+  (3, 6, 12, 24, 30, ...), resetting on the next success. A backed-off
+  peer is not dialled at all until its delay elapses, so a dead peer
+  costs one attempt per backoff step, not one per tick.
+- **Completion events**: a synced commit publishes one `file.synced`
+  event on the local bus — its own kind, and forwarders listen only to
+  `file.added`, so a completion never bounces between nodes. An inbound
+  `peer.file.added` wakes the loop, so a peer's new file is fetched
+  without waiting for the ticker. The event-triggered half is real
+  because the sync loop feeds the forwarder's registry from membership: a
+  peer that answers its catalogue is registered with its 9444 address,
+  so local `file.added` events are forwarded to it and arrive on the peer
+  as `peer.file.added`, waking its round.
+- **Startup reconcile**: before network traffic, every file in the store
+  is compared with its version record. A file with no record, or whose
+  bytes no longer match its record, is recorded as a local write — next
+  version, this node as writer — so bytes and records cannot drift apart
+  forever while peers see the identical old record and never fetch.
+- Cancellation stops the loop; in-flight exchanges are bounded by their
+  own deadlines.
