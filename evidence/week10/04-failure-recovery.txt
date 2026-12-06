@@ -1,0 +1,79 @@
+# Week 10 failure and recovery tests (Task 10.8)
+# The toolchain first (the race detector's cgo route, Week 7's
+# setup), then the workbook's two acceptance commands, then a -v
+# run of the application-level failure and recovery tests so each
+# name shows PASS. Take 2: take 1 ran the go commands from the
+# repo root, where there is no go.mod - the module lives in
+# source/. Captured by a script.
+Sun Dec  6 13:16:30 WAT 2026
+HEAD: a32972369546a4f73476e324512d9e9bf48ccaec
+
+$ go version
+go version go1.27.1 darwin/arm64
+[exit 0]
+
+$ go env CGO_ENABLED CC
+1
+cc
+[exit 0]
+
+# into the module directory; the workbook's commands are written
+# from there
+$ cd source
+[exit 0]
+
+# the workbook's acceptance commands, plain and with -race
+$ go test -tags acceptance ./internal/membership ./internal/transfer ./internal/syncstate -count=1 -timeout 60s
+ok  	example.edu/6cc545/cw1/internal/membership	0.709s
+ok  	example.edu/6cc545/cw1/internal/transfer	2.345s
+ok  	example.edu/6cc545/cw1/internal/syncstate	1.335s
+[exit 0]
+
+$ go test -race -tags acceptance ./internal/membership ./internal/transfer ./internal/syncstate -count=1 -timeout 60s
+ok  	example.edu/6cc545/cw1/internal/membership	1.736s
+ok  	example.edu/6cc545/cw1/internal/transfer	2.482s
+ok  	example.edu/6cc545/cw1/internal/syncstate	2.640s
+[exit 0]
+
+# the application-level failure and recovery tests, each name
+# visible: stopped peer, expired membership (with its positive
+# control), replay, truncated transfer, shutdown under load with
+# the from-disk restart, and the different-CA client against the
+# real node
+$ go test -race -v -run 'TestSyncStoppedPeer|TestSyncExpiredMembershipNotDialled|TestSyncReplayQuiet|TestSyncTruncatedTransferNotAdvertised|TestSyncShutdownDuringTransfer|TestSyncPeerEndpointRefusesForeignCA' ./internal/app -count=1 -timeout 120s
+=== RUN   TestSyncStoppedPeer
+2026/12/06 13:16:38 node=node-a sync catalogue node-p: Get "https://127.0.0.1:56051/v1/peer/catalogue": dial tcp 127.0.0.1:56051: connect: connection refused
+2026/12/06 13:16:38 node=node-a sync backoff peer=node-p retry_in=3s
+--- PASS: TestSyncStoppedPeer (0.33s)
+=== RUN   TestSyncExpiredMembershipNotDialled
+--- PASS: TestSyncExpiredMembershipNotDialled (0.40s)
+=== RUN   TestSyncReplayQuiet
+--- PASS: TestSyncReplayQuiet (0.44s)
+=== RUN   TestSyncTruncatedTransferNotAdvertised
+2026/12/06 13:16:39 node=node-a sync node-p/cut.txt: transfer "cut.txt": source failed during streaming: unexpected EOF
+2026/12/06 13:16:39 node=node-a sync backoff peer=node-p retry_in=3s
+--- PASS: TestSyncTruncatedTransferNotAdvertised (0.24s)
+=== RUN   TestSyncShutdownDuringTransfer
+2026/12/06 13:16:39 node=node-a sync node-p/held-1.txt: transfer "held-1.txt": Get "https://127.0.0.1:56065/v1/peer/files/held-1.txt": context canceled
+2026/12/06 13:16:39 node=node-a sync node-p/held-2.txt: transfer "held-2.txt": Get "https://127.0.0.1:56065/v1/peer/files/held-2.txt": context canceled
+2026/12/06 13:16:39 node=node-a sync backoff peer=node-p retry_in=3s
+--- PASS: TestSyncShutdownDuringTransfer (0.15s)
+=== RUN   TestSyncPeerEndpointRefusesForeignCA
+2026/12/06 13:16:40 node=node-a token authentication on (issuer=cw2-lab audience=cw2-api)
+2026/12/06 13:16:40 node=node-a storage ready: root=/var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T/TestSyncPeerEndpointRefusesForeignCA560167642/003 recovered=0 files
+2026/12/06 13:16:40 node=node-a state ready: 0 files in catalogue, 0 peers
+2026/12/06 13:16:40 node=node-a peer https=127.0.0.1:56074 mTLS required
+2026/12/06 13:16:40 node=node-a gossip incarnation=1 advertise=https://127.0.0.1:56074 heartbeat=1s ttl=4s
+2026/12/06 13:16:40 node=node-a sync workers: interval=3s inflight=2
+2026/12/06 13:16:40 node=node-a https=127.0.0.1:56075 ready (tokens required)
+2026/12/06 13:16:40 req=9836735888fdccde GET /readyz -> 200 (60µs)
+2026/12/06 13:16:40 http: TLS handshake error from 127.0.0.1:56078: tls: failed to verify certificate: x509: certificate signed by unknown authority (possibly because of "crypto/rsa: verification error" while trying to verify candidate authority certificate "cw2-sync-ca")
+2026/12/06 13:16:40 node=node-a shutdown requested
+2026/12/06 13:16:40 node=node-a stopped, http listener closed
+2026/12/06 13:16:40 node=node-a event bus closed: published=0 delivered=0 dropped=0
+--- PASS: TestSyncPeerEndpointRefusesForeignCA (0.53s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	3.839s
+[exit 0]
+
+Sun Dec  6 13:16:41 WAT 2026
