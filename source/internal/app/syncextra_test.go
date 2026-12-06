@@ -102,6 +102,12 @@ type fakePeer struct {
 	maxConcur atomic.Int32
 
 	visits atomic.Int64 // catalogue requests served
+	files  atomic.Int64 // file requests served
+
+	// truncate, when set for a name, makes the file handler declare the
+	// claimed Content-Length but write only half the body it holds - a
+	// mid-stream truncated transfer.
+	truncate map[string]int
 }
 
 func startFakePeer(t *testing.T, caFile, certFile, keyFile string) *fakePeer {
@@ -131,6 +137,7 @@ func startFakePeer(t *testing.T, caFile, certFile, keyFile string) *fakePeer {
 		_ = json.NewEncoder(w).Encode(map[string]any{"node_id": claims, "files": records})
 	})
 	mux.HandleFunc("/v1/peer/files/", func(w http.ResponseWriter, r *http.Request) {
+		fp.files.Add(1)
 		name := r.URL.Path[len("/v1/peer/files/"):]
 		c := fp.concur.Add(1)
 		for {
@@ -150,8 +157,23 @@ func startFakePeer(t *testing.T, caFile, certFile, keyFile string) *fakePeer {
 			http.Error(w, "missing", http.StatusNotFound)
 			return
 		}
-		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
-		_, _ = w.Write(b)
+		fp.mu.Lock()
+		claim := 0
+		if fp.truncate != nil {
+			claim = fp.truncate[name]
+		}
+		fp.mu.Unlock()
+		if claim > 0 {
+			// Truncation mode: declare the claimed size, write only
+			// half the body, then end the response — a mid-stream cut.
+			// With the mode off, the full body is served and the claim
+			// matches, so only this mode can make the transfer fail.
+			w.Header().Set("Content-Length", strconv.Itoa(claim))
+			_, _ = w.Write(b[:len(b)/2])
+		} else {
+			w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+			_, _ = w.Write(b)
+		}
 	})
 	fp.srv = &http.Server{Handler: mux}
 	go func() { _ = fp.srv.Serve(ln) }()
@@ -727,3 +749,22 @@ func TestSyncEndpointsEnrolment(t *testing.T) {
 }
 
 func (f *fakePeer) catalogueVisits() int64 { return f.visits.Load() }
+
+// serveTruncated makes one name's response end mid-stream: the handler
+// declares the claimed size but writes only half the body it holds.
+// Switching the mode off serves the full body against the same claim, so
+// a test that expects failure depends on the cut, not on the bytes.
+func (f *fakePeer) serveTruncated(name string, claimed int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.truncate == nil {
+		f.truncate = make(map[string]int)
+	}
+	f.truncate[name] = claimed
+}
+
+func (f *fakePeer) fileRequests() int64 { return f.files.Load() }
+
+// stop closes the peer's server: the listener and every accepted
+// connection go away, the way a stopped container does.
+func (f *fakePeer) stop() { _ = f.srv.Close() }
