@@ -1,0 +1,18 @@
+# Week 10 secure-profile Compose configuration check (Task 10.9)
+# The AT3 matrix row: docker compose config succeeds for the
+# secure profile being submitted. Config validation does not
+# contact any node, so no credentials are exercised here; the
+# live three-node start is 03-sync-demo.txt. Captured by a script.
+Sun Dec  6 14:29:38 WAT 2026
+HEAD: 0c3d1bd812abe176706b33085f1cbb137d21cf2d
+
+$ docker compose -f compose.secure.yaml config --quiet
+[exit 0]
+
+$ docker compose -f compose.secure.yaml config --services
+node-a
+node-b
+node-c
+[exit 0]
+
+Sun Dec  6 14:29:38 WAT 2026
