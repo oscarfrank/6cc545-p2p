@@ -1,6 +1,6 @@
 # API and protocol contracts
 
-Scope: CW1 nodes on loopback, extended in CW2 Week 6 by node-to-node event delivery (section 11) and in Week 9 by the secure profile: with JWT_KEY_FILE/SECURITY_MODE set, every non-health route requires a bearer token (401/403 with the JSON labels in the error table), the client API is HTTPS, and peer events move behind the 9444 mTLS listener, which Week 10 also carries the synchronisation channel (GET /v1/peer/catalogue and GET /v1/peer/files/{name}, every 9444 route requiring a verified client certificate and enrolment on PEER_ROSTER — docs/synchronisation.md §5). In local teaching mode the node keeps the plain-HTTP CW1-Week 8 scope on purpose (see the README inherited-local-mode statement). Every value below is local to one node process; nodes share types, never state.
+Scope: CW1 nodes on loopback, extended in CW2 Week 6 by node-to-node event delivery (section 11) and in Week 9 by the secure profile: with JWT_KEY_FILE/SECURITY_MODE set, every non-health route requires a bearer token (401/403 with the JSON labels in the error table), the client API is HTTPS, and peer events move behind the 9444 mTLS listener, and in Week 10 by the membership and synchronisation channel on 9444 (POST /v1/peer/announce, GET /v1/peer/catalogue and GET /v1/peer/files/{name} (each requiring a verified client certificate and enrolment on PEER_ROSTER) and POST /v1/peer/events (certificate identity bound to the event's origin, the origin required in the peer registry) — section 13, docs/membership.md and docs/synchronisation.md §5). In local teaching mode the node keeps the plain-HTTP CW1-Week 8 scope on purpose (see the README inherited-local-mode statement). Every value below is local to one node process; nodes share types, never state.
 
 The code follows the supplied Week 1-6 scaffolds: their function signatures, wiring (`internal/app/stage.go`), fixtures and response shapes are kept, and the TODO functions are student work. Where this node does more than the scaffold asks, the section says so.
 
@@ -456,3 +456,44 @@ Status codes and labels:
 `ErrIntegrity` means different things by direction, so the two directions map it differently: from `PUT` it is the client's bytes not matching their claim (409, the client's fault); from `GET` it is the server's own stored copy found damaged (500, the server's fault). Error bodies carry the label only; the detail goes to the node log, never to the client.
 
 The Week 1-6 JSON metadata `POST /v1/files` is retired: a local file can only enter the catalogue through a verified commit, so every catalogue entry is storable. Seeded files remain the start-of-life exception until Week 8's `Recover` rebuilds the catalogue from disk. One node owns one storage root (`-data-dir`, git-ignored under `data/`); a mutex in one process cannot coordinate another process writing to the same directory. Created-vs-replaced resets on restart: the store's in-memory index starts empty until Week 8's `Recover`, so uploading over a file already on disk after a restart answers 201 rather than 200.
+
+## 13. The peer channel on 9444 (Week 10)
+
+Every 9444 route in this section lives on the peer HTTPS listener and
+requires a verified client certificate enrolled on `PEER_ROSTER`; the
+same listener also carries `/v1/peer/events` from section 11 (whose
+checks are the origin binding and registry membership described there).
+Full contracts: `docs/membership.md` (the announcement and identity
+rules) and `docs/synchronisation.md` (the conflict policy and the
+wiring).
+
+- `POST /v1/peer/announce` — the membership heartbeat. The body carries
+  the announced `(Incarnation, Sequence)` and address; the identity is
+  the handshake's verified certificate, never a JSON field. An accepted
+  or stale-but-identical announcement answers 200 (`stale` for the
+  latter, refreshing nothing); the response carries the RESPONDER's own
+  announcement and lists at most 32 live members — it is the RECEIVING
+  side that validates the candidates it keeps. Errors: 403
+  `not_enrolled` (identity off the roster), 403 `identity_mismatch`,
+  403 `self_announce`, 400 `invalid_announcement`, 503 `busy` (the 8
+  handler slots are full) and 503 `table_full`.
+- `GET /v1/peer/catalogue` — this node's versioned file records
+  (JSON built from `syncstate.Versioned` records), each carrying size,
+  SHA-256, `version` and `writer_id`. A record whose bytes the store no
+  longer holds is skipped, not served. 403 `not_enrolled`; 405 for a
+  non-GET method.
+- `GET /v1/peer/files/{name}` — one file's bytes, read through the Week
+  7 store so size and digest are re-verified on read. 403
+  `not_enrolled`; 400 `invalid_name`; 404 `file_not_found`; 405 for a
+  non-GET method.
+
+Also on the client API (8443, reader token — not a 9444 route):
+
+- `GET /v1/membership` — this node's own view: its self announcement, the
+  live members with their `(Incarnation, Sequence)`, and the unconfirmed
+  candidates.
+
+The receiving side of the same channel: each node's sync workers dial the
+9444 endpoints above with per-member clients whose `VerifyConnection` checks
+the server certificate's SPIFFE ID equals the member's ID, plan with
+`PlanWithConflicts`, and fetch winners under per-name commit ownership.

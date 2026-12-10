@@ -1,4 +1,4 @@
-# Week 9 threat and permission model
+# Threat and permission model (CW2 Weeks 9-10)
 
 The closed-lab trust boundary: a private Docker network (`compose.secure.yaml`),
 host HTTPS ports 8441-8443 published on loopback only, a teaching CA whose key
@@ -11,6 +11,10 @@ unreachability. This is a teaching arrangement, not a production PKI.
 ## 1 Assets
 
 - Stored file content and its metadata (the volumes `data-a/b/c`)
+- The per-node synchronisation state: the version records
+  (`.sync/versions.json` — each name's committed `(Version, WriterID)`)
+  and the membership watermarks and incarnation counter (`.membership/`),
+  both inside the data root, never reachable as stored file names
 - Node identity material: each node's certificate and key, and the claims its
   URI identity (`spiffe://cw2.local/node-a`) lets it make
 - Authentication keys: `jwt.key` (shared HS256 signing key, mounted into every
@@ -36,13 +40,18 @@ a validated token's claim, never from a user-supplied header saying so.
 | `GET /v1/messages` | HTTPS + valid token | reader | — |
 | `GET /v1/remote-files` | HTTPS + valid token | reader | node-a forwards the caller's own validated token to node-b's `ListFiles`: a reader can only cause reads — no permission amplification |
 | gRPC `ListFiles` (9443) | mTLS | the forwarded caller token's role (reader suffices for the read) | client certificate chained to the CA; the claimed requester bound to the certificate URI identity |
-| Peer HTTPS (9444: `POST /v1/peer/events`, later announce and transfer) | mandatory mTLS | operation authorisation per call | client certificate verified; URI identity bound to the claimed peer before any state change |
+| `POST /v1/peer/events` (9444) | mandatory mTLS | operation authorisation per call | the certificate identity must equal the event's origin (403 `origin_mismatch`), and the origin must be in the peer registry (403 `unknown_origin`); in secure mode that registry is filled only by peers that passed the roster check, so enrolment applies indirectly; the event is re-published locally, never forwarded on |
+| `POST /v1/peer/announce` (9444) | mandatory mTLS | the heartbeat itself | certificate identity enrolled on `PEER_ROSTER`; `identity_mismatch`/`not_enrolled`/`self_announce` answered before the table is touched |
+| `GET /v1/peer/catalogue` (9444) | mandatory mTLS | — | certificate identity enrolled on `PEER_ROSTER`; the served records are this node's committed state |
+| `GET /v1/peer/files/{name}` (9444) | mandatory mTLS | — | certificate identity enrolled on `PEER_ROSTER`; bytes re-verified on read |
+| `GET /v1/membership` (8443) | HTTPS + valid token | reader | this node's own live view: self, live members, candidates |
 | `cmd/devtoken` | local only, not a network endpoint | — | access to the private `jwt.key` file |
 
-Until Task 9.6, `POST /v1/peer/events` sits on the client API (8443) and
-the forwarder sends no token; 9.6 moves it behind the 9444 mTLS listener and
-removes it from the client API, so no plaintext or token-only peer route
-remains.
+`announce`, `catalogue` and `files/{name}` require a verified client
+certificate AND enrolment on the closed roster — a CA-signed identity that is
+not on the roster is refused (403 `not_enrolled`) before any handler logic
+runs. On `announce` the 8-slot busy check (503 `busy`) runs before the
+roster check, so a full handler set answers busy first.
 
 **Listeners kept for the inherited CW1 regression exercise:** the Week 4
 TCP and UDP sockets are off unless their flags are set (an empty value
@@ -80,6 +89,39 @@ HTTPS with a reader token. Later peer-control messages use the authenticated
 - **An outsider without credentials** holds nothing a valid request needs: no
   trusted certificate, no token. TLS verification plus token validation
   reject it at the door.
+- **A trusted but misbehaving peer (Week 10)** — a node whose certificates
+  are valid but whose behaviour is not. Its sub-cases and the controls:
+  - *Equivocation*: the same writer and version advertising different bytes.
+    `syncstate.Compare` returns `ErrEquivocation`, the plan quarantines
+    that NAME only (every other name keeps syncing), the evidence is
+    logged (writer, version, both sizes and digest prefixes), and only a newer
+    version of that name or an operator clears it. The peer's whole
+    catalogue is not trusted on faith, and never partially — a remote
+    record is validated before comparison.
+  - *Bad or malicious versions*: an advertising peer claiming versions it
+    never wrote. The receiver commits the winner's OWN `(Version,
+    WriterID)` unchanged, rechecks the comparison under the per-name
+    commit lock, and verifies size and digest on the bytes themselves —
+    a lie about content fails the digest check; a lie about ordering
+    still leaves every node picking the same winner from the same records.
+  - *Announcement replay*: an old captured announcement re-sent. Only a
+    strictly newer `(Incarnation, Sequence)` refreshes a peer; equal is a
+    duplicate, older is stale, and neither refreshes `LastSeen`, so a
+    replay cannot keep a dead peer alive — watermarks are retained even
+    after expiry, so an expired peer cannot be resurrected by its old
+    messages either.
+  - *Membership flooding*: unbounded announcements or candidate lists.
+    The closed `PEER_ROSTER` admits only enrolled identities, the table's
+    capacity is set from the roster size (3 in the lab; 128 is the most
+    the table accepts as a setting) and counts stored watermarks including
+    expired peers, the announcement body rides the 4 KiB bound, the
+    response lists at most 32 live members (the receiving side validates
+    the candidates it keeps), and only 8 announce handlers run at once.
+  - *A stale peer*: one that stopped announcing. Its TTL (4 s against a
+    1 s heartbeat) removes it from the live view at its original deadline
+    — nothing refreshes a peer but its own newer announcements — and the
+    sync loop then does not dial it. Detection delay is bounded by the
+    TTL, not a hard guarantee.
 
 ## 4 Residual risk per layer
 
@@ -107,6 +149,16 @@ HTTPS with a reader token. Later peer-control messages use the authenticated
   encryption. The store's volumes are likewise protected by the boundary,
   not by TLS, which guards only transit.
 
+- **A trusted peer can still win any name (Week 10's honest limit).**
+  Nothing ties a record's `WriterID` to the peer that advertises it, and
+  versions are not signed: a valid-certificate peer can make its bytes win
+  any name by advertising a higher version. The system stays consistent —
+  every node converges on the same winner — but the winner is the
+  attacker's choice. The digest check guarantees the bytes match the
+  advertised record, not that the record is truthful. Signed versions or
+  writer-identity binding would close it; both are future work, recorded
+  here rather than fixed.
+
 ## 5 Failure behaviour
 
 Untouched security TODOs fail closed: no access is granted for being
@@ -115,3 +167,11 @@ unfinished. Missing, malformed or invalid credentials answer 401 (gRPC:
 `PermissionDenied`). A secure client never retries with plaintext or relaxed
 verification after a certificate failure, and a missing key or CA file is a
 startup error, never an unprotected fallback listener.
+
+Synchronisation failures preserve state (Week 10): a failed or truncated
+fetch leaves the existing content AND its version record untouched (the
+existing version stays stored and served), while the NEW version — or any
+partial copy of it — is advertised nowhere: not in the store, not in the
+version records, not in the served catalogue. A failed peer is backed off
+(3 s doubling to a 30 s cap) rather than retried every round, and shutdown
+cancels in-flight exchanges so no partial file survives the stop.

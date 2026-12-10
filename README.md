@@ -2,13 +2,14 @@
 
 Student number: 100862089 · Branch: `cw2` · CW1 tag: `final-cw1` · CW2 checkpoint: `week10`
 
-A Go node for the 6CC545 peer-to-peer file-sharing project. CW1 (Weeks 1-5) built the foundation: each node is a separate process with its own ID, loopback addresses and state; two nodes expose a JSON REST interface, exchange bounded TCP and UDP messages, and fetch each other's file metadata over gRPC. CW2 (Weeks 6-10) extends it week by week: Week 6 added the publish/subscribe event bus with node-to-node forwarding; Week 7, verified file storage and content upload; Week 8, the containerised three-node deployment with persistence and clean shutdown; Week 9, the secure profile — TLS client API, mTLS gRPC with certificate identity binding, the 9444 peer listener and JWT roles; Week 10, membership gossip, deterministic file reconciliation and bounded synchronisation workers. This README is the entry point: everything below runs from the `week10` tag on the `cw2` branch.
+A Go node for the 6CC545 peer-to-peer file-sharing project. CW1 (Weeks 1-5) built the foundation: each node is a separate process with its own ID, loopback addresses and state; two nodes expose a JSON REST interface, exchange bounded TCP and UDP messages, and fetch each other's file metadata over gRPC. CW2 (Weeks 6-10) extends it week by week: Week 6 added the publish/subscribe event bus with node-to-node forwarding; Week 7, verified file storage and content upload; Week 8, the containerised three-node deployment with persistence and clean shutdown; Week 9, the secure profile — TLS client API, mTLS gRPC with certificate identity binding, the 9444 peer listener and JWT roles; Week 10, membership gossip, deterministic file reconciliation and bounded synchronisation workers. This README is the entry point: everything below runs from the `week10` tag on the `cw2` branch. The deployment to assess is the secure three-node profile — the runbook is under "Secure three-node runbook" below.
 
 **Note on the history.** For CW1 (`final-cw1` and earlier) I did not commit while I worked; I created that history near the end and set each commit's date to when I believe that week's work was done, so the CW1 weekly tags are not real-time checkpoints. The module leader has been told. From Week 6 (CW2) onward I commit as I work, on the `cw2` branch, and tag each checkpoint (`week06`, …) when its evidence is complete. Details are in `implementation-log.md`.
 
 ## Prerequisites
 
 - Go 1.23 or newer (developed and tested with go1.27.1 on macOS arm64)
+- Docker and Docker Compose for the deployment profiles (developed and tested with Docker 29.7.2, Compose v5.4.0)
 - Git
 - Network access the first time, so Go can download the pinned modules (gRPC v1.75.1, protobuf v1.36.6)
 - `protoc` only to regenerate the gRPC bindings; the generated files are committed (see `source/DEPENDENCIES.md`)
@@ -156,7 +157,7 @@ CW1 (tag `final-cw1`) was submitted as a ZIP with `repository.txt` and `cw1-comm
 | `docs/deployment.md` | Week 8 components and configuration contract: per-node versus per-request, variable table, three-node mapping |
 | `docs/membership.md` | Week 10: the membership and identity contract — announcement fields, capacity, the peer HTTPS endpoint scheme, the (incarnation, sequence) watermark, expiry, and the certificate-to-authenticatedPeerID mapping |
 | `docs/synchronisation.md` | Week 10: the deterministic conflict policy — the (Version, WriterID) order, what happens to a losing version, equivocation quarantine and the bounds |
-| `docs/threat-model.md` | Week 9 threat and permission model: assets, operation-to-role mapping, adversaries, residual risks |
+| `docs/threat-model.md` | CW2 Weeks 9-10 threat and permission model: assets, operation-to-role mapping, adversaries, residual risks |
 | `docs/test-results.txt` | Build, vet, `go mod verify`, full test list, acceptance and race runs |
 | `evidence/week01/` … `week05/` | CW1 checkpoint evidence per week |
 | `evidence/final-integration/` | End-to-end run from the `final-cw1` commit |
@@ -228,6 +229,92 @@ the root: `docker build --target test .` and `docker build --target
 acceptance .` — with `--no-cache --progress=plain`, because a cached repeat
 shows every step as CACHED and proves nothing (see
 `evidence/week08/03-docker-setup.txt`).
+
+## Secure three-node runbook (CW2 Weeks 9-10)
+
+The assessed deployment is the secure profile, `compose.secure.yaml`: the
+same `cmd/node` binary with `SECURITY_MODE=required` — HTTPS client API
+on host ports 127.0.0.1:8441-8443, mTLS gRPC on container 9443, and the
+mandatory-mTLS peer listener on 9444 carrying membership gossip, the
+synchronisation channel and peer events. `docs/deployment.md` Section 4
+is the full runbook; this is the short path from a clean clone to a
+working request. Compose commands run from the submission root; Go
+commands from `source/`.
+
+Certificates and tokens first. Generate with NO node running on the old
+credentials (the rotation replaces a running lab's identity):
+
+```
+rm -rf secrets
+cd source && go run ./cmd/devcert -out ../secrets
+openssl x509 -in ../secrets/ca.crt -noout -dates   # note notAfter: the CA lives about a week, node certificates 48 hours
+cd ..
+```
+
+Start and validate:
+
+```
+docker compose -f compose.secure.yaml config --quiet   # exit 0
+docker compose -f compose.secure.yaml up --build -d --wait
+docker compose -f compose.secure.yaml ps                # node-a, node-b, node-c all Up (healthy)
+curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' https://localhost:8441/healthz   # HTTP 200
+```
+
+Mint the tokens AFTER the nodes are healthy — a cold first build can
+take longer than a token's lifetime. The value prints to stdout; keep it
+in a variable and never echo it into a transcript:
+
+```
+cd source
+W=$(go run ./cmd/devtoken -key ../secrets/jwt.key -role writer -ttl 10m)
+R=$(go run ./cmd/devtoken -key ../secrets/jwt.key -role reader -ttl 10m)
+cd ..
+```
+
+An upload on node-a appears on node-b and node-c through the peer
+channel — the file (here the Week 7 fixture, 17 bytes, digest
+`62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06`)
+goes to A, and both peers serve the same bytes within about a second:
+
+```
+curl -sS --cacert secrets/ca.crt -w 'HTTP %{http_code}\n' -X PUT \
+  -H "Authorization: Bearer $W" -H "X-File-Size: 17" \
+  -H "X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06" \
+  --data-binary @source/testdata/week7-content.txt \
+  https://localhost:8441/v1/files/week7-content.txt            # HTTP 201
+curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" \
+  https://localhost:8442/v1/files/week7-content.txt | shasum -a 256   # the same digest
+curl -sS --cacert secrets/ca.crt -H "Authorization: Bearer $R" \
+  https://localhost:8443/v1/files/week7-content.txt | shasum -a 256   # the same digest
+```
+
+The reader may not write: the same PUT with `$R` answers HTTP 403
+`{"error":"forbidden"}` and the store is unchanged. Without the CA,
+curl exits 60.
+
+Stopping one node is safe and recoverable — no node is a coordinator
+after bootstrap, so the other two keep exchanging (write on node-c,
+read on node-a), and the stopped node comes back with its incarnation one
+higher than before:
+
+```
+docker compose -f compose.secure.yaml stop node-b      # SIGTERM; drains and exits inside the grace period
+docker compose -f compose.secure.yaml start node-b     # rejoins at a higher incarnation and catches up
+```
+
+Cleanup:
+
+```
+docker compose -f compose.secure.yaml down       # removes containers, KEEPS the named volumes
+docker compose -f compose.secure.yaml down -v    # also deletes the volumes and every stored file
+rm -rf secrets                                    # the deliberate credential reset; no node may be running
+```
+
+The expected outputs above are what the captured sittings show:
+`evidence/week09/05-secure-network.txt` (the secure start and the
+authorised/unauthorised requests) and `evidence/week10/03-sync-demo.txt`
+(the three-node synchronisation, the conflict decision and the bootstrap
+recovery, with the propagation times).
 
 ## Known limitations
 
