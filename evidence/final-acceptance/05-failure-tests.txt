@@ -1,0 +1,69 @@
+
+===== final acceptance re-run: reusing the clean clone from 01-clean-clone.txt =====
+
+$ date
+Fri Dec 11 12:36:47 WAT 2026
+[exit 0]
+$ test -d /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source
+[exit 0]
+$ git -C /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone rev-parse HEAD
+8eff5c65e65ba28f5716aa168d9ed4b32a8dc9c6
+[exit 0]
+$ go version
+go version go1.27.1 darwin/arm64
+[exit 0]
+$ go env CGO_ENABLED CC
+1
+cc
+[exit 0]
+
+===== AT7 failure and recovery tests, verbose =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go test -count=1 -v -run 'TestSyncStoppedPeer|TestSyncExpiredMembershipNotDialled|TestSyncReplayQuiet|TestSyncTruncatedTransferNotAdvertised|TestSyncShutdownDuringTransfer' ./internal/app
+=== RUN   TestSyncStoppedPeer
+2026/12/11 12:36:49 node=node-a sync catalogue node-p: Get "https://127.0.0.1:56491/v1/peer/catalogue": dial tcp 127.0.0.1:56491: connect: connection refused
+2026/12/11 12:36:49 node=node-a sync backoff peer=node-p retry_in=3s
+--- PASS: TestSyncStoppedPeer (0.28s)
+=== RUN   TestSyncExpiredMembershipNotDialled
+--- PASS: TestSyncExpiredMembershipNotDialled (0.31s)
+=== RUN   TestSyncReplayQuiet
+--- PASS: TestSyncReplayQuiet (0.15s)
+=== RUN   TestSyncTruncatedTransferNotAdvertised
+2026/12/11 12:36:50 node=node-a sync node-p/cut.txt: transfer "cut.txt": source failed during streaming: unexpected EOF
+2026/12/11 12:36:50 node=node-a sync backoff peer=node-p retry_in=3s
+--- PASS: TestSyncTruncatedTransferNotAdvertised (0.20s)
+=== RUN   TestSyncShutdownDuringTransfer
+2026/12/11 12:36:50 node=node-a sync node-p/held-2.txt: transfer "held-2.txt": Get "https://127.0.0.1:56524/v1/peer/files/held-2.txt": context canceled
+2026/12/11 12:36:50 node=node-a sync node-p/held-1.txt: transfer "held-1.txt": Get "https://127.0.0.1:56524/v1/peer/files/held-1.txt": context canceled
+2026/12/11 12:36:50 node=node-a sync backoff peer=node-p retry_in=3s
+--- PASS: TestSyncShutdownDuringTransfer (0.16s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	1.594s
+[exit 0]
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go test -count=1 -v -run 'TestSyncFetchFailureKeepsContentAndVersion' ./internal/app
+=== RUN   TestSyncFetchFailureKeepsContentAndVersion
+--- PASS: TestSyncFetchFailureKeepsContentAndVersion (0.24s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	0.755s
+[exit 0]
+
+===== untrusted certificate (AT4) =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go test -count=1 -v -run 'TestSyncPeerEndpointRefusesForeignCA' ./internal/app
+=== RUN   TestSyncPeerEndpointRefusesForeignCA
+2026/12/11 12:36:53 node=node-a token authentication on (issuer=cw2-lab audience=cw2-api)
+2026/12/11 12:36:53 node=node-a storage ready: root=/var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T/TestSyncPeerEndpointRefusesForeignCA3636542002/003 recovered=0 files
+2026/12/11 12:36:53 node=node-a state ready: 0 files in catalogue, 0 peers
+2026/12/11 12:36:53 node=node-a peer https=127.0.0.1:56539 mTLS required
+2026/12/11 12:36:53 node=node-a gossip incarnation=1 advertise=https://127.0.0.1:56539 heartbeat=1s ttl=4s
+2026/12/11 12:36:53 node=node-a sync workers: interval=3s inflight=2
+2026/12/11 12:36:53 node=node-a https=127.0.0.1:56540 ready (tokens required)
+2026/12/11 12:36:53 req=ad8df7f6b16b6cd5 GET /readyz -> 200 (20µs)
+2026/12/11 12:36:53 http: TLS handshake error from 127.0.0.1:56543: tls: failed to verify certificate: x509: certificate signed by unknown authority (possibly because of "crypto/rsa: verification error" while trying to verify candidate authority certificate "cw2-sync-ca")
+2026/12/11 12:36:53 node=node-a shutdown requested
+2026/12/11 12:36:53 node=node-a stopped, http listener closed
+2026/12/11 12:36:53 node=node-a event bus closed: published=0 delivered=0 dropped=0
+--- PASS: TestSyncPeerEndpointRefusesForeignCA (0.26s)
+PASS
+ok  	example.edu/6cc545/cw1/internal/app	0.764s
+[exit 0]

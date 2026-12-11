@@ -1,0 +1,49 @@
+
+===== final acceptance re-run: reusing the clean clone from 01-clean-clone.txt =====
+
+$ date
+Fri Dec 11 12:35:32 WAT 2026
+[exit 0]
+$ test -d /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source
+[exit 0]
+$ git -C /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone rev-parse HEAD
+8eff5c65e65ba28f5716aa168d9ed4b32a8dc9c6
+[exit 0]
+$ go version
+go version go1.27.1 darwin/arm64
+[exit 0]
+$ go env CGO_ENABLED CC
+1
+cc
+[exit 0]
+
+===== acceptance suite: go test -count=1 -tags acceptance -timeout 60s ./... =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go test -count=1 -tags acceptance -timeout 60s ./...
+?   	example.edu/6cc545/cw1/api/files/v1	[no test files]
+?   	example.edu/6cc545/cw1/cmd/deploycheck	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/devcert	0.566s
+?   	example.edu/6cc545/cw1/cmd/devtoken	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcclient	[no test files]
+?   	example.edu/6cc545/cw1/cmd/ipcraw	[no test files]
+ok  	example.edu/6cc545/cw1/cmd/node	6.542s
+?   	example.edu/6cc545/cw1/cmd/probe	[no test files]
+?   	example.edu/6cc545/cw1/cmd/request	[no test files]
+?   	example.edu/6cc545/cw1/cmd/rpcclient	[no test files]
+ok  	example.edu/6cc545/cw1/examples/firstfunction	0.881s
+?   	example.edu/6cc545/cw1/examples/jsonmodel	[no test files]
+ok  	example.edu/6cc545/cw1/internal/app	32.260s
+ok  	example.edu/6cc545/cw1/internal/config	2.890s
+ok  	example.edu/6cc545/cw1/internal/events	1.932s
+ok  	example.edu/6cc545/cw1/internal/httpapi	3.618s
+ok  	example.edu/6cc545/cw1/internal/ipc	5.490s
+ok  	example.edu/6cc545/cw1/internal/membership	4.380s
+ok  	example.edu/6cc545/cw1/internal/model	4.807s
+ok  	example.edu/6cc545/cw1/internal/rpcfiles	5.321s
+ok  	example.edu/6cc545/cw1/internal/security	5.206s
+ok  	example.edu/6cc545/cw1/internal/state	4.889s
+ok  	example.edu/6cc545/cw1/internal/storage	5.445s
+ok  	example.edu/6cc545/cw1/internal/strictjson	4.225s
+ok  	example.edu/6cc545/cw1/internal/syncstate	4.036s
+ok  	example.edu/6cc545/cw1/internal/transfer	4.542s
+[exit 0]

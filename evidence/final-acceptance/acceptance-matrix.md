@@ -22,8 +22,9 @@ submission root.
 Environment: macOS darwin/arm64, go1.27.1, CGO_ENABLED=1 with cc (the
 race detector's Week 7 route), Docker 29.7.2 / Compose v5.4.0. Commands
 and outputs: the files named above, each with its exit codes. Interpretation:
-the suites run from a clean clone of the candidate commit `0c3d1bd`; the
-later `week10` and `final-cw2` commits add no Go source, and the matrix is
-re-run from `final-cw2` at the final submission. The secure Compose
-profile uses teaching credentials generated in-transcript (`03`, `06`),
-never committed.
+the suites run from a clean clone of `8eff5c6`, the final documentation
+commit; the report and this evidence join the tree in the next commit and add
+no Go source, so the Go source in `final-cw2` is identical to `8eff5c6`,
+and `docs/test-results.txt` is regenerated on the tagged tree. The secure
+Compose profile uses teaching credentials generated in-transcript
+(`evidence/week10/03`, `06`; `final-acceptance/06`), never committed.

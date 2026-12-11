@@ -1,0 +1,43 @@
+
+===== final acceptance re-run: fresh clean clone =====
+
+$ date
+Fri Dec 11 12:34:52 WAT 2026
+[exit 0]
+$ rm -rf /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone
+[exit 0]
+$ git clone -q https://github.com/oscarfrank/6cc545-p2p.git /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone
+[exit 0]
+$ git -C /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone checkout -q 8eff5c6
+[exit 0]
+$ git -C /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone rev-parse HEAD
+8eff5c65e65ba28f5716aa168d9ed4b32a8dc9c6
+[exit 0]
+$ go version
+go version go1.27.1 darwin/arm64
+[exit 0]
+$ go env CGO_ENABLED CC
+1
+cc
+[exit 0]
+
+===== go mod verify =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go mod verify
+all modules verified
+[exit 0]
+
+===== build =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go build ./...
+[exit 0]
+
+===== vet =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go vet ./...
+[exit 0]
+
+===== gofmt =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && gofmt -l .
+[exit 0]

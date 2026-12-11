@@ -1,0 +1,302 @@
+
+===== final acceptance re-run: reusing the clean clone from 01-clean-clone.txt =====
+
+$ date
+Fri Dec 11 12:36:53 WAT 2026
+[exit 0]
+$ test -d /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source
+[exit 0]
+$ git -C /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone rev-parse HEAD
+8eff5c65e65ba28f5716aa168d9ed4b32a8dc9c6
+[exit 0]
+$ go version
+go version go1.27.1 darwin/arm64
+[exit 0]
+$ go env CGO_ENABLED CC
+1
+cc
+[exit 0]
+
+===== credentials: fresh teaching CA inside the transcript =====
+
+$ rm -rf /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/secrets
+[exit 0]
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source && go run ./cmd/devcert -out ../secrets
+Created closed-lab certificates for node-a, node-b, node-c and JWT key. Keep the parent directory private; never commit it.
+[exit 0]
+$ openssl x509 -in /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/secrets/ca.crt -noout -subject -dates
+subject=CN=CW2 local teaching CA
+notBefore=Dec 11 11:35:53 2026 GMT
+notAfter=Dec 18 11:36:53 2026 GMT
+[exit 0]
+
+===== AT3: secure Compose profile, configuration check =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone && docker compose -f compose.secure.yaml config --quiet
+[exit 0]
+
+===== AT3: three-node secure deployment =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone && docker compose -f compose.secure.yaml up --build -d --wait
+ Image cw2-secure-node-b Building 
+ Image cw2-secure-node-c Building 
+ Image cw2-secure-node-a Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.93kB done
+#1 DONE 0.0s
+
+#2 [node-b internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.17kB done
+#2 DONE 0.0s
+
+#3 [node-a internal] load metadata for docker.io/library/golang:1.27.3-bookworm
+#3 DONE 2.7s
+
+#4 [node-a internal] load metadata for docker.io/library/debian:bookworm-slim
+#4 DONE 2.7s
+
+#5 [node-b internal] load .dockerignore
+#5 transferring context: 114B done
+#5 DONE 0.0s
+
+#6 [node-b runtime 1/5] FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+#6 DONE 0.0s
+
+#7 [node-b build 1/7] FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+#7 DONE 0.0s
+
+#8 [node-a internal] load build context
+#8 transferring context: 677.31kB 0.1s done
+#8 DONE 0.1s
+
+#9 [node-b build 6/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/node ./cmd/node
+#9 CACHED
+
+#10 [node-b build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /out/probe ./cmd/probe
+#10 CACHED
+
+#11 [node-b build 4/7] RUN go mod download
+#11 CACHED
+
+#12 [node-b build 2/7] WORKDIR /src
+#12 CACHED
+
+#13 [node-b build 3/7] COPY source/go.mod source/go.sum ./
+#13 CACHED
+
+#14 [node-b runtime 3/5] COPY --from=build /out/node /app/node
+#14 CACHED
+
+#15 [node-b runtime 4/5] COPY --from=build /out/probe /app/probe
+#15 CACHED
+
+#16 [node-b runtime 2/5] RUN mkdir -p /app /data && chown -R 65532:65532 /app /data
+#16 CACHED
+
+#17 [node-b build 5/7] COPY source/ ./
+#17 CACHED
+
+#18 [node-b runtime 5/5] WORKDIR /app
+#18 CACHED
+
+#19 [node-b] exporting to image
+#19 exporting layers done
+#19 writing image sha256:fed6286c11dd5a090d848052d8c31c453e66d4912b36e4092cdd53791991fb0e done
+#19 naming to docker.io/library/cw2-secure-node-b
+#19 naming to docker.io/library/cw2-secure-node-b done
+#19 DONE 0.0s
+
+#20 [node-a] exporting to image
+#20 exporting layers done
+#20 writing image sha256:3ee3219eb564759d6404d26dad6aa21adbfabeef15a4784112be44efe0028b32 done
+#20 naming to docker.io/library/cw2-secure-node-a done
+#20 DONE 0.0s
+
+#21 [node-c] exporting to image
+#21 exporting layers done
+#21 writing image sha256:a892e7df290bdecbc54d03183b7732f09cf0a28a06c15d2f82a8277592af984c done
+#21 naming to docker.io/library/cw2-secure-node-c done
+#21 DONE 0.0s
+
+#22 [node-c] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [node-a] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [node-b] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image cw2-secure-node-c Built 
+ Image cw2-secure-node-a Built 
+ Image cw2-secure-node-b Built 
+ Network cw2-secure_peers Creating 
+ Volume cw2-secure_data-a Creating 
+ Volume cw2-secure_data-a Creating 
+ Network cw2-secure_peers Creating 
+ Volume cw2-secure_data-c Creating 
+ Volume cw2-secure_data-c Creating 
+ Volume cw2-secure_data-b Creating 
+ Volume cw2-secure_data-b Creating 
+ Volume cw2-secure_data-a Created 
+ Volume cw2-secure_data-a Created 
+ Volume cw2-secure_data-b Created 
+ Volume cw2-secure_data-b Created 
+ Volume cw2-secure_data-c Created 
+ Volume cw2-secure_data-c Created 
+ Network cw2-secure_peers Created 
+ Network cw2-secure_peers Created 
+ Container cw2-secure-node-b-1 Creating 
+ Container cw2-secure-node-c-1 Creating 
+ Container cw2-secure-node-a-1 Creating 
+ Container cw2-secure-node-b-1 Created 
+ Container cw2-secure-node-a-1 Created 
+ Container cw2-secure-node-c-1 Created 
+ Container cw2-secure-node-b-1 Starting 
+ Container cw2-secure-node-a-1 Starting 
+ Container cw2-secure-node-c-1 Starting 
+ Container cw2-secure-node-a-1 Started 
+ Container cw2-secure-node-c-1 Started 
+ Container cw2-secure-node-b-1 Started 
+ Container cw2-secure-node-c-1 Waiting 
+ Container cw2-secure-node-a-1 Waiting 
+ Container cw2-secure-node-b-1 Waiting 
+ Container cw2-secure-node-a-1 Healthy 
+ Container cw2-secure-node-c-1 Healthy 
+ Container cw2-secure-node-b-1 Healthy 
+[exit 0]
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone && docker compose -f compose.secure.yaml ps
+NAME                  IMAGE               COMMAND       SERVICE   CREATED         STATUS                   PORTS
+cw2-secure-node-a-1   cw2-secure-node-a   "/app/node"   node-a    9 seconds ago   Up 7 seconds (healthy)   127.0.0.1:8441->8443/tcp
+cw2-secure-node-b-1   cw2-secure-node-b   "/app/node"   node-b    9 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8442->8443/tcp
+cw2-secure-node-c-1   cw2-secure-node-c   "/app/node"   node-c    9 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8443->8443/tcp
+[exit 0]
+
+===== AT4: TLS version on the client API =====
+
+$ curl -sv --cacert /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/secrets/ca.crt https://127.0.0.1:8441/healthz -o /dev/null 2>&1 | grep -i 'SSL connection'
+* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256 / [blank] / UNDEF
+[exit 0]
+
+===== AT4: request without the CA is refused by the handshake =====
+
+$ curl -s https://127.0.0.1:8441/healthz -o /dev/null
+[exit 60]
+
+===== AT4: JWT authorisation on the client API =====
+
+$ curl -s --cacert /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/secrets/ca.crt -w '\n%{http_code}\n' https://127.0.0.1:8441/v1/files
+{"error":"unauthenticated"}
+
+401
+[exit 0]
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source
+[exit 0]
+$ W=$(go run ./cmd/devtoken -key ../secrets/jwt.key -role writer -ttl 10m)
+[exit 0]
+$ R=$(go run ./cmd/devtoken -key ../secrets/jwt.key -role reader -ttl 10m)
+[exit 0]
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $R" -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8441/v1/files
+200
+[exit 0]
+
+===== AT4: a reader token cannot write (403) =====
+
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $R" -H 'X-File-Size: 17' -H 'X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06' --data-binary @testdata/week7-content.txt -X PUT -w '\n%{http_code}\n' https://127.0.0.1:8441/v1/files/week7-content.txt
+{"error":"forbidden"}
+
+403
+[exit 0]
+
+===== AT5/AT6: upload on node A, served by B and C =====
+
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $W" -H 'X-File-Size: 17' -H 'X-File-SHA256: 62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06' --data-binary @testdata/week7-content.txt -X PUT -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8441/v1/files/week7-content.txt
+201
+[exit 0]
+$ sleep 1
+[exit 0]
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $R" https://127.0.0.1:8442/v1/files/week7-content.txt | shasum -a 256
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  -
+[exit 0]
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $R" https://127.0.0.1:8443/v1/files/week7-content.txt | shasum -a 256
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  -
+[exit 0]
+
+===== stop node-b, write on node-c while it is down =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone && docker compose -f compose.secure.yaml stop node-b
+ Container cw2-secure-node-b-1 Stopping 
+ Container cw2-secure-node-b-1 Stopped 
+[exit 0]
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone && docker compose -f compose.secure.yaml ps -a
+NAME                  IMAGE               COMMAND       SERVICE   CREATED          STATUS                              PORTS
+cw2-secure-node-a-1   cw2-secure-node-a   "/app/node"   node-a    11 seconds ago   Up 9 seconds (healthy)              127.0.0.1:8441->8443/tcp
+cw2-secure-node-b-1   cw2-secure-node-b   "/app/node"   node-b    11 seconds ago   Exited (0) Less than a second ago   
+cw2-secure-node-c-1   cw2-secure-node-c   "/app/node"   node-c    11 seconds ago   Up 7 seconds (healthy)              127.0.0.1:8443->8443/tcp
+[exit 0]
+$ printf 'node-b was down when this was written' | tee /tmp/cw2-final-second.txt
+node-b was down when this was written[exit 0]
+$ S=$(wc -c < /tmp/cw2-final-second.txt)
+[exit 0]
+$ H=$(shasum -a 256 /tmp/cw2-final-second.txt | cut -d" " -f1)
+[exit 0]
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source
+[exit 0]
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $W" -H "X-File-Size: $S" -H "X-File-SHA256: $H" --data-binary @/tmp/cw2-final-second.txt -X PUT -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8443/v1/files/second-file.txt
+201
+[exit 0]
+
+===== AT5: membership view from node-a without node-b =====
+
+$ sleep 13
+[exit 0]
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $R" https://127.0.0.1:8441/v1/membership
+{"self":{"id":"node-a","address":"https://node-a:9444","incarnation":1,"sequence":22},"live":[{"id":"node-c","address":"https://node-c:9444","incarnation":1,"sequence":20}],"candidates":{}}
+[exit 0]
+
+===== restart node-b and observe the catch-up =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone && docker compose -f compose.secure.yaml start node-b
+ Container cw2-secure-node-b-1 Starting 
+ Container cw2-secure-node-b-1 Started 
+[exit 0]
+$ sleep 8
+[exit 0]
+$ curl -s --cacert /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/secrets/ca.crt -H "Authorization: Bearer $R" https://127.0.0.1:8441/v1/membership
+{"self":{"id":"node-a","address":"https://node-a:9444","incarnation":1,"sequence":30},"live":[{"id":"node-b","address":"https://node-b:9444","incarnation":2,"sequence":8},{"id":"node-c","address":"https://node-c:9444","incarnation":1,"sequence":29}],"candidates":{}}
+[exit 0]
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone/source
+[exit 0]
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $R" https://127.0.0.1:8442/v1/files/second-file.txt | shasum -a 256
+ea2c6db6d92b32a4c3def697eebad3e170f1c51f74e1516f44bdebf9f0a61ecf  -
+[exit 0]
+$ printf 'expected digest: '; echo $H
+expected digest: ea2c6db6d92b32a4c3def697eebad3e170f1c51f74e1516f44bdebf9f0a61ecf
+[exit 0]
+$ curl -s --cacert ../secrets/ca.crt -H "Authorization: Bearer $R" https://127.0.0.1:8442/v1/files/week7-content.txt | shasum -a 256
+62f1356c1a4ff4f5797d89d85eeb90c4c02a10a47d9a045a31cb0b7bfc689c06  -
+[exit 0]
+
+===== teardown =====
+
+$ cd /var/folders/4q/vz4ydz0s25d8hqxzpmxsgsgw0000gn/T//cw2-final-clone && docker compose -f compose.secure.yaml down -v
+ Container cw2-secure-node-a-1 Stopping 
+ Container cw2-secure-node-b-1 Stopping 
+ Container cw2-secure-node-c-1 Stopping 
+ Container cw2-secure-node-c-1 Stopped 
+ Container cw2-secure-node-c-1 Removing 
+ Container cw2-secure-node-c-1 Removed 
+ Container cw2-secure-node-b-1 Stopped 
+ Container cw2-secure-node-b-1 Removing 
+ Container cw2-secure-node-b-1 Removed 
+ Container cw2-secure-node-a-1 Stopped 
+ Container cw2-secure-node-a-1 Removing 
+ Container cw2-secure-node-a-1 Removed 
+ Network cw2-secure_peers Removing 
+ Volume cw2-secure_data-a Removing 
+ Volume cw2-secure_data-b Removing 
+ Volume cw2-secure_data-c Removing 
+ Volume cw2-secure_data-a Removed 
+ Volume cw2-secure_data-b Removed 
+ Volume cw2-secure_data-c Removed 
+ Network cw2-secure_peers Removed 
+[exit 0]
